@@ -14,30 +14,36 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-git pull --ff-only
-if errorlevel 1 (
-  echo.
-  echo Could not get the newest code. Nothing was changed or rebuilt.
-  echo - No internet, or GitHub did not answer: try again later.
-  echo - If git says the update cannot be fast-forwarded or that local changes
-  echo   would be overwritten, this folder has changes of its own. They were
-  echo   left alone. Run "git status" here to see them.
+rem git pull can replace this file while it runs, and cmd reads a batch
+rem file line by line from where it was: so the rest is one block, read in
+rem full before the pull, and it exits before reading the file again.
+(
+  git pull --ff-only
+  if errorlevel 1 (
+    echo.
+    echo Could not get the newest code. Nothing was changed or rebuilt.
+    echo - No internet, or GitHub did not answer: try again later.
+    echo - If git says the update cannot be fast-forwarded or that local changes
+    echo   would be overwritten, this folder has changes of its own. They were
+    echo   left alone. Run "git status" here to see them.
+    pause
+    exit /b 1
+  )
+  cargo build --release --manifest-path rust\Cargo.toml
+  if errorlevel 1 (
+    echo.
+    echo Build failed.
+    echo - If Prompt2Panel is open, close it and run this again.
+    echo - If the messages above mention link.exe or MSVC, install the Visual Studio
+    echo   Build Tools with "Desktop development with C++", then run this again.
+    echo - If they say a newer Rust is needed, run "rustup update", then run
+    echo   this again.
+    pause
+    exit /b 1
+  )
+  rem The ComfyUI node, if it was installed from here, is brought up to date.
+  if exist comfyui-node\installed-to.txt call "%~dp0install-comfyui-node.bat" "" quiet
+  echo Updated. Start it with launch.bat.
   pause
-  exit /b 1
+  exit /b 0
 )
-cargo build --release --manifest-path rust\Cargo.toml
-if errorlevel 1 (
-  echo.
-  echo Build failed.
-  echo - If Prompt2Panel is open, close it and run this again.
-  echo - If the messages above mention link.exe or MSVC, install the Visual Studio
-  echo   Build Tools with "Desktop development with C++", then run this again.
-  echo - If they say a newer Rust is needed, run "rustup update", then run
-  echo   this again.
-  pause
-  exit /b 1
-)
-rem The ComfyUI node, if it was installed from here, is brought up to date.
-if exist comfyui-node\installed-to.txt call "%~dp0install-comfyui-node.bat" "" quiet
-echo Updated. Start it with launch.bat.
-pause
