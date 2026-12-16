@@ -1052,15 +1052,11 @@ impl Page {
         parts.push("A single comic panel filling the whole picture: no panel borders, no other panels, no page.".into());
         let shot = crate::characters::spoken(self.text(i).trim(), people);
         let mut panel = if shot.is_empty() { Vec::new() } else { vec![shot] };
-        for row in self.lettering(i).iter().filter(|row| !row.text.trim().is_empty()) {
-            if self.in_art(row.kind) {
-                panel.push(format!("{}: \"{}\"", row.kind.label(), row.text.trim()));
-            } else if row.kind.has_tail() {
-                let space = "Leave some simple, low-detail background in the upper third.".to_string();
-                if !panel.contains(&space) {
-                    panel.push(space);
-                }
-            }
+        // No "leave room in the upper third" for balloons here: on a panel
+        // drawn alone it made the model draw a second picture as a strip
+        // across the top (three seeds of three, 2026-12-16).
+        for row in self.lettering(i).iter().filter(|row| !row.text.trim().is_empty() && self.in_art(row.kind)) {
+            panel.push(format!("{}: \"{}\"", row.kind.label(), row.text.trim()));
         }
         if !panel.is_empty() {
             parts.push(panel.join("\n"));
