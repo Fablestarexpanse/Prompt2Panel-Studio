@@ -2,7 +2,7 @@
 
 Written 2026-12-15 from branch `redesign` at `9c6fb0e`. A study only: no code was changed. Line counts are `wc -l` at that commit.
 
-**Started 2026-12-15 (owner: "Start moving it").** Work happens in the new repository on branch `move`, which first brought in PromptWaffle's `redesign` (its PR #130, not yet merged there). Progress: step 0 done, step 1 done (see section 5).
+**Started 2026-12-15 (owner: "Start moving it").** Work happens in the new repository on branch `move`, which first brought in PromptWaffle's `redesign` (its PR #130, not yet merged there). Progress: steps 0, 1, 9 and 9b done (see section 5); also the Characters tab and one top row (docs/LAYOUT_AUDIT_P2P.md). Version (Q6) unchanged so far.
 
 ## The owner's decision (2026-12-15)
 
@@ -133,8 +133,8 @@ How the copy works:
 6. **Remove the board and the sidebar**: `board.rs`, `sidebar.rs`, `board_markup.rs` (replaced by a small comic layout), the board fields of `Ui`, the board variants of `Modal` and `Pending`, the board dialogs, the board tour and `tutorial-steps.json`, plus core `board.rs`, `tree.rs`, `color.rs` and their tests. This is the biggest PR, but it only deletes code.
 7. **Trim core and backup**: the unused parts of `store.rs`, `SEED_FOLDERS`, the `backup::FOLDERS` list and the Electron board import. Also sweep CSS: remove the board, sidebar, wildcard and Live selectors from `style.css`. It has 11,724 lines, and about 2,700 are under comic-looking selectors. How much of the rest is board-only has not been measured; check each selector by searching for it before deleting it.
 8. **The ComfyUI node**: remove `PromptWafflePrompt` and its route, or keep it (Q4). Update `comfyui-node/promptwaffle/README.md` and `install-comfyui-node.bat` to match.
-9. **Rename to Prompt2Panel**: package and binary name, window title, icon, `build.rs`, `launch.bat`, version (Q6), `.gitignore`/`dist` paths if they name the exe.
-9b. **New data folder**: `user_data_dir` → `%APPDATA%\prompt2panel`, plus `copy_from_promptwaffle` and its test (section 3). It lands together with the rename or right after it, never before, so a build that still says PromptWaffle never writes to the new folder.
+9. **Rename to Prompt2Panel (done 2026-12-15)**: package and binary name, window title, icon, `build.rs`, `launch.bat`, version (Q6), `.gitignore`/`dist` paths if they name the exe.
+9b. **New data folder (done 2026-12-15, `<userData>\data`)**: `user_data_dir` → `%APPDATA%\prompt2panel`, plus `copy_from_promptwaffle` and its test (section 3). It lands together with the rename or right after it, never before, so a build that still says PromptWaffle never writes to the new folder.
 10. **Docs**: README, CHANGELOG, wiki (then copy `docs/wiki` to the GitHub wiki), ARCHITECTURE, STATUS, and the skill.
 
 The `PromptWaffle` repository itself stays as the last version with the board (2.1.0 and everything on `main` before step 0). No marker tag is needed.
