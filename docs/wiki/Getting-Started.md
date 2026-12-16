@@ -2,13 +2,17 @@
 
 ## Install
 
-There is no installer; it runs from source. Install Rust from https://rustup.rs and Git from https://git-scm.com, then:
+There is no installer; it runs from source. Install Rust from https://rustup.rs and Git from https://git-scm.com, then in a Command Prompt (`cmd`):
 
-```
+```cmd
 git clone https://github.com/Fablestarexpanse/Prompt2Panel-Studio.git
+cd Prompt2Panel-Studio
+launch.bat
 ```
 
-Double-click `launch.bat` in the Prompt2Panel-Studio folder. The first run builds the app, which takes a few minutes; later runs rebuild only if the code in the folder changed. If a build fails and an earlier one is there, `launch.bat` offers to start the earlier one. Prompt2Panel needs Rust 1.89 or newer: if the build says a newer Rust is needed, run `rustup update`. To update later, close Prompt2Panel and double-click `update.bat`: it pulls the latest source and rebuilds. Prompt2Panel never looks for a new version or installs one by itself.
+To install Git and Rust from the same Command Prompt first, run `winget install --id Git.Git -e && winget install --id Rustlang.Rustup -e`, then open a new Command Prompt so `git` and `cargo` are found.
+
+Or double-click `launch.bat` in the Prompt2Panel-Studio folder. The first run builds the app, which takes a few minutes; later runs rebuild only if the code in the folder changed. If a build fails and an earlier one is there, `launch.bat` offers to start the earlier one. Prompt2Panel needs Rust 1.89 or newer: if the build says a newer Rust is needed, run `rustup update`. To update later, close Prompt2Panel and double-click `update.bat`: it pulls the latest source and rebuilds. Prompt2Panel never looks for a new version or installs one by itself.
 
 Your data is kept outside that folder: see [Data and Backup](Data-and-Backup).
 
