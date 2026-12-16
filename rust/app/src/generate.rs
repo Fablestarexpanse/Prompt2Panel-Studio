@@ -2246,16 +2246,6 @@ pub fn ViewSwitch() -> Element {
     rsx! {
         div { class: "view-switch", role: "group", aria_label: "View",
             button {
-                id: "viewPromptsBtn",
-                class: if workflow || comic { "view-switch-btn" } else { "view-switch-btn active" },
-                title: "The prompt board",
-                aria_pressed: "{!workflow && !comic}",
-                onclick: move |_| show(false, false),
-                Icon { name: "layout" }
-                " "
-                span { "Prompts" }
-            }
-            button {
                 id: "viewComicBtn",
                 class: if comic { "view-switch-btn active" } else { "view-switch-btn" },
                 title: "Comic pages: panels and a prompt for each",

@@ -190,18 +190,16 @@ pub fn Tutorial(shown: bool) -> Element {
     let step = ui.tour;
     use_hook(move || {
         spawn(async move {
-            if shown {
-                return;
-            }
-            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-            start(ui);
+            // The board's tour is retired with the board; the Comic view
+            // opens its own tour the first time it is shown.
+            let _ = shown;
         });
         spawn(async move {
             document::eval(TOUR_JS);
             let mut keys = document::eval(KEYS);
             while let Ok(key) = keys.recv::<String>().await {
                 match key.as_str() {
-                    "T" => start(ui),
+                    "T" => start_comic(ui),
                     "ArrowLeft" => back(step),
                     "ArrowRight" | "Enter" => next(ui, step),
                     "Escape" => skip(step),
@@ -211,15 +209,8 @@ pub fn Tutorial(shown: bool) -> Element {
                     // In its Edit tab they undo the selection, painting and masks there.
                     "Undo" if *ui.comic_view.peek() => { document::eval("const e = document.getElementById('comicEditLayer'); e?.editCommand ? e.editCommand('undo') : document.getElementById('comicUndoBtn')?.click()"); }
                     "Redo" if *ui.comic_view.peek() => { document::eval("const e = document.getElementById('comicEditLayer'); e?.editCommand ? e.editCommand('redo') : document.getElementById('comicRedoBtn')?.click()"); }
-                    "Undo" => crate::board::undo(ui),
-                    "Redo" => crate::board::redo(ui),
-                    "NewSnippet" => {
-                        let mut modal = ui.modal;
-                        modal.set(crate::ui::Modal::new_snippet(""));
-                    }
-                    "Search" => {
-                        document::eval("const s = document.getElementById('tagSearchInput'); s?.focus(); s?.select();");
-                    }
+                    // The board's keys (undo on the board, new snippet, search
+                    // the library) do nothing now that the board is retired.
                     _ => {}
                 }
             }
@@ -410,23 +401,6 @@ pub fn start_comic(mut ui: Ui) {
     let data = ui.data.peek().clone();
     if let Err(e) = pw_core::state::save_comic_tutorial_shown(&data) {
         ui.toast("warning", format!("Could not save that the Comic tour was shown, so it may open again: {e}"));
-    }
-}
-
-/// Open the tour at step 1 and save that it has been shown: at first run,
-/// from the app menu's Restart Tour, and on Ctrl+Shift+T (which in 1.x only
-/// cleared the flag and asked for a restart). In the Comic view it is that
-/// view's tour, since the first-run tour's targets are not on screen there.
-pub fn start(mut ui: Ui) {
-    if *ui.comic_view.peek() {
-        return start_comic(ui);
-    }
-    let (mut step, mut comic) = (ui.tour, ui.tour_comic);
-    comic.set(false);
-    step.set(Some(0));
-    let data = ui.data.peek().clone();
-    if let Err(e) = pw_core::state::save_tutorial_shown(&data, true) {
-        ui.toast("warning", format!("Could not save that the tour was shown, so it may open again: {e}"));
     }
 }
 

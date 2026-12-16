@@ -367,8 +367,10 @@ fn Main(generation: u32) -> Element {
     let ascending = *ui.sort_ascending.read();
     let workflow = *ui.workflow_view.read();
     let comic = *ui.comic_view.read();
-    let mut library_open = use_signal(|| false);
-    let rail = (workflow || comic) && !library_open();
+    // The board is retired: the library is folded to a rail for good, with
+    // the app menu and Settings on it.
+    let rail = workflow || comic;
+    let mut rail_menu: Signal<Option<std::rc::Rc<MountedData>>> = use_signal(|| None);
     // #sidebarExpandBtn: widens the sidebar (`sidebar-expanded`).
     let mut wide = use_signal(|| false);
     let mut menu_btn: Signal<Option<std::rc::Rc<MountedData>>> = use_signal(|| None);
@@ -384,16 +386,30 @@ fn Main(generation: u32) -> Element {
             aside { class: match (rail, wide()) { (true, _) => "sidebar rail", (false, true) => "sidebar sidebar-expanded", (false, false) => "sidebar" },
                 // The editors use the width of the window. One button brings
                 // the shared library back when it is needed.
-                if workflow || comic {
+                if rail {
                     button {
-                        id: "libraryRailBtn",
+                        id: "appRailMenuBtn",
                         class: "sidebar-rail-btn",
-                        title: if rail { "Show the library" } else { "Hide the library" },
-                        aria_label: if rail { "Show the library" } else { "Hide the library" },
-                        aria_expanded: "{!rail}",
-                        onclick: move |_| library_open.toggle(),
-                        Icon { name: ["chevrons-left", "sidebar"][usize::from(rail)] }
-                        if !rail { span { "Hide library" } }
+                        title: "Settings, backup and help",
+                        aria_label: "App menu: settings, backup and help",
+                        onmounted: move |e| rail_menu.set(Some(e.data())),
+                        onclick: move |e| {
+                            e.stop_propagation();
+                            spawn(async move {
+                                let Some(b) = rail_menu.peek().clone() else { return };
+                                let Ok(r) = b.get_client_rect().await else { return };
+                                ui.menu.set(Some(ui::Menu { kind: ui::MenuKind::App, x: r.max_x() + 4.0, y: r.min_y(), path: String::new(), promptkit: false }));
+                            });
+                        },
+                        Icon { name: "menu" }
+                    }
+                    button {
+                        id: "settingsRailBtn",
+                        class: "sidebar-rail-btn",
+                        title: "Settings",
+                        aria_label: "Settings",
+                        onclick: move |_| ui.modal.set(ui::Modal::Settings),
+                        Icon { name: "settings" }
                     }
                 }
                 div { class: "sidebar-top",

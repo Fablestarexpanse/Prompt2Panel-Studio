@@ -628,49 +628,6 @@ pub fn reset_baseline(mut ui: Ui) {
     ui.baseline.set(cards.map(|c| (active, c)));
 }
 
-/// Ctrl+Z: put the cards of the last changed board back as they were
-/// before that change (a move, removal, clear, lock, colour or split).
-pub fn undo(mut ui: Ui) {
-    flush_nudges(ui);
-    let Some((id, cards)) = ui.history.write().pop() else {
-        ui.toast("info", "Nothing to undo");
-        return;
-    };
-    if let Some(now) = cards_of(ui, &id) {
-        ui.future.write().push((id.clone(), now));
-    }
-    restore(ui, id, cards);
-}
-
-/// Ctrl+Y (or Ctrl+Shift+Z): put back the change Ctrl+Z took away.
-pub fn redo(mut ui: Ui) {
-    flush_nudges(ui);
-    let Some((id, cards)) = ui.future.write().pop() else {
-        ui.toast("info", "Nothing to redo");
-        return;
-    };
-    if let Some(now) = cards_of(ui, &id) {
-        ui.history.write().push((id.clone(), now));
-    }
-    restore(ui, id, cards);
-}
-
-fn restore(mut ui: Ui, id: String, cards: serde_json::Value) {
-    {
-        let mut boards = ui.boards.write();
-        let Some(b) = boards.boards.iter_mut().find(|b| b["id"] == id.as_str()) else {
-            return;
-        };
-        b.insert("cards".into(), cards.clone());
-    }
-    if *ui.active_board_id.peek() != id {
-        ui.active_board_id.set(id.clone());
-    }
-    // The restored list is the new baseline, so this save adds no step.
-    ui.baseline.set(Some((id, cards)));
-    save(ui);
-}
-
 /// Change a card of the active board; false if it is not there.
 fn edit_card(
     mut ui: Ui,

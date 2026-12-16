@@ -347,9 +347,10 @@ impl Ui {
             agent_step: Signal::new(None),
             agent_done: Signal::new(None),
             workflow_view: Signal::new(false),
-            comic_view: Signal::new(test_open("comic") || test_open("comic-open")),
+            // Prompt2Panel is the comic: the app opens on it (the board is retired).
+            comic_view: Signal::new(true),
             comic_style_lab: Signal::new(false),
-            comic_start: Signal::new(false),
+            comic_start: Signal::new(true),
             history: Signal::new(Vec::new()),
             future: Signal::new(Vec::new()),
             baseline: Signal::new(None),

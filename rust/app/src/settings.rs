@@ -323,7 +323,6 @@ pub fn SettingsModal() -> Element {
                     section {
                         h4 { "Help" }
                         div { class: "settings-buttons",
-                            button { id: "settingsTour", class: "generate-btn", onclick: move |_| { close(); ui.comic_view.set(false); ui.workflow_view.set(false); crate::tutorial::start(ui); }, "Take the tour" }
                             button { id: "settingsComicTour", class: "generate-btn", onclick: move |_| { close(); ui.workflow_view.set(false); ui.comic_view.set(true); crate::tutorial::start_comic(ui); }, "Comic tour" }
                             button { id: "settingsShortcuts", class: "generate-btn", onclick: move |_| ui.modal.set(Modal::Shortcuts), "Keyboard shortcuts" }
                         }

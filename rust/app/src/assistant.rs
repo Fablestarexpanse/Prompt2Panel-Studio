@@ -1606,7 +1606,6 @@ pub fn AssistantPanel() -> Element {
                         onfocus: move |_| relist.with_mut(|n| *n = n.wrapping_add(1)),
                         onmousedown: move |_| relist.with_mut(|n| *n = n.wrapping_add(1)),
                         onchange: move |e| work_in(ui, e.value()),
-                        option { value: "", selected: !in_comic, "None (Prompts board)" }
                         for (id, title) in projects.read().iter().cloned() {
                             option { value: "{id}", selected: in_comic && a.chat_comic.as_deref() == Some(id.as_str()), "{title}" }
                         }

@@ -344,15 +344,9 @@ fn AppMenu(menu: Menu) -> Element {
                 "Keyboard shortcuts"
             }
             div { id: "restartTourBtn", class: "context-menu-item", role: "menuitem", tabindex: "-1",
-                onclick: move |_| { ui.menu.set(None); crate::tutorial::start(ui); },
+                onclick: move |_| { ui.menu.set(None); ui.workflow_view.set(false); ui.comic_view.set(true); crate::tutorial::start_comic(ui); },
                 Icon { name: "help-circle" }
                 "Restart tour"
-            }
-            div { id: "addExamplesBtn", class: "context-menu-item", role: "menuitem", tabindex: "-1",
-                title: "Add the example snippets, boards, characters and wildcards. Nothing of yours is changed.",
-                onclick: move |_| { ui.menu.set(None); crate::backup::add_examples(ui); },
-                Icon { name: "book-open" }
-                "Add example library"
             }
         }
     }
