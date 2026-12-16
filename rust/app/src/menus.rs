@@ -251,7 +251,7 @@ fn AppMenu(menu: Menu) -> Element {
                 "Settings…"
             }
             div { class: "context-menu-separator", role: "separator" }
-            // PromptWaffle never looks for or installs a new version itself:
+            // Prompt2Panel never looks for or installs a new version itself:
             // this opens the releases page in the browser.
             div { id: "releasesBtn", class: "context-menu-item", role: "menuitem", tabindex: "-1",
                 title: "Open the releases page in your browser, to see what is new. To update, run update.bat. This is version {crate::ui::VERSION}.",

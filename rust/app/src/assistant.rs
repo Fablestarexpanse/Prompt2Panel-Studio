@@ -727,7 +727,7 @@ pub(crate) fn unload(address: &str, model: &str, limit: Duration) -> Result<&'st
     // Ollama lists what is loaded, and unloads a model asked to stay
     // loaded for no time.
     let Some(running) = get("/api/ps").filter(|running| running["models"].is_array()) else {
-        return Err("This server has no way to unload a model that PromptWaffle knows; LM Studio and Ollama do.".into());
+        return Err("This server has no way to unload a model that Prompt2Panel knows; LM Studio and Ollama do.".into());
     };
     if !assistant::ollama_has_loaded(&running, model) {
         return Ok("The model was not loaded.");
@@ -1583,7 +1583,7 @@ pub fn AssistantPanel() -> Element {
             }
             if !on {
                 p { class: "generate-note",
-                    "Off: PromptWaffle contacts no language model. Turn it on to write comic scripts with a model running on this computer or another one on your network (Ollama, LM Studio, llama.cpp)."
+                    "Off: Prompt2Panel contacts no language model. Turn it on to write comic scripts with a model running on this computer or another one on your network (Ollama, LM Studio, llama.cpp)."
                 }
             } else {
                 button {

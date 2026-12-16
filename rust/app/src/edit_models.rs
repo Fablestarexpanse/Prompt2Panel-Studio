@@ -138,7 +138,7 @@ pub fn graph(address: &str, file: &str) -> Result<Value, String> {
         "sampler_name": sampler, "scheduler": family.scheduler,
         "positive": ["5", 0], "negative": ["6", 0], "latent_image": ["10", 0], "denoise": 1.0}}));
     g.insert("12".into(), json!({"class_type": "VAEDecode", "inputs": {"samples": ["11", 0], "vae": ["3", 0]}}));
-    g.insert("13".into(), json!({"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": "promptwaffle/edit"}}));
+    g.insert("13".into(), json!({"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": "prompt2panel/edit"}}));
     Ok(Value::Object(g))
 }
 
@@ -172,7 +172,7 @@ fn sampling(family: &Family, file: &str) -> (u32, f64, &'static str) {
 /// workflows are (5 the prompt, 30 and 31 the width and height), so Style
 /// Lab's prompt, size, seed and LoRA tools work on it as on those.
 pub fn art_graph(address: &str, file: &str) -> Result<Map<String, Value>, String> {
-    let family = family_of(file).ok_or_else(|| format!("{} is not a model PromptWaffle knows how to run.", file_name(file)))?;
+    let family = family_of(file).ok_or_else(|| format!("{} is not a model Prompt2Panel knows how to run.", file_name(file)))?;
     let (clip, vae) = parts(address, family)?;
     let (steps, cfg, sampler) = sampling(family, file);
     // A 2:3 page at the size each family was trained for.
@@ -217,7 +217,7 @@ pub fn art_graph(address: &str, file: &str) -> Result<Map<String, Value>, String
         "sampler_name": sampler, "scheduler": family.scheduler,
         "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["4", 0], "denoise": 1.0}}));
     g.insert("9".into(), json!({"class_type": "VAEDecode", "inputs": {"samples": ["8", 0], "vae": ["3", 0]}}));
-    g.insert("18".into(), json!({"class_type": "SaveImage", "inputs": {"images": ["9", 0], "filename_prefix": "promptwaffle_comic"}}));
+    g.insert("18".into(), json!({"class_type": "SaveImage", "inputs": {"images": ["9", 0], "filename_prefix": "prompt2panel_comic"}}));
     Ok(g)
 }
 

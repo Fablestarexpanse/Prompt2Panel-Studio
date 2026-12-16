@@ -13,10 +13,10 @@ use zip::write::SimpleFileOptions;
 /// then the Generate panel's and the Assistant's settings and workflows.
 pub const FOLDERS: [&str; 7] = ["snippets", "boards", "profiles", "wildcards", "comics", "comfyui", "assistant"];
 
-/// `PromptWaffle_Backup_<yyyymmdd>.zip`, the UTC date of `ms`.
+/// `Prompt2Panel_Backup_<yyyymmdd>.zip`, the UTC date of `ms`.
 pub fn file_name(ms: i64) -> String {
     let date = crate::store::iso_time(ms)[..10].replace('-', "");
-    format!("PromptWaffle_Backup_{date}.zip")
+    format!("Prompt2Panel_Backup_{date}.zip")
 }
 
 /// The manifest: format version, export time, app version and the folders

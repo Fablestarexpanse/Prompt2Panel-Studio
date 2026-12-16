@@ -1,11 +1,11 @@
 ---
-name: promptwaffle-comic-script
-description: Write a comic script in the exact plain-text format PromptWaffle's Comic view imports (Start tab, Import script). Use when asked to write, convert, extend or fix comic pages, panels, dialogue, captions or sound effects for PromptWaffle, or when an imported script was refused with a "Line N" error.
+name: prompt2panel-comic-script
+description: Write a comic script in the exact plain-text format Prompt2Panel's Comic view imports (Start tab, Import script). Use when asked to write, convert, extend or fix comic pages, panels, dialogue, captions or sound effects for Prompt2Panel, or when an imported script was refused with a "Line N" error.
 ---
 
-# PromptWaffle comic script
+# Prompt2Panel comic script
 
-PromptWaffle turns a plain-text script into a comic: one page per `Page`
+Prompt2Panel turns a plain-text script into a comic: one page per `Page`
 heading, one panel per `Panel` heading, with the dialogue, captions and sound
 effects placed as editable lettering. The importer is strict about structure.
 Write exactly the format below and the script imports without edits.

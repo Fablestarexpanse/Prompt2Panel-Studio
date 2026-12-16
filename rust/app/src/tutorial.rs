@@ -329,7 +329,7 @@ fn finish(mut ui: Ui, mut step: Signal<Option<usize>>) {
         if *ui.tour_comic.peek() {
             ui.toast("success", "That is the Comic view. Start ▸ Take the tour shows it again.");
         } else {
-            ui.toast("success", "Tutorial completed! Welcome to PromptWaffle!");
+            ui.toast("success", "Tutorial completed! Welcome to Prompt2Panel!");
         }
     }
 }

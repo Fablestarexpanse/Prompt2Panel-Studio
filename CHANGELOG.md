@@ -4,6 +4,8 @@ All notable changes to PromptWaffle will be documented in this file.
 
 ## [Unreleased]
 
+- Renamed to **Prompt2Panel**: window, program (`prompt2panel.exe`, which `launch.bat` starts), Task Manager name, messages, backup file name (`Prompt2Panel_Backup_<date>.zip`), PDF producer and the comic-script skill (`skills/prompt2panel-comic-script`). The ComfyUI node names, the saved Assistant API key entry and the style-PNG marker keep their PromptWaffle names, so old workflows, keys and exported styles still work.
+- New data folder `%APPDATA%\prompt2panel\data`. On the first start, comics, characters, styles and settings are copied from PromptWaffle's folder, which is left as it was (refused while PromptWaffle is open; a copy stopped part way is made again on the next start).
 - Prompt2Panel layout (docs/LAYOUT_AUDIT_P2P.md): one top row. Comic and Workflow are on the left rail with the app menu and Settings; the Assistant button is at the right end of the comic's tab row. The board's header and prompt bar are gone from every view, and with them Live and the board's reference images.
 - Characters is a tab of the Comic view, after Style Lab, in place of the Character Builder dialog: this comic's characters first with their @ names and pages, then the rest. "Add to board" is gone.
 - Characters: **Make a reference picture** draws a saved character in the comic's look (front, side, back, face close-up or turnaround sheet), four tries at a time with the comic's Style Lab settings; a try is kept as a reference picture or the profile picture.

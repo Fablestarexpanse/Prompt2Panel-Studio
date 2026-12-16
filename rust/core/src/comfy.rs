@@ -34,7 +34,7 @@ const ENCODER_INPUTS: [&str; 5] = ["text_g", "text_l", "clip_l", "clip_g", "t5xx
 /// ComfyUI drops every output that depends on a node it finds out of range.
 const SEED_LIMIT: u64 = 1 << 32;
 
-/// The class of PromptWaffle's own ComfyUI node (comfyui-node/promptwaffle).
+/// The class of Prompt2Panel's own ComfyUI node (comfyui-node/promptwaffle).
 pub const PROMPT_NODE: &str = "PromptWafflePrompt";
 
 /// What that node's pack is sent (`POST /promptwaffle/prompt`) when the
@@ -511,7 +511,7 @@ pub fn save_lettering_workflow(data: &Path, workflow: &LetteringWorkflow) -> std
 }
 
 /// One of the user's own ComfyUI workflows that Comic Edit can run, taken
-/// from ComfyUI's last run. PromptWaffle finds its parts by node: the
+/// from ComfyUI's last run. Prompt2Panel finds its parts by node: the
 /// picture (a Load Image, told from a reference one by what it feeds), the
 /// mask (a Load Image Mask, or the
 /// picture's own transparency when its MASK output is used), the prompt
@@ -879,7 +879,7 @@ fn negative_nodes(workflow: &Map<String, Value>) -> std::collections::HashSet<&s
 /// not feed a negative prompt. None rather than a guess at the negative.
 pub fn default_target(workflow: &Map<String, Value>) -> Option<Target> {
     let all = targets(workflow);
-    // PromptWaffle's own node is there to take the prompt.
+    // Prompt2Panel's own node is there to take the prompt.
     if let Some(own) = all.iter().find(|t| workflow[&t.node]["class_type"] == PROMPT_NODE) {
         return Some(own.clone());
     }

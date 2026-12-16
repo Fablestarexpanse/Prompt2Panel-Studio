@@ -1,4 +1,4 @@
-//! PromptWaffle, Rust edition. Opens the user's data folder (the same one the
+//! Prompt2Panel, Rust edition. Opens the user's data folder (the same one the
 //! Electron app used), seeds bundled defaults on first run, and shows the
 //! sidebar and the board. See docs/ARCHITECTURE.md.
 
@@ -115,7 +115,7 @@ impl AppData {
         // First, so everything below starts as it does without the file.
         let mut notices = Vec::new();
         let damaged = pw_core::board::set_aside_damaged(&data).unwrap_or_else(|e| {
-            notices.push(format!("A damaged file in the boards folder could not be moved aside ({e}), so boards cannot be saved. Close PromptWaffle and move it out of the folder."));
+            notices.push(format!("A damaged file in the boards folder could not be moved aside ({e}), so boards cannot be saved. Close Prompt2Panel and move it out of the folder."));
             pw_core::board::damaged_in(&data)
         });
         let mut errors = Vec::new();
@@ -171,7 +171,7 @@ fn App() -> Element {
     // reads); the window title is set separately. document::Title leaves
     // the template's <title> in place here.
     use_hook(|| {
-        document::eval("document.title = 'PromptWaffle';");
+        document::eval("document.title = 'Prompt2Panel';");
     });
     rsx! {
         for g in [generation] {
@@ -211,7 +211,7 @@ fn refuse_to_start(why: &str) -> ! {
     eprintln!("[pw] {why}");
     rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
-        .set_title("PromptWaffle cannot start")
+        .set_title("Prompt2Panel cannot start")
         .set_description(why)
         .set_buttons(rfd::MessageButtons::Ok)
         .show();
@@ -221,13 +221,31 @@ fn refuse_to_start(why: &str) -> ! {
 fn main() {
     let user_data = user_data_dir(user_data_arg().as_deref()).unwrap_or_else(|e| {
         refuse_to_start(&format!(
-            "PromptWaffle could not find a folder to keep your library in ({e})."
+            "Prompt2Panel could not find a folder to keep your library in ({e})."
         ))
     });
     let data = data_dir(&user_data);
+    // First start: bring the comics over from PromptWaffle (a copy; its
+    // folder is left as it is). Not with --user-data-dir (tests, copies).
+    let mut copied = None;
+    if user_data_arg().is_none() {
+        if let Some(old) = pw_core::paths::promptwaffle_data_dir() {
+            match pw_core::paths::copy_from_promptwaffle(&old, &data) {
+                Ok(pw_core::paths::Copy::Done(parts)) => copied = Some((old, parts)),
+                Ok(pw_core::paths::Copy::NotNeeded) => {}
+                Ok(pw_core::paths::Copy::OldOpen) => refuse_to_start(
+                    "PromptWaffle is open. Prompt2Panel copies your comics, characters and settings from it the first time it starts, and cannot while PromptWaffle may be saving.\n\nClose PromptWaffle, then start Prompt2Panel again.",
+                ),
+                Err(e) => refuse_to_start(&format!(
+                    "Prompt2Panel could not copy your comics from PromptWaffle:\n{}\n\n{e}\n\nNothing in PromptWaffle's folder was changed. Start Prompt2Panel again to try once more.",
+                    old.display()
+                )),
+            }
+        }
+    }
     if let Err(e) = std::fs::create_dir_all(&data) {
         refuse_to_start(&format!(
-            "PromptWaffle could not make its library folder:\n{}\n\n{e}\n\nCheck that the drive is there and that you may write to it.",
+            "Prompt2Panel could not make its library folder:\n{}\n\n{e}\n\nCheck that the drive is there and that you may write to it.",
             data.display()
         ));
     }
@@ -239,8 +257,8 @@ fn main() {
         Ok(None) => {
             rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Info)
-                .set_title("PromptWaffle is already open")
-                .set_description("PromptWaffle is already open on this library. Use the window that is open; this one will close. If you cannot see it, end PromptWaffle in Task Manager and start it again.")
+                .set_title("Prompt2Panel is already open")
+                .set_description("Prompt2Panel is already open on this library. Use the window that is open; this one will close. If you cannot see it, end Prompt2Panel in Task Manager and start it again.")
                 .set_buttons(rfd::MessageButtons::Ok)
                 .show();
             return;
@@ -253,6 +271,13 @@ fn main() {
         }
     };
     let mut notices = Vec::new();
+    if let Some((old, parts)) = copied {
+        notices.push(format!(
+            "Your comics, characters, styles and settings were copied from PromptWaffle ({}): {}. PromptWaffle's folder is left as it was; from now on the two are separate.",
+            old.display(),
+            parts.join(", ")
+        ));
+    }
     match seed_data_dir(&data, &bundled_dir()) {
         Ok(seeded) if !seeded.is_empty() => {
             eprintln!("[pw] seeded {seeded:?} into {}", data.display())
@@ -274,7 +299,7 @@ fn main() {
                 notices.push(format!("Some old .txt snippets were left as they are: {}", r.skipped.join("; ")));
             }
         }
-        Err(e) => notices.push(format!("PromptWaffle could not finish setting up your library: {e}")),
+        Err(e) => notices.push(format!("Prompt2Panel could not finish setting up your library: {e}")),
     }
     eprintln!("[pw] data folder {}", data.display());
     let mut app = AppData::load(data);
@@ -282,7 +307,7 @@ fn main() {
     app.notices = notices;
 
     let window = WindowBuilder::new()
-        .with_title("PromptWaffle")
+        .with_title("Prompt2Panel")
         .with_window_icon(app_icon())
         .with_inner_size(LogicalSize::new(1400.0, 900.0));
     dioxus::LaunchBuilder::desktop()
@@ -323,7 +348,7 @@ fn Main(generation: u32) -> Element {
                 "app-state.json" => ("The board list was rebuilt from the board files, and settings are back to their defaults.", "app-state"),
                 _ => ("The board list was rebuilt from the board files.", "boards"),
             };
-            ui.toast("error", format!("PromptWaffle found boards/{name} damaged and did not use it. {lost} The damaged file is kept in the boards folder of the data folder as \"{kept} (damaged …).txt\"."));
+            ui.toast("error", format!("Prompt2Panel found boards/{name} damaged and did not use it. {lost} The damaged file is kept in the boards folder of the data folder as \"{kept} (damaged …).txt\"."));
         }
         for notice in notices {
             ui.toast("error", notice);
@@ -420,7 +445,7 @@ fn Main(generation: u32) -> Element {
                     div { class: "sidebar-brand",
                         img { src: "{logo}", alt: "", title: "Break it. Remix it. Generate better." }
                         div { class: "sidebar-brand-text",
-                            span { class: "sidebar-brand-name", "PromptWaffle" }
+                            span { class: "sidebar-brand-name", "Prompt2Panel" }
                             span { class: "version", "v" span { id: "currentVersion", "{env!(\"CARGO_PKG_VERSION\")}" } }
                         }
                         button {

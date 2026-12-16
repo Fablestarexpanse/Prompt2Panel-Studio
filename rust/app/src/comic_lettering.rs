@@ -539,7 +539,7 @@ pub async fn apply(
             &prompt,
             seed,
             None,
-            Some("PromptWaffle lettering".into()),
+            Some("Prompt2Panel lettering".into()),
             &bytes,
         )
         .map(|render| (page, render.id))
@@ -650,7 +650,7 @@ pub async fn find_faces(address: String, data: PathBuf, library: PathBuf, page_i
             graph["2"]["inputs"]["image"] = json!(picture);
             graph["3"]["inputs"]["text"] = json!(words);
             graph["4"]["inputs"]["threshold"] = json!(0.3);
-            graph["6"]["inputs"]["filename_prefix"] = json!("promptwaffle/heads");
+            graph["6"]["inputs"]["filename_prefix"] = json!("prompt2panel/heads");
             let (status, answer) = crate::generate::post_json(&address, "/prompt", &json!({"prompt": graph}))?;
             let id = answer["prompt_id"].as_str().filter(|_| status == 200).ok_or_else(|| comfy::refusal(&answer))?.to_string();
             let started = std::time::Instant::now();

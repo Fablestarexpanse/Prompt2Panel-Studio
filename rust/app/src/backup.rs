@@ -45,7 +45,7 @@ pub fn export(mut ui: Ui) {
     spawn(async move {
         let now = pw_core::store::now_ms();
         let dialog = Dialog::Save {
-            title: "Export PromptWaffle Data",
+            title: "Export Prompt2Panel Data",
             name: backup::file_name(now),
         };
         let Some(out) = ask(dialog).await else {
@@ -80,7 +80,7 @@ pub fn import_now(mut ui: Ui) {
     }
     spawn(async move {
         let Some(zip) = ask(Dialog::Open {
-            title: "Import PromptWaffle Data",
+            title: "Import Prompt2Panel Data",
         })
         .await
         else {

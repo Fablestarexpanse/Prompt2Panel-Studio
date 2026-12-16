@@ -2794,7 +2794,7 @@ fn ComicGenerateFooter(
                                 }
                             },
                             option { value: "", selected: true, disabled: true, "Model: {remove_model}" }
-                            option { value: "ideogram", "Ideogram 4.6 edit (comes with PromptWaffle)" }
+                            option { value: "ideogram", "Ideogram 4.6 edit (comes with Prompt2Panel)" }
                             if !edit_workflows.is_empty() {
                                 optgroup { label: "Your edit workflows",
                                     for w in edit_workflows.iter() {
@@ -4379,7 +4379,7 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
     let generate_label = gen.workflow_label();
     let current_name = setup.read().as_ref().and_then(|s| s.name.clone());
     let has_generate = generate_setup.is_some();
-    // Every diffusion model ComfyUI has that PromptWaffle knows how to run,
+    // Every diffusion model ComfyUI has that Prompt2Panel knows how to run,
     // by family, each made into a plain text-to-image workflow when picked.
     let models = use_resource(move || {
         let address = ui.gen.read().settings.address.clone();

@@ -51,7 +51,7 @@ pub fn StyleLibrary(rev: Signal<u32>, busy: bool, on_use: EventHandler<Style>, o
                 input { id: "styleLibrarySearch", class: "comic-input", r#type: "search", aria_label: "Find a style", placeholder: "Find a style",
                     value: "{search}", oninput: move |e| search.set(e.value()) }
                 button { id: "styleLibraryImport", class: "control-btn", disabled: busy,
-                    title: "A style exported from PromptWaffle, or any picture ComfyUI saved (its workflow and prompt come along)",
+                    title: "A style exported from Prompt2Panel, or any picture ComfyUI saved (its workflow and prompt come along)",
                     onclick: import, Icon { name: "download" } " Import…" }
                 button { id: "styleLibraryClose", class: "control-btn", onclick: move |_| on_close.call(()), "Back to tests" }
             }

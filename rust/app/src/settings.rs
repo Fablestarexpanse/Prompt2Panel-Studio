@@ -180,7 +180,7 @@ pub fn SettingsModal() -> Element {
                             }
                         }
                         if on {
-                            p { class: "settings-note", "The Assistant talks to a model server that is already running, such as LM Studio or Ollama. PromptWaffle does not start one. Your words and the page or prompt you work on go only to the server you choose." }
+                            p { class: "settings-note", "The Assistant talks to a model server that is already running, such as LM Studio or Ollama. Prompt2Panel does not start one. Your words and the page or prompt you work on go only to the server you choose." }
                             for (name, address, added) in a.settings.server_list() {
                                 {server_block(ui, &a, name, address, added)}
                             }
@@ -235,7 +235,7 @@ pub fn SettingsModal() -> Element {
                                     button {
                                         id: "settingsAssistantKeySave", class: "generate-btn",
                                         disabled: key_draft.read().trim().is_empty(),
-                                        title: "Kept in this computer's credential store, not in PromptWaffle's data folder, and sent to this server only",
+                                        title: "Kept in this computer's credential store, not in Prompt2Panel's data folder, and sent to this server only",
                                         onclick: move |_| {
                                             let key = key_draft.peek().clone();
                                             if crate::assistant::save_key(ui, &key) {
@@ -318,7 +318,7 @@ pub fn SettingsModal() -> Element {
                                 "Releases page"
                             }
                         }
-                        p { class: "settings-note", "PromptWaffle does not look for updates or install them. To update, close it and run update.bat in its folder. The releases page says what is new. Your library is kept." }
+                        p { class: "settings-note", "Prompt2Panel does not look for updates or install them. To update, close it and run update.bat in its folder. The releases page says what is new. Your library is kept." }
                     }
                     section {
                         h4 { "Help" }

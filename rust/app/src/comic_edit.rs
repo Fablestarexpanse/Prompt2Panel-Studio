@@ -36,7 +36,7 @@ impl Model {
 }
 
 /// What a Krea 2 Fix keeps from the picture under the selection, through a
-/// Krea 2 control file and PromptWaffle's own ComfyUI node (comfyui-node/).
+/// Krea 2 control file and Prompt2Panel's own ComfyUI node (comfyui-node/).
 #[derive(Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Guide {
@@ -1442,7 +1442,7 @@ async fn build_graph(address: &str, run: &Run, image: Vec<u8>, mask: Vec<u8>, si
         Model::Fibo => serde_json::from_str(FIBO_EDIT).map_err(|e| e.to_string())?,
         _ => { let (a, f) = (address.to_string(), run.file.clone()); blocking(move || crate::edit_models::graph(&a, &f)).await? }
     };
-    let Value::Object(graph) = graph else { return Err(format!("PromptWaffle's own workflow for {} could not be read.", run.name())) };
+    let Value::Object(graph) = graph else { return Err(format!("Prompt2Panel's own workflow for {} could not be read.", run.name())) };
     let (graph, missing, reached) = crate::generate::resolve_models(address.to_string(), graph).await;
     if !reached {
         return Err("ComfyUI did not answer. Is it running?".into());
@@ -1476,7 +1476,7 @@ async fn build_graph(address: &str, run: &Run, image: Vec<u8>, mask: Vec<u8>, si
             Some(_) => format!("{prompt}\n\nImage 2 is a reference: draw it with the same look as in image 2 (face, hair, clothes, colours and details), in image 1's style. Keep everything else in image 1 unchanged."),
             None => prompt.to_string(),
         });
-        workflow["18"]["inputs"]["filename_prefix"] = json!("promptwaffle/edit");
+        workflow["18"]["inputs"]["filename_prefix"] = json!("prompt2panel/edit");
     }
     edit.status.set(Some(("Sent to ComfyUI…".into(), false)));
     let a = address.to_string();
@@ -1727,14 +1727,14 @@ fn reference_from_character(mut edit: EditState, library: std::path::PathBuf, va
     }
 }
 
-/// What PromptWaffle's own guide nodes need, found in ComfyUI: the Krea 2
+/// What Prompt2Panel's own guide nodes need, found in ComfyUI: the Krea 2
 /// control file (in its loras folder) and, for Depth, the depth model; or
 /// why they are not there. Any control file with "control" and the guide's
 /// word in its name counts, so new ones work once they are there.
 fn guide_file(address: &str, guide: Guide) -> Result<(String, String), String> {
     let info = crate::generate::get_json(address, "/object_info/PromptWaffleKrea2Guide")?;
     let Some(files) = info["PromptWaffleKrea2Guide"]["input"]["required"]["control_file"][0].as_array() else {
-        return Err("Guides need PromptWaffle's own ComfyUI nodes: run install-comfyui-node.bat, then restart ComfyUI.".into());
+        return Err("Guides need Prompt2Panel's own ComfyUI nodes: run install-comfyui-node.bat, then restart ComfyUI.".into());
     };
     let names = |list: &Value| list.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>();
     let mut depth_model = String::new();
@@ -1755,7 +1755,7 @@ fn guide_file(address: &str, guide: Guide) -> Result<(String, String), String> {
     Ok((file, depth_model))
 }
 
-/// Make the control picture from the crop (node 7) and put PromptWaffle's
+/// Make the control picture from the crop (node 7) and put Prompt2Panel's
 /// Krea 2 Guide node between the model and the sampler.
 fn add_guide(workflow: &mut Value, guide: Guide, strength: f64, (file, depth_model): &(String, String)) {
     let depth = guide == Guide::Depth;
@@ -2735,7 +2735,7 @@ pub fn EditFix(edit: EditState) -> Element {
                             }
                         }
                         if guides {
-                            label { title: "Keep the shape of what is there while it is redrawn: Depth keeps shapes and distances, Lines keeps outlines. Needs PromptWaffle's ComfyUI nodes and a Krea 2 control file.",
+                            label { title: "Keep the shape of what is there while it is redrawn: Depth keeps shapes and distances, Lines keeps outlines. Needs Prompt2Panel's ComfyUI nodes and a Krea 2 control file.",
                                 "Guide"
                                 select { id: "editGuide", class: "comic-input",
                                     onchange: move |e| guide.set(match e.value().as_str() { "depth" => Guide::Depth, "lines" => Guide::Lines, _ => Guide::Off }),

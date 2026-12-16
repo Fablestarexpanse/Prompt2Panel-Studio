@@ -1,4 +1,4 @@
-//! PromptWaffle data layer: where data lives, what the files look like, and
+//! Prompt2Panel data layer: where data lives, what the files look like, and
 //! the sidebar tree built from them. Reads and writes the same folder and the
 //! same JSON as the Electron app, so both can run against one data folder.
 

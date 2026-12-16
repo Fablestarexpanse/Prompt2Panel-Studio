@@ -681,10 +681,10 @@ pub fn test_open(what: &str) -> bool {
 /// This build's version, as Settings and the app menu show it.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Where new versions are published. PromptWaffle has no updater: it never
+/// Where new versions are published. Prompt2Panel has no updater: it never
 /// asks this address anything and never downloads or runs an installer. The
 /// page is opened in the user's browser, and the rest is theirs to do.
-const RELEASES: &str = "https://github.com/Fablestarexpanse/PromptWaffle/releases/latest";
+const RELEASES: &str = "https://github.com/Fablestarexpanse/Prompt2Panel-Studio/releases/latest";
 
 pub fn open_releases(mut ui: Ui) {
     let program = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };

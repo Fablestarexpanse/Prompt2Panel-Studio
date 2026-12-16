@@ -7,23 +7,80 @@ use std::path::{Path, PathBuf};
 /// Folders copied from the bundled defaults on first run.
 pub const SEED_FOLDERS: [&str; 4] = ["snippets", "boards", "profiles", "wildcards"];
 
-/// Electron's `app.getPath('userData')` for an app named "promptwaffle":
-/// `%APPDATA%\promptwaffle` on Windows, `~/Library/Application Support/promptwaffle`
-/// on macOS, `~/.config/promptwaffle` on Linux. `user_data_dir` overrides it,
-/// like Electron's `--user-data-dir`.
+/// `%APPDATA%\prompt2panel` on Windows, `~/Library/Application Support/prompt2panel`
+/// on macOS, `~/.config/prompt2panel` on Linux. `user_data_dir` overrides it
+/// (`--user-data-dir`).
 pub fn user_data_dir(user_data_dir: Option<&Path>) -> io::Result<PathBuf> {
     match user_data_dir {
         Some(dir) => Ok(dir.to_path_buf()),
         None => dirs::config_dir()
-            .map(|d| d.join("promptwaffle"))
+            .map(|d| d.join("prompt2panel"))
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no config directory")),
     }
 }
 
-/// `<userData>/data/prompt-waffle`: snippets, boards, profiles, wildcards,
-/// comfyui, exports. The same folder the Electron app uses.
+/// `<userData>/data`: comics, characters, styles, ComfyUI and Assistant
+/// settings.
 pub fn data_dir(user_data_dir: &Path) -> PathBuf {
-    user_data_dir.join("data").join("prompt-waffle")
+    user_data_dir.join("data")
+}
+
+/// PromptWaffle's data folder, `%APPDATA%\promptwaffle\data\prompt-waffle`, which
+/// Prompt2Panel copies from on its first start.
+pub fn promptwaffle_data_dir() -> Option<PathBuf> {
+    dirs::config_dir().map(|d| d.join("promptwaffle").join("data").join("prompt-waffle"))
+}
+
+/// What Prompt2Panel takes from PromptWaffle: the comics and what they use.
+/// Boards, wildcards, profiles and the other snippets stay behind.
+pub const COPIED_FROM_PROMPTWAFFLE: [&str; 7] =
+    ["comics", "style-library", "style-lab", "comfyui", "assistant", "snippets/characters", "app-state.json"];
+
+#[derive(Debug, PartialEq)]
+pub enum Copy {
+    /// Copied; the parts that were there.
+    Done(Vec<&'static str>),
+    /// Nothing to do: Prompt2Panel has its data folder, or there is no
+    /// PromptWaffle folder.
+    NotNeeded,
+    /// PromptWaffle is open on its folder: copying now could copy a file
+    /// half written.
+    OldOpen,
+}
+
+/// First start: copy PromptWaffle's comics, characters, styles and settings
+/// into Prompt2Panel's data folder `new`. Copied into `data.copying` and
+/// renamed in one step, so a start that stops part way leaves no half
+/// folder and the next start tries again. The old folder is only read:
+/// PromptWaffle keeps working on it, and the two go their own ways after.
+pub fn copy_from_promptwaffle(old: &Path, new: &Path) -> io::Result<Copy> {
+    if new.exists() || !old.is_dir() {
+        return Ok(Copy::NotNeeded);
+    }
+    let Some(_held) = crate::store::Store::new(old.to_path_buf()).lock()? else {
+        return Ok(Copy::OldOpen);
+    };
+    let copying = new.with_file_name("data.copying");
+    if copying.exists() {
+        // Our own copy from a start that stopped part way.
+        fs::remove_dir_all(&copying)?;
+    }
+    fs::create_dir_all(&copying)?;
+    let mut done = Vec::new();
+    for part in COPIED_FROM_PROMPTWAFFLE {
+        let (from, to) = (old.join(part), copying.join(part));
+        if from.is_dir() {
+            copy_dir(&from, &to)?;
+        } else if from.is_file() {
+            fs::copy(&from, &to)?;
+        } else {
+            continue;
+        }
+        done.push(part);
+    }
+    fs::write(copying.join("copied-from.txt"), format!("Copied from {} at {}\n", old.display(), crate::store::now_ms()))?;
+    fs::rename(&copying, new)?;
+    Ok(Copy::Done(done))
 }
 
 /// First run: copy each bundled folder into `data` if it is not there yet.

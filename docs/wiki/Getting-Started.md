@@ -5,10 +5,10 @@
 There is no installer for 2.x yet; it runs from source. Install Rust from https://rustup.rs and Git from https://git-scm.com, then:
 
 ```
-git clone https://github.com/Fablestarexpanse/PromptWaffle.git
+git clone https://github.com/Fablestarexpanse/Prompt2Panel-Studio.git
 ```
 
-Double-click `launch.bat` in the PromptWaffle folder. The first run builds the app, which takes a few minutes; later runs rebuild only if the code in the folder changed. If a build fails and an earlier one is there, `launch.bat` offers to start the earlier one. PromptWaffle needs Rust 1.89 or newer: if the build says a newer Rust is needed, run `rustup update`. To update later, close PromptWaffle and double-click `update.bat`: it pulls the latest source and rebuilds. PromptWaffle never looks for a new version or installs one by itself.
+Double-click `launch.bat` in the Prompt2Panel-Studio folder. The first run builds the app, which takes a few minutes; later runs rebuild only if the code in the folder changed. If a build fails and an earlier one is there, `launch.bat` offers to start the earlier one. PromptWaffle needs Rust 1.89 or newer: if the build says a newer Rust is needed, run `rustup update`. To update later, close PromptWaffle and double-click `update.bat`: it pulls the latest source and rebuilds. PromptWaffle never looks for a new version or installs one by itself.
 
 Your data is kept outside that folder: see [Data and Backup](Data-and-Backup).
 

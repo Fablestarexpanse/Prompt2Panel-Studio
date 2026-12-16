@@ -32,7 +32,7 @@ fn file_name_is_the_utc_date() {
     // 2025-12-24T02:15:05Z
     assert_eq!(
         backup::file_name(1_766_542_505_000),
-        "PromptWaffle_Backup_20251224.zip"
+        "Prompt2Panel_Backup_20251224.zip"
     );
 }
 

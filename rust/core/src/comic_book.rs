@@ -474,7 +474,7 @@ fn pdf(mut file: File, book: &Book, pages: &[Art]) -> io::Result<File> {
     )?;
     let kids: String = (0..pages.len()).map(|index| format!("{} 0 R ", 4 + index * 3)).collect();
     write(&mut file, 2, format!("<< /Type /Pages /Count {} /Kids [ {kids}] >>", pages.len()), None)?;
-    let mut info = format!("<< /Title {} /Producer (PromptWaffle)", pdf_text(book.title.trim()));
+    let mut info = format!("<< /Title {} /Producer (Prompt2Panel)", pdf_text(book.title.trim()));
     if !book.author.trim().is_empty() {
         info.push_str(&format!(" /Author {}", pdf_text(book.author.trim())));
     }

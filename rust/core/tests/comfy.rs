@@ -24,9 +24,9 @@ fn lettering_workflow_requires_an_explicit_image_choice_when_there_are_multiple(
     save_lettering_workflow(data.path(), &edit).unwrap();
     assert_eq!(load_lettering_workflow(data.path()), Some(edit));
 
-    assert!(put_input_image(&mut workflow, "8", "promptwaffle/comics/new.png"));
+    assert!(put_input_image(&mut workflow, "8", "prompt2panel/comics/new.png"));
     assert!(!put_input_image(&mut workflow, "12", "other.png"));
-    assert_eq!(workflow["8"]["inputs"]["image"], "promptwaffle/comics/new.png");
+    assert_eq!(workflow["8"]["inputs"]["image"], "prompt2panel/comics/new.png");
     assert_eq!(workflow["11"]["inputs"]["image"], "reference.png");
 
     workflow["2"]["inputs"]["prompt"] = serde_json::json!(["13",0]);

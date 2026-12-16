@@ -27,7 +27,7 @@ pub(crate) struct StepWatch {
 
 impl StepWatch {
     pub fn start(address: &str) -> Self {
-        let client = format!("promptwaffle-{:016x}", std::collections::hash_map::RandomState::new().build_hasher().finish());
+        let client = format!("prompt2panel-{:016x}", std::collections::hash_map::RandomState::new().build_hasher().finish());
         let (steps, stop) = (Arc::new(Mutex::new(None)), Arc::new(AtomicBool::new(false)));
         let base = address.trim().trim_end_matches('/');
         if let Some(rest) = base.strip_prefix("http://") {
@@ -302,8 +302,8 @@ fn upload_page(address: &str, file: &std::path::Path, mime: &str, filename: &str
 
 /// Put a picture in ComfyUI's input folder; the name a LoadImage node takes.
 pub(crate) fn upload_bytes(address: &str, image: Vec<u8>, mime: &str, filename: &str) -> Result<String, String> {
-    let boundary = format!("promptwaffle-{:016x}", random_seed());
-    let folder = "promptwaffle/comics";
+    let boundary = format!("prompt2panel-{:016x}", random_seed());
+    let folder = "prompt2panel/comics";
     let mut body = format!(
         "--{boundary}\r\nContent-Disposition: form-data; name=\"type\"\r\n\r\ninput\r\n\
          --{boundary}\r\nContent-Disposition: form-data; name=\"subfolder\"\r\n\r\n{folder}\r\n\
@@ -491,7 +491,7 @@ pub(crate) fn paid_nodes_in(address: &str, workflow: &Map<String, Value>) -> Res
 /// Why a workflow with paid nodes was not taken (`taken`) or not sent.
 fn paid_refusal(paid: &[String], taken: bool) -> String {
     format!(
-        "{}: it uses {}, which {} run on a paid online service and can cost money. PromptWaffle only runs workflows that work on your own computer. Replace {} in ComfyUI, then try again.",
+        "{}: it uses {}, which {} run on a paid online service and can cost money. Prompt2Panel only runs workflows that work on your own computer. Replace {} in ComfyUI, then try again.",
         if taken { "This workflow was not taken" } else { "Nothing was sent" },
         paid.join(", "),
         if paid.len() == 1 { "is a partner node that would" } else { "are partner nodes that would" },
@@ -741,7 +741,7 @@ fn character_swap_workflow(swap: &SwapRun) -> LetteringWorkflow {
     for id in ["1", "2", "3", "5", "10", "11", "18", "55"] {
         nodes.insert(id.into(), recipe[id].clone());
     }
-    nodes["18"]["inputs"]["filename_prefix"] = json!("promptwaffle_character_swap");
+    nodes["18"]["inputs"]["filename_prefix"] = json!("prompt2panel_character_swap");
     for i in 0..swap.references.len() {
         let input = (201 + 2 * i).to_string();
         nodes.insert(input.clone(), json!({"class_type":"LoadImage","inputs":{"image":""}}));
@@ -1255,9 +1255,9 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
         let (Some(workflow), Some(target)) = (g.workflow.as_ref(), g.target()) else {
             if g.workflow.is_some() {
                 ui.gen.write().open = true;
-                return say(ui, "PromptWaffle could not tell which text box of this workflow is the prompt. Choose it under Prompt goes to in the Generate panel.", true);
+                return say(ui, "Prompt2Panel could not tell which text box of this workflow is the prompt. Choose it under Prompt goes to in the Generate panel.", true);
             }
-            return say(ui, "Choose a workflow first. The ones that come with PromptWaffle, at the top of the Generate panel, are the quickest start; or use the one open in Workflow, or the one ComfyUI last ran.", true);
+            return say(ui, "Choose a workflow first. The ones that come with Prompt2Panel, at the top of the Generate panel, are the quickest start; or use the one open in Workflow, or the one ComfyUI last ran.", true);
         };
         (workflow, target, None, g.workflow_label())
     };
@@ -1294,7 +1294,7 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
                 return say(ui, "The Style Lab workflow cannot use this page's dimensions. Apply a workflow with editable dimensions.", true);
             }
             // The run goes on: the picture is still usable, at the workflow's size.
-            ui.toast("info", format!("Page size not applied: this workflow has no image size PromptWaffle can set, so the picture comes out at the workflow's own size, not the page's {width:.0} × {height:.0}. Lettering placed by hand may not line up."));
+            ui.toast("info", format!("Page size not applied: this workflow has no image size Prompt2Panel can set, so the picture comes out at the workflow's own size, not the page's {width:.0} × {height:.0}. Lettering placed by hand may not line up."));
         }
     }
     // A Style Lab test is drawn at the comic's page size, so it shows how a
@@ -1307,7 +1307,7 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
     if let Some((_, (width, height))) = comic.as_ref().and_then(|run| run.panel) {
         if comfy::put_canvas_size(&mut prepared, comfy::CanvasSize { width, height }).is_none() {
             ui.gen.write().batch = None;
-            return say(ui, "This workflow has no image size PromptWaffle can set, so it cannot draw a panel at the panel's size. Use a workflow with an Empty Latent Image (or set one in Style Lab).", true);
+            return say(ui, "This workflow has no image size Prompt2Panel can set, so it cannot draw a panel at the panel's size. Use a workflow with an Empty Latent Image (or set one in Style Lab).", true);
         }
     }
     if comic.is_none() {
@@ -1730,7 +1730,7 @@ pub fn GeneratePanel() -> Element {
             }
             if nodes == 0 {
                 p { class: "generate-note",
-                    "Pick one that comes with PromptWaffle, a model ComfyUI has, a saved style, the one open in the Workflow view, or the one ComfyUI last ran."
+                    "Pick one that comes with Prompt2Panel, a model ComfyUI has, a saved style, the one open in the Workflow view, or the one ComfyUI last ran."
                 }
             }
             if !targets.is_empty() {
@@ -2092,7 +2092,7 @@ fn shot_bytes(shot: &Shot) -> Option<Vec<u8>> {
 /// Put a generated picture on the open board as a reference image.
 fn as_reference(mut ui: Ui, shot: &Shot) {
     // add_image copies from a file: the picture goes through a temp one.
-    let dir = std::env::temp_dir().join("promptwaffle-shots");
+    let dir = std::env::temp_dir().join("prompt2panel-shots");
     let file = dir.join(std::path::Path::new(&shot.name).file_name().unwrap_or("picture.png".as_ref()));
     let wrote = shot_bytes(shot)
         .ok_or_else(|| "the picture could not be read".to_string())

@@ -169,7 +169,7 @@ fn a_script_in_the_usual_loose_format_is_read() {
 /// must import, so the two cannot drift apart unnoticed.
 #[test]
 fn every_script_in_the_writing_skill_imports() {
-    let skill = include_str!("../../../skills/promptwaffle-comic-script/SKILL.md");
+    let skill = include_str!("../../../skills/prompt2panel-comic-script/SKILL.md");
     let scripts: Vec<&str> = skill.split("```text\n").skip(1).filter_map(|block| block.split("```").next()).collect();
     assert_eq!(scripts.len(), 3);
     for text in &scripts {
