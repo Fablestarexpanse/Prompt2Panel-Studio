@@ -81,10 +81,10 @@ pub struct Ui {
     pub open_comic: Signal<Option<String>>,
     /// A revision the Assistant wrote, for the Comic view to put on its open
     /// page: that page's id, the revised page, and the chat turn it is from.
-    pub page_revision: Signal<Option<(String, pw_core::comic::Page, usize)>>,
+    pub page_revision: Signal<Option<(String, p2p_core::comic::Page, usize)>>,
     /// A step the Assistant's user pressed Go on, for the Comic view to run
     /// with its page store: (run number, step).
-    pub agent_step: Signal<Option<(u64, pw_core::assistant::Step)>>,
+    pub agent_step: Signal<Option<(u64, p2p_core::assistant::Step)>>,
     /// What came of it: (run number, what was done or why it failed).
     pub agent_done: Signal<Option<(u64, Result<String, String>)>>,
     /// The Workflow view is showing (ComfyUI's editor in place of the comic).
@@ -167,13 +167,13 @@ impl Ui {
 /// "Could not save the page: Access is denied. (os error 5)" becomes
 /// "Could not save the page: Windows denied access. …": the part before the
 /// first ": " says what failed, the OS text after it is replaced.
-/// Whether `PW_TEST_OPEN` names `what`. The variable starts the app on a
+/// Whether `P2P_TEST_OPEN` names `what`. The variable starts the app on a
 /// view that otherwise takes clicks to reach, so it can be looked at without
 /// any: "settings" (the Settings dialog), "comic" (the Comic view),
 /// "comic-open" (the Comic view with its Page tab's sections open). As
-/// PW_TEST_SHOTS.
+/// P2P_TEST_SHOTS.
 pub fn test_open(what: &str) -> bool {
-    std::env::var("PW_TEST_OPEN").is_ok_and(|named| named == what)
+    std::env::var("P2P_TEST_OPEN").is_ok_and(|named| named == what)
 }
 
 /// This build's version, as Settings and the app menu show it.

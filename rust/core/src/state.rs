@@ -11,8 +11,7 @@ pub struct StartupState {
     pub comic_tutorial_shown: bool,
 }
 
-/// `app-state.json` in the data folder (PromptWaffle's `boards/app-state.json`,
-/// copied here on the first start).
+/// `app-state.json` in the data folder.
 pub(crate) fn app_state_path(data: &Path) -> PathBuf {
     data.join("app-state.json")
 }
@@ -49,9 +48,7 @@ pub fn load_app_settings(data: &Path) -> AppSettings {
     }
 }
 
-/// Write the field, leaving every other field of the file as it was (an
-/// older file's `checkForUpdates` among them: nothing reads it since the
-/// updater was removed in PromptWaffle 2.1.0).
+/// Write the field, leaving every other field of the file as it was.
 pub fn save_app_settings(data: &Path, s: &AppSettings) -> std::io::Result<()> {
     save_fields(data, "settings", &[("comicPageFormat", json!(s.page_format))])
 }

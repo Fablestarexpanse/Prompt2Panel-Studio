@@ -1,4 +1,4 @@
-use pw_core::{comic, comic_projects as projects};
+use p2p_core::{comic, comic_projects as projects};
 use std::{fs::File, io::Read};
 
 #[test]
@@ -51,7 +51,7 @@ fn projects_keep_legacy_pages_and_export_preferred_takes_in_page_order() {
     .unwrap();
     first.preferred_render = Some(take.id);
     comic::save_page(&scope, &first).unwrap();
-    assert!(pw_core::comic_book::export(&scope, "Fablestar", &output, pw_core::comic_book::Format::Cbz).is_err());
+    assert!(p2p_core::comic_book::export(&scope, "Fablestar", &output, p2p_core::comic_book::Format::Cbz).is_err());
     assert!(!output.exists());
     comic::save_render(
         &scope,
@@ -63,9 +63,9 @@ fn projects_keep_legacy_pages_and_export_preferred_takes_in_page_order() {
         latest,
     )
     .unwrap();
-    assert_eq!(pw_core::comic_book::export(&scope, "Fablestar", &output, pw_core::comic_book::Format::Cbz).unwrap(), 2);
+    assert_eq!(p2p_core::comic_book::export(&scope, "Fablestar", &output, p2p_core::comic_book::Format::Cbz).unwrap(), 2);
     // The save dialog asks before replacing; the export then replaces.
-    assert_eq!(pw_core::comic_book::export(&scope, "Fablestar", &output, pw_core::comic_book::Format::Cbz).unwrap(), 2);
+    assert_eq!(p2p_core::comic_book::export(&scope, "Fablestar", &output, p2p_core::comic_book::Format::Cbz).unwrap(), 2);
     assert!(!output.with_file_name("issue.cbz.part").exists());
     let mut zip = zip::ZipArchive::new(File::open(output).unwrap()).unwrap();
     for (index, expected) in [preferred, latest]
@@ -199,7 +199,7 @@ fn finished_images_become_pages_after_the_ones_already_there() {
 
 #[test]
 fn the_book_is_bundled_in_every_format_with_its_details() {
-    use pw_core::comic_book::{self, Format};
+    use p2p_core::comic_book::{self, Format};
     use std::io::Read;
     let library = tempfile::tempdir().unwrap();
     let id = projects::create(library.path(), "Working title").unwrap();
@@ -507,7 +507,7 @@ fn deleted_pages_renders_layouts_and_comics_wait_in_the_trash() {
     let waiting = comic::trash(data).len();
     assert!(waiting >= 3);
     let zip = library.path().join("b.zip");
-    pw_core::backup::export(data, &zip, 0, "test").unwrap();
+    p2p_core::backup::export(data, &zip, 0, "test").unwrap();
     let mut archive = zip::ZipArchive::new(File::open(&zip).unwrap()).unwrap();
     assert!((0..archive.len()).all(|i| !archive.by_index(i).unwrap().name().unwrap().contains("comics/trash")));
     assert_eq!(comic::empty_trash(data).unwrap(), waiting);
@@ -586,9 +586,9 @@ fn chapters_head_the_exported_books_contents() {
     for page in comic::pages(data) {
         comic::save_render(data, page.id(), comic::Output::Art, "p", 1, None, &png).unwrap();
     }
-    assert_eq!(pw_core::comic_book::proof(data)[1].chapter, "The <reckoning>");
+    assert_eq!(p2p_core::comic_book::proof(data)[1].chapter, "The <reckoning>");
     let out = library.path().join("book.epub");
-    pw_core::comic_book::export(data, "Book", &out, pw_core::comic_book::Format::Epub).unwrap();
+    p2p_core::comic_book::export(data, "Book", &out, p2p_core::comic_book::Format::Epub).unwrap();
     let mut nav = String::new();
     zip::ZipArchive::new(File::open(&out).unwrap()).unwrap().by_name("OEBPS/nav.xhtml").unwrap().read_to_string(&mut nav).unwrap();
     // Pages before the first chapter sit under "Opening"; each chapter holds its pages.
@@ -598,7 +598,7 @@ fn chapters_head_the_exported_books_contents() {
     // The PDF carries the same two bookmarks, and every object the
     // cross-reference table names is where the table says.
     let out = library.path().join("book.pdf");
-    pw_core::comic_book::export(data, "Book", &out, pw_core::comic_book::Format::Pdf).unwrap();
+    p2p_core::comic_book::export(data, "Book", &out, p2p_core::comic_book::Format::Pdf).unwrap();
     let pdf = std::fs::read(&out).unwrap();
     let text = String::from_utf8_lossy(&pdf);
     assert!(text.contains("/Outlines 13 0 R /PageMode /UseOutlines"), "catalog");
@@ -695,7 +695,7 @@ fn script_pages_replace_a_chosen_page_or_are_added_at_the_end() {
     comic::save_page(scope, &first).unwrap();
     let mut cover = comic::new_page(scope, &first).unwrap();
     comic::rename_page(scope, &mut cover, "Cover").unwrap();
-    let script = pw_core::comic_script::parse("Issue: Cat\n\nPage 1\nPanel 1\nNew shot\n\nPage 2\nPanel 1\nAnother\n\nPage 3\nPanel 1\nThird\n").unwrap();
+    let script = p2p_core::comic_script::parse("Issue: Cat\n\nPage 1\nPanel 1\nNew shot\n\nPage 2\nPanel 1\nAnother\n\nPage 3\nPanel 1\nThird\n").unwrap();
     // Script page 1 replaces Page 1; pages 2 and 3 are new.
     comic::put_pages(scope, &script.pages, &[Some(first.id().to_string()), None, None]).unwrap();
     let pages = comic::pages(scope);
@@ -714,14 +714,14 @@ fn script_pages_replace_a_chosen_page_or_are_added_at_the_end() {
 
 #[test]
 fn script_pages_go_first_after_a_page_or_replace_one_by_their_place_lines() {
-    use pw_core::comic_script::Place;
+    use p2p_core::comic_script::Place;
     let library = tempfile::tempdir().unwrap();
     let scope = library.path();
     let first = comic::load_page(scope);
     comic::save_page(scope, &first).unwrap();
     let second = comic::new_page(scope, &first).unwrap();
     let third = comic::new_page(scope, &second).unwrap();
-    let script = pw_core::comic_script::parse("Issue: Extras\nPage 1 — Cover\nPlace: first\nLayout: 1\nPanel 1: The hero on a cliff.\nTitle: THE LONG DARK\nSubtitle: Issue 1\nCredits: Written by Ana\nPage 2 — Inset\nPlace: after Page 2\nPanel 1: A map.\nPage 3 — Redo\nPlace: replaces Page 3\nPanel 1: Rain.\nPage 4\nPanel 1: The end.\n").unwrap();
+    let script = p2p_core::comic_script::parse("Issue: Extras\nPage 1 — Cover\nPlace: first\nLayout: 1\nPanel 1: The hero on a cliff.\nTitle: THE LONG DARK\nSubtitle: Issue 1\nCredits: Written by Ana\nPage 2 — Inset\nPlace: after Page 2\nPanel 1: A map.\nPage 3 — Redo\nPlace: replaces Page 3\nPanel 1: Rain.\nPage 4\nPanel 1: The end.\n").unwrap();
     assert_eq!(script.places, [Place::First, Place::After("Page 2".into()), Place::Replaces("Page 3".into()), Place::End]);
     let cover = &script.pages[0];
     let kinds: Vec<_> = cover.lettering(0).iter().map(|l| l.style.font_size).collect();
@@ -742,12 +742,12 @@ fn script_pages_go_first_after_a_page_or_replace_one_by_their_place_lines() {
     // on the page that was open before.
     assert_eq!(comic::load_page(scope).text(0), "The hero on a cliff.");
     // Two script pages onto one page are refused, and nothing is written.
-    let two = pw_core::comic_script::parse("Issue: X\nPage 1\nPanel 1: A.\nPage 2\nPanel 1: B.\n").unwrap();
+    let two = p2p_core::comic_script::parse("Issue: X\nPage 1\nPanel 1: A.\nPage 2\nPanel 1: B.\n").unwrap();
     let same = [comic::Spot::Replace(third.id().into()), comic::Spot::Replace(third.id().into())];
     assert!(comic::place_pages(scope, &two.pages, &same).is_err());
     assert_eq!(comic::pages(scope).len(), 6);
     // A page added at the end is the one opened, with its own two panels.
-    let more = pw_core::comic_script::parse("Issue: X\nPage 1 — Kitchen\nPanel 1: A table.\nPanel 2: A cat.\n").unwrap();
+    let more = p2p_core::comic_script::parse("Issue: X\nPage 1 — Kitchen\nPanel 1: A table.\nPanel 2: A cat.\n").unwrap();
     comic::place_pages(scope, &more.pages, &[comic::Spot::End]).unwrap();
     let open = comic::load_page(scope);
     assert_eq!((open.name.as_str(), open.layout.panels.len()), ("Page 7 — Kitchen", 2));

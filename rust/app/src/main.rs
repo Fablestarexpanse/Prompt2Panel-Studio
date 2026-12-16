@@ -1,6 +1,5 @@
-//! Prompt2Panel. Opens the user's data folder (copied once from
-//! PromptWaffle's), seeds the starter characters on first run, and shows
-//! the comic. See docs/ARCHITECTURE.md.
+//! Prompt2Panel. Opens the user's data folder, seeds the starter
+//! characters on first run, and shows the comic. See docs/ARCHITECTURE.md.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -28,8 +27,8 @@ use base64::Engine;
 use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
 use dioxus::prelude::*;
 use icons::Icon;
-use pw_core::paths::{data_dir, seed_data_dir, user_data_dir};
-use pw_core::store::Store;
+use p2p_core::paths::{data_dir, seed_data_dir, user_data_dir};
+use p2p_core::store::Store;
 use std::path::{Path, PathBuf};
 
 const STYLE: &str = include_str!("../assets/style.css");
@@ -134,14 +133,14 @@ pub(crate) fn bundled_dir() -> PathBuf {
         .ok()
         .and_then(|exe| exe.parent().map(|d| d.join("resources")));
     match packaged {
-        Some(dir) if dir.join(pw_core::paths::CHARACTERS).is_dir() => dir,
+        Some(dir) if dir.join(p2p_core::paths::CHARACTERS).is_dir() => dir,
         _ => Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(".."),
     }
 }
 
 /// The release build has no console: say why it cannot start, then quit.
 fn refuse_to_start(why: &str) -> ! {
-    eprintln!("[pw] {why}");
+    eprintln!("[p2p] {why}");
     rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
         .set_title("Prompt2Panel cannot start")
@@ -158,24 +157,6 @@ fn main() {
         ))
     });
     let data = data_dir(&user_data);
-    // First start: bring the comics over from PromptWaffle (a copy; its
-    // folder is left as it is). Not with --user-data-dir (tests, copies).
-    let mut copied = None;
-    if user_data_arg().is_none() {
-        if let Some(old) = pw_core::paths::promptwaffle_data_dir() {
-            match pw_core::paths::copy_from_promptwaffle(&old, &data) {
-                Ok(pw_core::paths::Copy::Done(parts)) => copied = Some((old, parts)),
-                Ok(pw_core::paths::Copy::NotNeeded) => {}
-                Ok(pw_core::paths::Copy::OldOpen) => refuse_to_start(
-                    "PromptWaffle is open. Prompt2Panel copies your comics, characters and settings from it the first time it starts, and cannot while PromptWaffle may be saving.\n\nClose PromptWaffle, then start Prompt2Panel again.",
-                ),
-                Err(e) => refuse_to_start(&format!(
-                    "Prompt2Panel could not copy your comics from PromptWaffle:\n{}\n\n{e}\n\nNothing in PromptWaffle's folder was changed. Start Prompt2Panel again to try once more.",
-                    old.display()
-                )),
-            }
-        }
-    }
     if let Err(e) = std::fs::create_dir_all(&data) {
         refuse_to_start(&format!(
             "Prompt2Panel could not make its library folder:\n{}\n\n{e}\n\nCheck that the drive is there and that you may write to it.",
@@ -199,26 +180,19 @@ fn main() {
         // The lock could not be made (a read-only folder, say): start
         // anyway, as before.
         Err(e) => {
-            eprintln!("[pw] could not lock {}: {e}", data.display());
+            eprintln!("[p2p] could not lock {}: {e}", data.display());
             None
         }
     };
     let mut notices = Vec::new();
-    if let Some((old, parts)) = copied {
-        notices.push(format!(
-            "Your comics, characters, styles and settings were copied from PromptWaffle ({}): {}. PromptWaffle's folder is left as it was; from now on the two are separate.",
-            old.display(),
-            parts.join(", ")
-        ));
-    }
     match seed_data_dir(&data, &bundled_dir()) {
         Ok(seeded) if !seeded.is_empty() => {
-            eprintln!("[pw] seeded {seeded:?} into {}", data.display())
+            eprintln!("[p2p] seeded {seeded:?} into {}", data.display())
         }
         Ok(_) => {}
         Err(e) => notices.push(format!("The starter characters could not be copied into {}: {e}", data.display())),
     }
-    eprintln!("[pw] data folder {}", data.display());
+    eprintln!("[p2p] data folder {}", data.display());
     let app = AppData { data, notices };
 
     let window = WindowBuilder::new()

@@ -1,4 +1,4 @@
-use pw_core::comfy::{self, EditMask, EditWorkflow};
+use p2p_core::comfy::{self, EditMask, EditWorkflow};
 use serde_json::{json, Map, Value};
 
 fn wf(v: Value) -> EditWorkflow {

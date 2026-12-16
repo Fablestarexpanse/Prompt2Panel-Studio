@@ -7,7 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [lib]
-name = "pw_core"
+name = "p2p_core"
 
 [dependencies]
 serde.workspace = true

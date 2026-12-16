@@ -324,7 +324,7 @@ pub fn start_comic(mut ui: Ui) {
     document::eval("document.getElementById('comicPageViewBtn')?.click();");
     step.set(Some(0));
     let data = ui.data.peek().clone();
-    if let Err(e) = pw_core::state::save_comic_tutorial_shown(&data) {
+    if let Err(e) = p2p_core::state::save_comic_tutorial_shown(&data) {
         ui.toast("warning", format!("Could not save that the Comic tour was shown, so it may open again: {e}"));
     }
 }
@@ -399,7 +399,7 @@ pub const SHORTCUTS: [(&str, &[(&str, &str)]); 3] = [
     (
         "Anywhere",
         &[
-            ("Escape", "Close the menu, dialog or panel on top; in Comic, leave Compare, Place lettering or Final proof"),
+            ("Escape", "Close the menu, dialog or panel on top; in Comic, leave Compare, Lettering, Start, Style Lab or Final proof"),
         ],
     ),
     (
@@ -414,7 +414,7 @@ pub const SHORTCUTS: [(&str, &[(&str, &str)]); 3] = [
             ("Delete", "Remove the selected panel (Frames), or its own art (Art, panel by panel)"),
             ("Ctrl+Enter", "Generate the page"),
             ("Ctrl+Shift+Enter", "Approve the page"),
-            ("Ctrl+Z or Ctrl+Y", "Undo or redo a change to the page"),
+            ("Ctrl+Z, or Ctrl+Y / Ctrl+Shift+Z", "Undo or redo a change to the page"),
         ],
     ),
     (

@@ -14,5 +14,5 @@
   "89": {"class_type": "GetImageSize", "inputs": {"image": ["55", 0]}},
   "90": {"class_type": "ImageScale", "inputs": {"image": ["14", 0], "upscale_method": "lanczos", "width": ["89", 0], "height": ["89", 1], "crop": "disabled"}},
   "61": {"class_type": "Ideogram46Snapback", "inputs": {"image": ["90", 0], "reference": ["55", 0], "change_threshold": 15, "blur": 8, "feather": 60, "shade_match": true}},
-  "18": {"class_type": "SaveImage", "inputs": {"images": ["61", 0], "filename_prefix": "promptwaffle/edit"}}
+  "18": {"class_type": "SaveImage", "inputs": {"images": ["61", 0], "filename_prefix": "prompt2panel/edit"}}
 }

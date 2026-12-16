@@ -1,10 +1,10 @@
 use crate::ui::Ui;
 use base64::Engine;
 use dioxus::prelude::*;
-use pw_core::comic::{
+use p2p_core::comic::{
     self, LetteringKind, LetteringPlan, LetteringPoint, LetteringStyle, Output, Page,
 };
-use pw_core::comic_styles::Preset;
+use p2p_core::comic_styles::Preset;
 use std::path::PathBuf;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -191,7 +191,7 @@ pub fn LetteringPreview(
                                     shape: if update.shape == "burst" { update.shape.clone() } else { String::new() },
                                     ..Default::default()
                                 };
-                                rows.push(pw_core::comic::Lettering { kind, text: words, position: point, style, ..Default::default() });
+                                rows.push(p2p_core::comic::Lettering { kind, text: words, position: point, style, ..Default::default() });
                                 index = rows.len() - 1;
                             });
                             save.call(());
@@ -388,10 +388,10 @@ pub fn LetteringAppearance(
                         aria_label: "Panel {number}, lettering {index + 1} blend",
                         onchange: move |event: FormEvent| {
                             let value = event.value();
-                            if !pw_core::comic::LETTERING_BLENDS.iter().any(|(key, _)| *key == value) { return }
+                            if !p2p_core::comic::LETTERING_BLENDS.iter().any(|(key, _)| *key == value) { return }
                             edit(&|style| style.blend.clone_from(&value));
                         },
-                        for (value, text) in pw_core::comic::LETTERING_BLENDS {
+                        for (value, text) in p2p_core::comic::LETTERING_BLENDS {
                             option { value: *value, selected: style.blend == *value, "{text}" }
                         }
                     }
@@ -496,7 +496,7 @@ pub async fn apply(
     // Heads not looked for yet (the Lettering tab was not open on this
     // take): look now, so the balloons keep off faces. Without SAM 3 the
     // lettering goes where it always did.
-    let stored = |data: &std::path::Path| pw_core::comic::renders(data, &page).into_iter().find(|r| r.id == render_id).and_then(|r| r.faces);
+    let stored = |data: &std::path::Path| p2p_core::comic::renders(data, &page).into_iter().find(|r| r.id == render_id).and_then(|r| r.faces);
     let faces = match stored(&data) {
         Some(faces) => Some(faces),
         None => {
@@ -617,9 +617,9 @@ pub fn LetteringQuick(mut page: Signal<Page>, chosen: Option<(usize, usize)>, sa
                 select { id: "letterQuickBlend", class: "comic-select", title: "How the piece mixes with the art under it",
                     onchange: move |e| {
                         let v = e.value();
-                        if pw_core::comic::LETTERING_BLENDS.iter().any(|(key, _)| *key == v) { edit(&|s| s.blend.clone_from(&v)) }
+                        if p2p_core::comic::LETTERING_BLENDS.iter().any(|(key, _)| *key == v) { edit(&|s| s.blend.clone_from(&v)) }
                     },
-                    for (value, name) in pw_core::comic::LETTERING_BLENDS.iter() { option { value: "{value}", selected: row.style.blend == *value, "{name}" } }
+                    for (value, name) in p2p_core::comic::LETTERING_BLENDS.iter() { option { value: "{value}", selected: row.style.blend == *value, "{name}" } }
                 }
             }
             button { id: "letterQuickMore", class: "control-btn", title: "Colours, outline, tail and the rest, in Appearance on the right", onclick: move |_| more.call(()), "More…" }
@@ -640,10 +640,10 @@ pub async fn find_faces(address: String, data: PathBuf, library: PathBuf, page_i
         return Err("SAM 3 is not there to find faces.".into());
     }
     tokio::task::spawn_blocking(move || {
-        use pw_core::comfy::{self, Run};
-        let page = pw_core::comic::pages(&data).into_iter().find(|p| p.id() == page_id).ok_or("The page is missing.")?;
-        let wanted = pw_core::comic::who_to_find(&page, &pw_core::characters::load(&library));
-        let (file, mime) = pw_core::comic::render_image(&data, &page_id, &render_id).ok_or("The render is missing.")?;
+        use p2p_core::comfy::{self, Run};
+        let page = p2p_core::comic::pages(&data).into_iter().find(|p| p.id() == page_id).ok_or("The page is missing.")?;
+        let wanted = p2p_core::comic::who_to_find(&page, &p2p_core::characters::load(&library));
+        let (file, mime) = p2p_core::comic::render_image(&data, &page_id, &render_id).ok_or("The render is missing.")?;
         let bytes = std::fs::read(file).map_err(|e| e.to_string())?;
         let find = |picture: &str, words: &str| -> Result<Vec<u8>, String> {
             let mut graph = Value::Object(graph.clone());
@@ -667,16 +667,16 @@ pub async fn find_faces(address: String, data: PathBuf, library: PathBuf, page_i
             r.body_mut().with_config().limit(64 * 1024 * 1024).read_to_vec().map_err(|e| e.to_string())
         };
         let whole = crate::generate::upload_bytes(&address, bytes.clone(), mime, "lettering-heads.png")?;
-        let heads = pw_core::comic::mask_boxes(&find(&whole, "head:20")?);
+        let heads = p2p_core::comic::mask_boxes(&find(&whole, "head:20")?);
         // Who is who, panel by panel (the whole page finds the wrong one):
         // a help, not a need; one SAM 3 cannot find leaves a head unnamed.
         let mut masks = Vec::new();
-        let mut sent: Vec<(pw_core::comic::Rect, String)> = Vec::new();
+        let mut sent: Vec<(p2p_core::comic::Rect, String)> = Vec::new();
         for (at, name, words) in if heads.is_empty() { Vec::new() } else { wanted } {
             let picture = match sent.iter().find(|(done, _)| *done == at) {
                 Some((_, name)) => name.clone(),
                 None => {
-                    let Some(part) = pw_core::comic::crop_share(&bytes, at) else { continue };
+                    let Some(part) = p2p_core::comic::crop_share(&bytes, at) else { continue };
                     let Ok(name) = crate::generate::upload_bytes(&address, part, "image/png", "lettering-panel.png") else { continue };
                     sent.push((at, name.clone()));
                     name
@@ -686,6 +686,6 @@ pub async fn find_faces(address: String, data: PathBuf, library: PathBuf, page_i
                 masks.push((name, at, mask));
             }
         }
-        pw_core::comic::save_render_faces(&data, &page_id, &render_id, pw_core::comic::whose_heads(heads, &masks)).map_err(|e| e.to_string())
+        p2p_core::comic::save_render_faces(&data, &page_id, &render_id, p2p_core::comic::whose_heads(heads, &masks)).map_err(|e| e.to_string())
     }).await.unwrap_or_else(|e| Err(e.to_string()))
 }

@@ -157,7 +157,7 @@
   "18": {
     "class_type": "SaveImage",
     "inputs": {
-      "filename_prefix": "promptwaffle_comic",
+      "filename_prefix": "prompt2panel_comic",
       "images": [
         "14",
         0

@@ -1,6 +1,6 @@
 //! Characters: load both file shapes, the prompt, the saved snippet.
 
-use pw_core::characters::{self, Character, Form};
+use p2p_core::characters::{self, Character, Form};
 use std::fs;
 
 fn form(values: &[&str]) -> Form {

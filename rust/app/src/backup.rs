@@ -2,7 +2,7 @@
 
 use crate::ui::{Modal, Pending, Ui};
 use dioxus::prelude::*;
-use pw_core::backup;
+use p2p_core::backup;
 use std::path::PathBuf;
 
 /// Which file dialog to show.
@@ -11,11 +11,11 @@ enum Dialog {
     Open { title: &'static str },
 }
 
-/// A ZIP file dialog's answer (None: cancelled). With `PW_TEST_DIALOG_FILE`
+/// A ZIP file dialog's answer (None: cancelled). With `P2P_TEST_DIALOG_FILE`
 /// set, the answer is that file's text instead (empty: cancelled), so the
 /// parity scripts can get past a native dialog CDP cannot reach.
 async fn ask(dialog: Dialog) -> Option<PathBuf> {
-    if let Some(answer) = std::env::var_os("PW_TEST_DIALOG_FILE") {
+    if let Some(answer) = std::env::var_os("P2P_TEST_DIALOG_FILE") {
         let text = std::fs::read_to_string(answer).unwrap_or_default();
         return (!text.trim().is_empty()).then(|| PathBuf::from(text.trim()));
     }
@@ -41,7 +41,7 @@ fn notice(mut ui: Ui, title: &str, message: String) {
 pub fn export(mut ui: Ui) {
     ui.toast("info", "Preparing export…");
     spawn(async move {
-        let now = pw_core::store::now_ms();
+        let now = p2p_core::store::now_ms();
         let dialog = Dialog::Save {
             title: "Export Prompt2Panel Data",
             name: backup::file_name(now),
@@ -90,7 +90,7 @@ pub fn import_now(mut ui: Ui) {
         // folder is refused (a timer or a setting would write it over the
         // restored files), and a dialog that cannot be closed
         // stands in front until Reload.
-        pw_core::store::hold_writes(&data);
+        p2p_core::store::hold_writes(&data);
         hold(ui, Modal::Confirm {
             title: "Restoring".into(),
             message: "Restoring your backup. This can take a minute.".into(),
@@ -101,7 +101,7 @@ pub fn import_now(mut ui: Ui) {
         // the window froze meanwhile.
         let folder = data.clone();
         let done = tokio::task::spawn_blocking(move || {
-            let (r, wrote) = pw_core::store::while_held(|| backup::import(&folder, &zip, pw_core::store::now_ms()));
+            let (r, wrote) = p2p_core::store::while_held(|| backup::import(&folder, &zip, p2p_core::store::now_ms()));
             // Each restore made a safety copy and none was ever removed.
             let pruned = match &r {
                 Ok(_) => backup::prune_safety_copies(&folder, backup::SAFETY_COPIES).err(),
@@ -119,7 +119,7 @@ pub fn import_now(mut ui: Ui) {
                 let safety = r.backup.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 let left_out = match r.skipped.len() {
                     0 => String::new(),
-                    n => format!("\n\n{n} item{} in the backup were not restored, because they belong outside the library folders (a PromptWaffle backup's boards, snippets and wildcards).", if n == 1 { "" } else { "s" }),
+                    n => format!("\n\n{n} item{} in the backup were not restored, because they belong outside the library folders.", if n == 1 { "" } else { "s" }),
                 };
                 hold(ui, Modal::Confirm {
                     title: "Data imported".into(),
@@ -130,7 +130,7 @@ pub fn import_now(mut ui: Ui) {
             }
             // Nothing was restored: the library is as it was.
             Err(e) if wrote == 0 => {
-                pw_core::store::release_writes(&data);
+                p2p_core::store::release_writes(&data);
                 set_held(None);
                 ui.modal.set(Modal::None);
                 ui.toast("error", format!("Import failed: {e}"));
@@ -171,7 +171,7 @@ pub fn held() -> Option<Modal> {
 /// Reload was pressed: the folder is read again, so saving is safe again.
 pub fn release(ui: Ui) {
     set_held(None);
-    pw_core::store::release_writes(&ui.data.peek());
+    p2p_core::store::release_writes(&ui.data.peek());
 }
 
 /// verifyBackupBtn.

@@ -4,7 +4,7 @@
 use crate::icons::Icon;
 use crate::ui::{Modal, Pending, Ui};
 use dioxus::prelude::*;
-use pw_core::style_library::{self as lib, Style};
+use p2p_core::style_library::{self as lib, Style};
 
 /// The library grid, shown in Style Lab's picture area. `rev` changes when
 /// a style is saved elsewhere, so the cards are read again.

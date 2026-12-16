@@ -11,6 +11,6 @@ Prompt2Panel is a Windows desktop app for making comics with ComfyUI: a script b
 - [Assistant](Assistant): a language model that writes and revises scripts and works on a comic step by step
 - [ComfyUI](ComfyUI): the nodes, the Generate panel, the Workflow view, what your workflow needs
 - [Keyboard Shortcuts](Keyboard-Shortcuts)
-- [Data and Backup](Data-and-Backup): where your files are, coming from PromptWaffle, backup, updating from source
+- [Data and Backup](Data-and-Backup): where your files are, backup, updating from source
 
 The source of these pages is `docs/wiki/` in the repository.

@@ -2,10 +2,7 @@
 
 Prompt2Panel is a Windows desktop app written in Rust, for making comics with ComfyUI. The window is a WebView2 page drawn by [Dioxus](https://dioxuslabs.com) 0.7; there is no web server and no separate front-end build.
 
-It grew out of PromptWaffle, a prompt-board app (its repository is Fablestarexpanse/PromptWaffle). The board, its library of snippets, Wildcard Studio and the image tools were removed when the comic part became its own app; `docs/PROMPT2PANEL_SPLIT.md` says what went and why. Two things remain from PromptWaffle on purpose:
-
-- **The file formats** of comics, characters, styles and settings, so the first start can copy a PromptWaffle library's comics (`paths::copy_from_promptwaffle`). Characters are still snippet-shaped JSON under `snippets/characters/`.
-- **Some names**: the core crate's library name `pw_core`, the `promptwaffle.lock` file, `PromptWafflePrompt` as a second prompt node class (workflows made for PromptWaffle hold it), and element ids and class names (`board-container`, …) the stylesheet uses.
+Characters are snippet-shaped JSON under `snippets/characters/`. Some element ids and class names the stylesheet uses (`board-container`, …) are older than their current use.
 
 The app has no updater (the owner's decision): it never checks for, downloads or runs a new version; it only opens the releases page in the browser.
 
@@ -13,7 +10,7 @@ The app has no updater (the owner's decision): it never checks for, downloads or
 
 ```
 rust/
-  core/   crate prompt2panel-core, library name pw_core. Data only: no UI, no window.
+  core/   crate prompt2panel-core, library name p2p_core. Data only: no UI, no window.
   app/    crate prompt2panel. The window, every view, all HTTP to ComfyUI and the model server.
 snippets/characters/   the starter characters copied into a new data folder
 comfyui-node/    Prompt2Panel's custom nodes for ComfyUI (prompt box, Krea 2 guide, depth), with its installer .bat
@@ -27,13 +24,13 @@ Run from source with `launch.bat` (or `cargo run -p prompt2panel` in `rust/`). T
 
 User data is always in `%APPDATA%\prompt2panel\data`, also when run from source. `--user-data-dir=<folder>` points the app at another folder; use that for any experiment.
 
-## `rust/core` (pw_core)
+## `rust/core` (p2p_core)
 
 Rule: nothing here knows about the UI. Everything takes the data folder as a `&Path` and is tested in `rust/core/tests/`.
 
 | File | What it holds |
 |---|---|
-| `paths.rs` | Where the data folder is; seeding the starter characters; the first-start copy from PromptWaffle |
+| `paths.rs` | Where the data folder is; seeding the starter characters |
 | `store.rs` | The safe file write most writers use (temp file, flushed to disk, renamed); holding writes during a restore; setting a damaged file aside; the one-copy-per-library lock |
 | `state.rs` | `app-state.json`: the tour flag, the Settings dialog's choices, pane widths, small settings |
 | `images.rs` | Picture file types and MIME types; a picture made small enough to send to a model |
@@ -87,6 +84,5 @@ All styling is one file, `assets/style.css`. The board's rules were swept out wi
 
 ## Where to look first
 
-- Why something is the way it is: `git log` (commit messages say why), then `docs/RUST_PORT_LOG.md` (the working log, newest first; long and written in shorthand).
-- What is unfinished: `docs/STATUS.md`.
-- Known problems and open items: `docs/STATUS.md`. Old audits, design notes and the port plan are in `docs/archive/`.
+- Why something is the way it is: `git log` (commit messages say why), then `docs/LOG.md` (decisions and findings, newest first).
+- What is unfinished, known problems and open items: `docs/STATUS.md`.

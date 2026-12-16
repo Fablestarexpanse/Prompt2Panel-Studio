@@ -92,7 +92,7 @@ components:
 
 Prompt2Panel is a tool used for long sessions beside ComfyUI, in a dim room, with the screen given to the comic page and its art. The interface is a dark, low-contrast workbench that recedes so the user's own material (the page, its renders and lettering) is the brightest thing on screen. Chrome is graphite and slate; colour belongs to content and to the one action that finishes the job.
 
-Density is moderate: a narrow rail on the left, the pages list, one row of step tabs, the page in the middle and its controls on the right. Everything the user does repeatedly (generate, next page, approve) is one click or one key; everything rare lives behind a menu. The PromptWaffle redesign this grew from rejected captioned toolbar rows, rainbow accents, filled buttons on every row, and side stripes on boxes.
+Density is moderate: a narrow rail on the left, the pages list, one row of step tabs, the page in the middle and its controls on the right. Everything the user does repeatedly (generate, next page, approve) is one click or one key; everything rare lives behind a menu. The design rejects captioned toolbar rows, rainbow accents, filled buttons on every row, and side stripes on boxes.
 
 **Key Characteristics:**
 - Dark, layered neutrals; no gradients on chrome.
@@ -189,7 +189,7 @@ Gently rounded rectangles: 6px for small controls and chips, 8px for buttons, in
 ### Do:
 - **Do** keep one filled indigo button per surface.
 - **Do** leave the user's art untouched by chrome.
-- **Do** animate only paint properties (`--pw-tprops`), with ease-out, at 0.12–0.25s, and honour `prefers-reduced-motion`.
+- **Do** animate only paint properties (`--p2p-tprops`), with ease-out, at 0.12–0.25s, and honour `prefers-reduced-motion`.
 - **Do** give every dialog `role="dialog"`, focus on open, Tab trapped inside, and Escape to close.
 - **Do** keep text at 11px or above and placeholders at Text Fog.
 

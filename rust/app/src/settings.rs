@@ -8,9 +8,9 @@ use crate::generate::light;
 use crate::icons::Icon;
 use crate::ui::{Modal, Ui};
 use dioxus::prelude::*;
-use pw_core::assistant::{tokens, ModelInfo};
-use pw_core::comic::FORMATS;
-use pw_core::state::{load_app_settings, save_app_settings};
+use p2p_core::assistant::{tokens, ModelInfo};
+use p2p_core::comic::FORMATS;
+use p2p_core::state::{load_app_settings, save_app_settings};
 
 /// "Running" / "Not answering" beside a light.
 fn state(online: Option<bool>, off: bool) -> Element {
@@ -55,11 +55,11 @@ fn badges(m: &ModelInfo) -> Element {
 /// One server in the Assistant section: its state and, while it answers,
 /// its models, each with Use or "chosen".
 fn server_block(ui: Ui, a: &crate::assistant::Assistant, name: String, address: String, added: bool) -> Element {
-    let at = pw_core::comfy::base(&address);
-    let here = pw_core::comfy::base(&a.settings.address) == at;
+    let at = p2p_core::comfy::base(&address);
+    let here = p2p_core::comfy::base(&a.settings.address) == at;
     let looked = a.looked.get(&at).cloned();
     let chosen_model = a.settings.model.clone();
-    let shown = pw_core::assistant::url(&address, "");
+    let shown = p2p_core::assistant::url(&address, "");
     let forget = address.clone();
     rsx! {
         div { class: "llm-server",
@@ -115,7 +115,7 @@ pub fn SettingsModal() -> Element {
     let mut ui = use_context::<Ui>();
     let data = ui.data.read().clone();
     let mut app = use_signal(|| load_app_settings(&ui.data.peek()));
-    let mut keep = move |change: &dyn Fn(&mut pw_core::state::AppSettings)| {
+    let mut keep = move |change: &dyn Fn(&mut p2p_core::state::AppSettings)| {
         change(&mut app.write());
         let saved = save_app_settings(&ui.data.peek(), &app.peek());
         if let Err(e) = saved {
@@ -157,7 +157,7 @@ pub fn SettingsModal() -> Element {
                             input {
                                 id: "settingsComfyAddress", r#type: "text", spellcheck: "false",
                                 value: "{g.settings.address}",
-                                placeholder: pw_core::comfy::DEFAULT_ADDRESS,
+                                placeholder: p2p_core::comfy::DEFAULT_ADDRESS,
                                 onchange: move |e| crate::generate::set_address(ui, &e.value()),
                             }
                             {state(g.online, false)}
@@ -220,7 +220,7 @@ pub fn SettingsModal() -> Element {
                                     onchange: move |e| crate::assistant::set_temperature(ui, &e.value()),
                                 }
                             }
-                            if !pw_core::assistant::key_allowed(&a.settings.address) {
+                            if !p2p_core::assistant::key_allowed(&a.settings.address) {
                                 p { class: "settings-note", "No API key is sent to the chosen server: a key goes only over https, or to this computer." }
                             } else if a.has_key {
                                 div { class: "settings-row",

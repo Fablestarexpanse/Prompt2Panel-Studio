@@ -5,8 +5,8 @@
 use crate::icons::Icon;
 use crate::ui::Ui;
 use dioxus::prelude::*;
-use pw_core::assistant::{self, Message, Settings};
-use pw_core::{comic_projects, comic_script};
+use p2p_core::assistant::{self, Message, Settings};
+use p2p_core::{comic_projects, comic_script};
 use serde_json::Value;
 use std::io::BufRead;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -147,7 +147,7 @@ fn new_chat(mut ui: Ui) {
     if let (Some(dir), false) = (a.chat_comic.as_deref().and_then(|id| chats_dir(&library, id)), a.turns.is_empty()) {
         let name = format!("{}.json", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis());
         let kept = serde_json::to_vec_pretty(&a.turns).map_err(std::io::Error::other)
-            .and_then(|bytes| pw_core::store::Store::write_file(&dir.join(name), &bytes));
+            .and_then(|bytes| p2p_core::store::Store::write_file(&dir.join(name), &bytes));
         if let Err(e) = kept {
             a.status = format!("The chat was not set aside, so it stays: {e}");
             a.failed = true;
@@ -194,7 +194,7 @@ fn delete_earlier(ui: Ui, comic: &str, file: &std::path::Path, first: &str) {
     let library = ui.data.peek().clone();
     let (Some(data), Some(name)) = (comic_projects::data_for(&library, comic), file.file_name().and_then(|n| n.to_str())) else { return };
     let label = if first.is_empty() { "Assistant chat".to_string() } else { format!("Chat: {first}") };
-    match pw_core::comic::delete_assistant_chat(&data, name, &label) {
+    match p2p_core::comic::delete_assistant_chat(&data, name, &label) {
         Ok(()) => say(ui, "Chat moved to the trash. Start ▸ Trash puts it back.", false),
         Err(e) => say(ui, format!("The chat was not deleted: {e}"), true),
     }
@@ -236,7 +236,7 @@ pub(crate) fn save_chat(ui: Ui, turns: &[Turn]) {
         match std::fs::remove_file(&file) { Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e), _ => Ok(()) }
     } else {
         serde_json::to_vec_pretty(turns).map_err(std::io::Error::other)
-            .and_then(|bytes| pw_core::store::Store::write_file(&file, &bytes))
+            .and_then(|bytes| p2p_core::store::Store::write_file(&file, &bytes))
     };
     if let Err(e) = saved {
         say(ui, format!("The chat could not be saved with the comic: {e}"), true);
@@ -294,7 +294,7 @@ fn agent() -> ureq::Agent {
 }
 
 fn read(address: &str, sent: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Result<Value, String> {
-    let at = pw_core::comfy::base(address);
+    let at = p2p_core::comfy::base(address);
     let text = sent
         .and_then(|mut r| r.body_mut().read_to_string())
         .map_err(|e| crate::ui::plain_error(format!("Could not reach a model server at {at}: {e}")))?;
@@ -306,19 +306,12 @@ fn read(address: &str, sent: Result<ureq::http::Response<ureq::Body>, ureq::Erro
 /// data folder. Kept under the address the requests go to (with "/v1"),
 /// so a server written with or without it has one key.
 fn key_entry(address: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new("PromptWaffle assistant", &assistant::url(address, "")).map_err(|e| e.to_string())
+    keyring::Entry::new("Prompt2Panel assistant", &assistant::url(address, "")).map_err(|e| e.to_string())
 }
 
-/// Where earlier versions kept the key of an address written without "/v1".
-fn old_key_entry(address: &str) -> Option<keyring::Entry> {
-    let old = pw_core::comfy::base(address);
-    (old != assistant::url(address, "")).then(|| keyring::Entry::new("PromptWaffle assistant", &old).ok()).flatten()
-}
-
-/// The key saved for `address`, wherever it was saved.
+/// The key saved for `address`.
 fn saved_key(address: &str) -> Option<String> {
-    let read = |entry: keyring::Entry| entry.get_password().ok().filter(|key| !key.is_empty());
-    key_entry(address).ok().and_then(read).or_else(|| old_key_entry(address).and_then(read))
+    key_entry(address).ok()?.get_password().ok().filter(|key| !key.is_empty())
 }
 
 /// The key to send to `address`: the one saved for it, and only where
@@ -418,7 +411,7 @@ enum Heard {
 /// makes the server stop writing. A server that answers in one piece all
 /// the same is read as such.
 fn chat(address: &str, model: &str, think: bool, temperature: Option<f64>, messages: &[Message], cancel: &AtomicBool, heard: impl Fn(Heard)) -> Result<String, String> {
-    let at = pw_core::comfy::base(address);
+    let at = p2p_core::comfy::base(address);
     let mut ask = agent().post(&assistant::url(address, "/chat/completions")).header("Content-Type", "application/json");
     if let Some(key) = key_for(address) {
         ask = ask.header("Authorization", format!("Bearer {key}"));
@@ -529,9 +522,6 @@ pub(crate) fn save_key(mut ui: Ui, key: &str) -> bool {
     let address = ui.assistant.peek().settings.address.clone();
     match key_entry(&address).and_then(|entry| entry.set_password(key.trim()).map_err(|e| e.to_string())) {
         Ok(()) => {
-            if let Some(old) = old_key_entry(&address) {
-                let _ = old.delete_credential();
-            }
             ui.assistant.write().has_key = true;
             say(ui, "Key saved in this computer's credential store, for this address only.", false);
             true
@@ -545,12 +535,7 @@ pub(crate) fn save_key(mut ui: Ui, key: &str) -> bool {
 
 pub(crate) fn remove_key(mut ui: Ui) {
     let address = ui.assistant.peek().settings.address.clone();
-    let old = old_key_entry(&address).is_some_and(|old| old.delete_credential().is_ok());
     match key_entry(&address).and_then(|entry| entry.delete_credential().map_err(|e| e.to_string())) {
-        Err(_) if old => {
-            ui.assistant.write().has_key = false;
-            say(ui, "Key removed.", false);
-        }
         Ok(()) => {
             ui.assistant.write().has_key = false;
             say(ui, "Key removed.", false);
@@ -577,13 +562,13 @@ pub fn look_at_servers(mut ui: Ui) {
 }
 
 fn look_at(mut ui: Ui, address: String) {
-    let at = pw_core::comfy::base(&address);
+    let at = p2p_core::comfy::base(&address);
     ui.assistant.write().looked.remove(&at);
     spawn(async move {
         let asked = address.clone();
         let answer = tokio::task::spawn_blocking(move || model_list(&asked)).await.unwrap_or_else(|e| Err(e.to_string()));
         let mut a = ui.assistant.write();
-        if pw_core::comfy::base(&a.settings.address) == at {
+        if p2p_core::comfy::base(&a.settings.address) == at {
             a.online = Some(answer.is_ok());
         }
         a.looked.insert(at, answer);
@@ -620,7 +605,7 @@ pub fn forget_server(mut ui: Ui, address: &str) {
     {
         let mut a = ui.assistant.write();
         a.settings.forget(address);
-        a.looked.remove(&pw_core::comfy::base(address));
+        a.looked.remove(&p2p_core::comfy::base(address));
     }
     save_settings(ui);
 }
@@ -646,9 +631,9 @@ pub fn set_temperature(mut ui: Ui, typed: &str) {
 fn open_page(library: &std::path::Path) -> Option<(String, usize, String)> {
     let id = comic_projects::active(library);
     let data = comic_projects::data_for(library, &id)?;
-    let page = pw_core::comic::load_page(&data);
+    let page = p2p_core::comic::load_page(&data);
     let title = comic_projects::list(library).into_iter().find(|(known, _)| *known == id).map_or_else(String::new, |(_, title)| title);
-    let script = comic_script::write_page(&title, &pw_core::comic::load_comic(&data).style, &page);
+    let script = comic_script::write_page(&title, &p2p_core::comic::load_comic(&data).style, &page);
     Some((page.id().to_string(), page.layout.panels.len(), script))
 }
 
@@ -657,14 +642,14 @@ fn open_page(library: &std::path::Path) -> Option<(String, usize, String)> {
 fn open_render(library: &std::path::Path, shown: Option<(String, String)>) -> Option<(String, bool)> {
     use base64::Engine;
     let data = comic_projects::data_for(library, &comic_projects::active(library))?;
-    let page = pw_core::comic::load_page(&data);
-    let renders = pw_core::comic::renders(&data, page.id());
+    let page = p2p_core::comic::load_page(&data);
+    let renders = p2p_core::comic::renders(&data, page.id());
     // The render on screen when it is of this page; else the preferred, else the newest.
     let on_screen = shown.filter(|(page_id, render)| page_id == page.id() && renders.iter().any(|r| &r.id == render)).map(|(_, render)| render);
     let id = on_screen.or_else(|| page.preferred_render.clone()).or_else(|| renders.first().map(|render| render.id.clone()))?;
-    use pw_core::comic::Output;
+    use p2p_core::comic::Output;
     let lettered = !renders.iter().any(|render| render.id == id && matches!(render.output, Output::Art | Output::CleanArt));
-    let (file, mime) = pw_core::comic::render_image(&data, page.id(), &id)?;
+    let (file, mime) = p2p_core::comic::render_image(&data, page.id(), &id)?;
     Some((format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(std::fs::read(file).ok()?)), lettered))
 }
 
@@ -770,10 +755,10 @@ fn chosen_cast(ui: Ui) -> Vec<(String, String, String)> {
     if chosen.is_empty() {
         return Vec::new();
     }
-    pw_core::characters::load(&ui.data.peek())
+    p2p_core::characters::load(&ui.data.peek())
         .iter()
         .filter(|c| chosen.iter().any(|id| id == c.id()) && !c.get("name").trim().is_empty())
-        .map(|c| (c.id().to_string(), c.get("name").trim().to_string(), pw_core::comic::look(c)))
+        .map(|c| (c.id().to_string(), c.get("name").trim().to_string(), p2p_core::comic::look(c)))
         .collect()
 }
 
@@ -811,14 +796,14 @@ fn send(mut ui: Ui, text: String) -> bool {
     // none set, the model chooses, and Style Lab sets it afterwards.
     let look = ui.assistant.peek().chat_comic.clone()
         .and_then(|id| comic_projects::data_for(&ui.data.peek(), &id))
-        .map_or_else(String::new, |data| pw_core::comic::load_comic(&data).style);
+        .map_or_else(String::new, |data| p2p_core::comic::load_comic(&data).style);
     let revising = ((chosen == REVISE || looking) && *ui.comic_view.peek()).then(|| open_page(&ui.data.peek())).flatten();
     // Revise changes the open page only: words about another page stop here.
     if let Some((id, ..)) = &revising {
         let named = assistant::named_pages(&text);
         let library = ui.data.peek().clone();
         let open = comic_projects::data_for(&library, &comic_projects::active(&library))
-            .and_then(|data| pw_core::comic::pages(&data).iter().position(|page| page.id() == id.as_str()))
+            .and_then(|data| p2p_core::comic::pages(&data).iter().position(|page| page.id() == id.as_str()))
             .map(|at| at + 1);
         if let (Some(open), Some(&other)) = (open, named.first()) {
             if !named.contains(&open) {
@@ -834,7 +819,7 @@ fn send(mut ui: Ui, text: String) -> bool {
         let id = comic_projects::active(&library);
         comic_projects::data_for(&library, &id).map_or_else(String::new, |data| {
             let title = comic_projects::list(&library).into_iter().find(|(known, _)| *known == id).map_or_else(String::new, |(_, title)| title);
-            let names: Vec<String> = pw_core::comic::pages(&data).into_iter().map(|page| page.name).collect();
+            let names: Vec<String> = p2p_core::comic::pages(&data).into_iter().map(|page| page.name).collect();
             assistant::open_comic_note(&title, &names)
         })
     } else {
@@ -844,10 +829,10 @@ fn send(mut ui: Ui, text: String) -> bool {
     // that page (an outfit for that scene); the Assistant is told so.
     let page_casts = if *ui.comic_view.peek() {
         let library = ui.data.peek().clone();
-        let people = pw_core::characters::load(&library);
+        let people = p2p_core::characters::load(&library);
         let name = |id: &str| people.iter().find(|c| c.id() == id).map(|c| c.get("name").to_string()).unwrap_or_default();
         comic_projects::data_for(&library, &comic_projects::active(&library)).map_or_else(String::new, |data| {
-            let pages: Vec<(String, Vec<(String, String)>)> = pw_core::comic::pages(&data).into_iter()
+            let pages: Vec<(String, Vec<(String, String)>)> = p2p_core::comic::pages(&data).into_iter()
                 .map(|page| (page.name.clone(), page.cast.iter().map(|c| (name(&c.id), c.note.clone())).collect()))
                 .collect();
             assistant::page_cast_note(&pages)
@@ -985,7 +970,7 @@ fn send(mut ui: Ui, text: String) -> bool {
                 // A shot with an @ name nobody has is sent back like a bad line.
                 let step = assistant::step_in(&text).map(|read| read.and_then(|step| match &step {
                     assistant::Step::Revise { shot, .. } => {
-                        let unknown = pw_core::characters::mentioned(shot, &pw_core::characters::load(&ui.data.peek())).1;
+                        let unknown = p2p_core::characters::mentioned(shot, &p2p_core::characters::load(&ui.data.peek())).1;
                         if unknown.is_empty() { Ok(step) } else {
                             Err(format!("no character has the @ name {}; use only the @ names given", unknown.iter().map(|n| format!("@{n}")).collect::<Vec<_>>().join(", ")))
                         }
@@ -1071,7 +1056,7 @@ fn stop(mut ui: Ui) {
 /// What the model of "step by step" is told: how to write a step, and the
 /// open comic page by page.
 fn steps_note(library: &std::path::Path) -> String {
-    use pw_core::comic::{self, Output};
+    use p2p_core::comic::{self, Output};
     let id = comic_projects::active(library);
     let Some(data) = comic_projects::data_for(library, &id) else { return String::new() };
     let title = comic_projects::list(library).into_iter().find(|(known, _)| *known == id).map_or_else(String::new, |(_, title)| title);
@@ -1090,10 +1075,10 @@ fn steps_note(library: &std::path::Path) -> String {
         }
     }).collect();
     let at = pages.iter().position(|page| page.id() == open.id()).map(|i| i + 1);
-    let people = pw_core::characters::load(library);
+    let people = p2p_core::characters::load(library);
     let mut cast: Vec<(String, String, String)> = Vec::new();
     for c in pages.iter().flat_map(|page| page.cast.iter()).filter_map(|k| people.iter().find(|c| c.id() == k.id)) {
-        let handle = pw_core::characters::handle(c);
+        let handle = p2p_core::characters::handle(c);
         if !handle.is_empty() && !cast.iter().any(|(h, ..)| *h == handle) {
             cast.push((handle, c.get("name").trim().to_string(), comic::look(c)));
         }
@@ -1198,7 +1183,7 @@ async fn check_open_page(ui: Ui, run: u64) -> Result<String, String> {
     let library = ui.data.peek().clone();
     let (id, _, script) = open_page(&library).ok_or("No page is open.")?;
     let data = comic_projects::data_for(&library, &comic_projects::active(&library)).ok_or("No comic is open.")?;
-    let newest = pw_core::comic::renders(&data, &id).first().map(|render| (id.clone(), render.id.clone()));
+    let newest = p2p_core::comic::renders(&data, &id).first().map(|render| (id.clone(), render.id.clone()));
     let (picture, lettered) = open_render(&library, newest).ok_or("This page has no picture to check.")?;
     let settings = ui.assistant.peek().settings.clone();
     let ask = move |messages: Vec<Message>| {
@@ -1267,7 +1252,7 @@ fn imported(mut ui: Ui, index: usize, id: String, added: bool) {
     // page's prompt carries their appearance without more clicks.
     let mut linked = std::collections::BTreeSet::new();
     if let Some(data) = comic_projects::data_for(&library, &id).filter(|_| !cast.is_empty()) {
-        for mut page in pw_core::comic::pages(&data) {
+        for mut page in p2p_core::comic::pages(&data) {
             let mut said = String::new();
             for panel in 0..page.layout.panels.len() {
                 said.push_str(page.text(panel));
@@ -1284,7 +1269,7 @@ fn imported(mut ui: Ui, index: usize, id: String, added: bool) {
                 }
             }
             if changed {
-                if let Err(e) = pw_core::comic::save_page(&data, &page) {
+                if let Err(e) = p2p_core::comic::save_page(&data, &page) {
                     ui.toast("error", format!("The cast of {} could not be saved: {e}", page.name));
                 }
             }
@@ -1312,7 +1297,7 @@ fn imported(mut ui: Ui, index: usize, id: String, added: bool) {
         let turns = ui.assistant.peek().turns.clone();
         let moved = chat_file(&library, &id).map(|file| {
             serde_json::to_vec_pretty(&turns).map_err(std::io::Error::other)
-                .and_then(|bytes| pw_core::store::Store::write_file(&file, &bytes))
+                .and_then(|bytes| p2p_core::store::Store::write_file(&file, &bytes))
         });
         match moved {
             Some(Ok(())) => {
@@ -1369,7 +1354,7 @@ pub fn AssistantButton() -> Element {
     let open = ui.assistant.read().panel_open(in_comic) && (in_comic || !ui.gen.read().open);
     let enabled = ui.assistant.read().settings.enabled;
     let online = ui.assistant.read().online;
-    let at = pw_core::comfy::base(&ui.assistant.read().settings.address);
+    let at = p2p_core::comfy::base(&ui.assistant.read().settings.address);
     let title = match online {
         Some(true) => format!("Write a comic script with a language model. The model server is answering at {at}."),
         Some(false) => format!("Write a comic script with a language model. Nothing is answering at {at}: start the model server, or change the address in this panel."),
@@ -1413,7 +1398,7 @@ pub fn AssistantPanel() -> Element {
         if !open() {
             return Vec::new();
         }
-        pw_core::characters::load(&ui.data.read())
+        p2p_core::characters::load(&ui.data.read())
             .iter()
             .filter(|c| !c.get("name").trim().is_empty())
             .map(|c| (c.id().to_string(), c.get("name").trim().to_string()))
@@ -1455,7 +1440,7 @@ pub fn AssistantPanel() -> Element {
     let connection_title = format!(
         "{} at {}. Choose the server and model in Settings.",
         if a.settings.model.is_empty() { "No model chosen" } else { a.settings.model.as_str() },
-        pw_core::comfy::base(&a.settings.address),
+        p2p_core::comfy::base(&a.settings.address),
     );
     rsx! {
         aside { id: "assistantPanel", class: "generate-panel assistant-panel", aria_label: "Assistant",
@@ -1511,7 +1496,7 @@ pub fn AssistantPanel() -> Element {
                     {crate::generate::light(a.online)}
                     " "
                     if a.settings.model.is_empty() { "No model chosen" } else { "{a.settings.model}" }
-                    " at {pw_core::comfy::base(&a.settings.address)}"
+                    " at {p2p_core::comfy::base(&a.settings.address)}"
                     if a.online == Some(false) { ": not answering. Start the model server." }
                 }
                 label { class: "generate-field",
