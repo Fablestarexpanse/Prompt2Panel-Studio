@@ -5112,17 +5112,17 @@ select {
   min-height: 0;
 }
 
-.character-builder-modal .form-group {
+.character-builder-inline .form-group {
   margin-bottom: 8px;
 }
 
-.character-builder-modal .form-group label {
+.character-builder-inline .form-group label {
   font-size: 13px;
   margin-bottom: 4px;
 }
 
-.character-builder-modal .form-group input,
-.character-builder-modal .form-group select {
+.character-builder-inline .form-group input,
+.character-builder-inline .form-group select {
   font-size: 14px;
   padding: 6px 10px;
   min-height: 32px;
@@ -6317,7 +6317,7 @@ textarea::placeholder {
 /* Critique 5 F20: Character Builder editor is two flat columns, fields on
    the left, the prompt preview and images on the right; no box inside the
    panel. */
-.character-builder-modal .character-editor {
+.character-builder-inline .character-editor {
   background: transparent;
   border: none;
   padding: 4px 4px 4px 0;
@@ -7614,7 +7614,7 @@ mark.search-hit {
   height: auto;
   margin: 10px auto 2px;
 }
-.sidebar.rail > *:not(.sidebar-rail-btn):not(.sidebar-rail-logo) {
+.sidebar.rail > *:not(.sidebar-rail-btn):not(.sidebar-rail-logo):not(.view-switch):not(.sidebar-rail-gap) {
   display: none !important;
 }
 .sidebar-rail-btn {
@@ -7673,16 +7673,16 @@ mark.search-hit {
 /* ---- Sub-tools pass: Character Builder and Wildcard Studio ---- */
 /* The ten fields sit in two columns (Name across both), so the editor
    does not scroll at the usual window size. */
-.character-builder-modal .character-editor {
+.character-builder-inline .character-editor {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
 }
-.character-builder-modal .character-form-section {
+.character-builder-inline .character-form-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0 12px;
   align-content: start;
 }
-.character-builder-modal .character-form-section .form-group:first-child {
+.character-builder-inline .character-form-section .form-group:first-child {
   grid-column: 1 / -1;
 }
 /* An image slot with no image is one small row: just its Choose button. */
@@ -11813,3 +11813,85 @@ details.comic-tool-box:not([open]) { display: none; }
 .comic-render-panel .comic-edge.s { top: auto; }
 .comic-handle { z-index: 3; }
 .comic-handle::after { content: ""; position: absolute; inset: -6px; }
+
+/* ---- Prompt2Panel: Comic and Workflow on the rail; Assistant in the tab row ---- */
+.sidebar.rail .view-switch {
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
+  align-self: stretch;
+  overflow: visible;
+  gap: 6px;
+  margin: 6px 6px 0;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.sidebar.rail .view-switch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 0 4px;
+  font-size: 0.625rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+.sidebar.rail .view-switch-btn.active {
+  background: color-mix(in srgb, var(--accent-primary, #7c4ddb) 28%, transparent);
+  border-color: var(--accent-primary, #7c4ddb);
+  color: var(--text-primary);
+}
+.sidebar.rail .view-switch {
+  width: auto;
+}
+.sidebar-rail-gap { flex: 1; }
+.sidebar.rail .sidebar-rail-btn:last-child { margin-bottom: 10px; }
+.comic-head-assistant { order: 99; margin-left: 8px; flex: 0 0 auto; }
+.comic-workspace:has(.comic-start) .comic-head-assistant { margin-left: auto; }
+
+/* ---- Prompt2Panel: the Character Builder as the Comic view's Characters tab ---- */
+.comic-pane:has(.comic-characters) .comic-pages { display: none; }
+.comic-pane:has(.comic-characters) .comic-workspace { grid-column: 1 / -1; }
+.comic-start.comic-characters { padding: 0; display: flex; overflow: hidden; }
+.character-builder-inline { flex: 1; display: flex; min-height: 0; }
+.character-builder-inline .character-builder-modal-content {
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.character-builder-inline .character-builder-left { flex-basis: 280px; padding: 12px; }
+.character-builder-inline .character-builder-right { padding: 12px 18px; overflow-y: auto; }
+.character-library-group {
+  margin: 12px 4px 6px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.character-library-group:first-child { margin-top: 4px; }
+.character-at { display: block; font-size: 0.75rem; color: #d18aff; }
+.character-reference-maker {
+  border: 1px dashed #7c4ddb;
+  border-radius: var(--radius-md, 8px);
+  padding: 10px 12px;
+  background: color-mix(in srgb, #7c4ddb 7%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.character-reference-maker h4 { margin: 0; }
+.character-reference-note { margin: 0; font-size: 0.75rem; color: var(--text-secondary); }
+.character-reference-views, .character-reference-run { display: flex; flex-wrap: wrap; gap: 6px; }
+.character-reference-views [aria-pressed="true"] { border-color: #a855f7; color: var(--text-primary); background: color-mix(in srgb, #a855f7 22%, transparent); }
+.character-reference-tries { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.character-reference-try { padding: 0; border: 2px solid transparent; border-radius: 6px; background: var(--bg-input, #1c1926); cursor: pointer; overflow: hidden; }
+.character-reference-try img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.character-reference-try.chosen { border-color: #a855f7; }

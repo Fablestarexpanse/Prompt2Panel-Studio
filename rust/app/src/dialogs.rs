@@ -714,7 +714,7 @@ pub fn delete_confirmation(item_name: &str, item_type: &str, action: Pending) ->
 #[component]
 pub fn Toasts() -> Element {
     let mut ui = use_context::<Ui>();
-    let over_work = ui.studio.read().open || ui.builder.read().open;
+    let over_work = ui.studio.read().open;
     rsx! {
         div { id: "srAnnounce", class: "sr-only", role: "status", aria_live: "polite" }
         div { class: if over_work { "notyf notyf--top" } else { "notyf" },

@@ -21,7 +21,6 @@ mod dialogs;
 mod generate;
 mod icons;
 mod images;
-mod live;
 mod menus;
 mod settings;
 mod sidebar;
@@ -388,6 +387,8 @@ fn Main(generation: u32) -> Element {
                 // the shared library back when it is needed.
                 if rail {
                     img { class: "sidebar-rail-logo", src: "{logo}", alt: "Prompt2Panel", title: "Prompt2Panel" }
+                    crate::generate::ViewSwitch {}
+                    div { class: "sidebar-rail-gap" }
                     button {
                         id: "appRailMenuBtn",
                         class: "sidebar-rail-btn",
@@ -567,7 +568,6 @@ fn Main(generation: u32) -> Element {
         // Electron's page order: the studio and the builder come before the
         // dialogs (the delete confirmation must cover the builder).
         wildcards::WildcardStudio {}
-        characters::CharacterBuilder {}
         dialogs::Dialogs {}
         menus::Menus {}
         board::ColorPicker {}

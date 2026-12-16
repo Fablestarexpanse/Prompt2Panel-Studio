@@ -56,8 +56,6 @@ pub fn Menus() -> Element {
                 MenuKind::Card(_) => rsx! { crate::board::CardMenu { menu } },
                 MenuKind::Board => rsx! { BoardMenu { menu } },
                 MenuKind::App => rsx! { AppMenu { menu } },
-                MenuKind::View => rsx! { ViewMenu { menu } },
-                MenuKind::Dock => rsx! { DockMenu { menu } },
             }
         }
         if let Some((x, y, text)) = tooltip {
@@ -232,63 +230,6 @@ fn BoardMenu(menu: Menu) -> Element {
                 },
                 Icon { name: "trash-2" }
                 "Delete board"
-            }
-        }
-    }
-}
-
-/// The toolbar's View menu.
-#[component]
-fn ViewMenu(menu: Menu) -> Element {
-    let mut ui = use_context::<Ui>();
-    let on = ui.boards.read().settings.show_card_colors;
-    let prompt_colors = ui.boards.read().settings.show_compiled_colors;
-    rsx! {
-        div {
-            id: "viewMenu", aria_label: "View",
-            class: "context-menu", role: "menu",
-            style: "position: fixed; left: {menu.x}px; top: {menu.y}px; z-index: 999999;",
-            div { id: "toggleSnippetColorsBtn", class: "context-menu-item", role: "menuitemcheckbox", tabindex: "-1",
-                aria_checked: if on { "true" } else { "false" },
-                onclick: move |_| { ui.menu.set(None); crate::board::click("toggleSnippetColorsBtn"); },
-                if on { Icon { name: "check" } } else { span { class: "menu-check-space" } }
-                "Card colors on the board"
-            }
-            div { id: "toggleColorMenuItem", class: "context-menu-item", role: "menuitemcheckbox", tabindex: "-1",
-                aria_checked: if prompt_colors { "true" } else { "false" },
-                onclick: move |_| { ui.menu.set(None); crate::board::click("toggleColorBtn"); },
-                if prompt_colors { Icon { name: "check" } } else { span { class: "menu-check-space" } }
-                "Card colors in the prompt"
-            }
-            div { class: "context-menu-separator", role: "separator" }
-            div { id: "backgroundColorBtn", class: "context-menu-item", role: "menuitem", tabindex: "-1",
-                onclick: move |_| { ui.menu.set(None); crate::board::click("backgroundColorBtn"); },
-                Icon { name: "grid" }
-                "Board background…"
-            }
-        }
-    }
-}
-
-/// The dock's More menu: saving the prompt as a snippet and exporting it
-/// are occasional, so they sit here, not beside Copy.
-#[component]
-fn DockMenu(menu: Menu) -> Element {
-    let mut ui = use_context::<Ui>();
-    rsx! {
-        div {
-            id: "dockMenu", aria_label: "More prompt actions",
-            class: "context-menu", role: "menu",
-            style: "position: fixed; left: {menu.x}px; top: {menu.y}px; z-index: 999999;",
-            div { id: "saveCompiledMenuItem", class: "context-menu-item", role: "menuitem", tabindex: "-1",
-                onclick: move |_| { ui.menu.set(None); crate::board::click("saveCompiledBtn"); },
-                Icon { name: "file-plus" }
-                "Save prompt as snippet…"
-            }
-            div { id: "exportMarkdownMenuItem", class: "context-menu-item", role: "menuitem", tabindex: "-1",
-                onclick: move |_| { ui.menu.set(None); crate::board::click("exportToObsidianBtn"); },
-                Icon { name: "file-text" }
-                "Export to Markdown (.md)…"
             }
         }
     }

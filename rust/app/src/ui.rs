@@ -113,10 +113,6 @@ pub enum MenuKind {
     Board,
     /// The sidebar's app menu: settings, the releases page, backup, help.
     App,
-    /// The toolbar's View menu: card colors and the board background.
-    View,
-    /// The dock's More menu: the prompt's rarer outputs.
-    Dock,
 }
 
 /// A card being moved or resized with the mouse (board/card-drag.js).
@@ -253,11 +249,6 @@ pub struct Ui {
     pub image_preview: Signal<Option<crate::images::Preview>>,
     /// The reference image open in the full-size viewer.
     pub viewer: Signal<Option<crate::images::Viewer>>,
-    /// The watched folder and its newest picture.
-    pub live: Signal<Option<crate::live::Live>>,
-    /// Monitoring was stopped this session (the button then reads "Set
-    /// Folder", as Electron's stopLivePreview rewrites it).
-    pub stopped_live: Signal<bool>,
     /// Card lists before each saved board change (board id, cards), newest
     /// last, for Ctrl+Z.
     pub history: Signal<Vec<(String, serde_json::Value)>>,
@@ -288,6 +279,8 @@ pub struct Ui {
     pub comic_style_lab: Signal<bool>,
     /// The Comic view's Start tab is open; kept when another comic opens.
     pub comic_start: Signal<bool>,
+    /// The Comic view's Characters tab (the Character Builder, in place).
+    pub comic_characters: Signal<bool>,
     /// The first-run tour's open step.
     pub tour: Signal<Option<usize>>,
     /// The open tour is the Comic view's, not the first-run one.
@@ -338,8 +331,6 @@ impl Ui {
             comic_escape: Signal::new(None),
             image_preview: Signal::new(None),
             viewer: Signal::new(None),
-            live: Signal::new(None),
-            stopped_live: Signal::new(false),
             gen: Signal::new(crate::generate::Gen::load(&data)),
             assistant: Signal::new(crate::assistant::Assistant::load(&data)),
             open_comic: Signal::new(None),
@@ -351,6 +342,7 @@ impl Ui {
             comic_view: Signal::new(true),
             comic_style_lab: Signal::new(false),
             comic_start: Signal::new(true),
+            comic_characters: Signal::new(false),
             history: Signal::new(Vec::new()),
             future: Signal::new(Vec::new()),
             baseline: Signal::new(None),

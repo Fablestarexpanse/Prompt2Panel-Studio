@@ -16,3 +16,7 @@ Taken after step 1 of the move (app opens on Comic, board out of reach), on a co
 
 ## Not changed
 Page, Edit, Lettering, Final proof keep their layouts; they were audited in rounds 1-9 (docs/AUDIT_2026-12-15_COMIC_RUN.md).
+
+## Done 2026-12-15
+
+Items 1-3, 5 and 7 are built (one top row, Characters tab with Make a reference picture, board header and prompt bar gone, Add to board gone, Settings note). 6 and 8 left as they are. README is rewritten in step 10 of the move.

@@ -19,8 +19,6 @@ pub struct Builder {
     /// The character being edited (currentCharacter).
     current: Character,
     form: Form,
-    /// closeModal leaves `transform: translate(0px, 0px)` on the content.
-    closed_once: bool,
     /// Images picked for slots 1 (display) to 5 (the four references),
     /// written at the next save.
     pending: [Option<Picked>; ch::SLOTS],
@@ -28,6 +26,9 @@ pub struct Builder {
     cleared: [bool; ch::SLOTS],
     /// Each character image as a data: URL (None: no such file).
     urls: HashMap<String, Option<String>>,
+    /// The open comic's characters, with the pages (1-based) whose cast
+    /// has them; read when the builder opens.
+    in_comic: Vec<(String, Vec<usize>)>,
 }
 
 impl Builder {
@@ -194,8 +195,13 @@ pub fn open(mut ui: Ui) {
         }
         b.refresh_urls(&data);
         b.add_to_comic = None;
+        b.in_comic = in_comic(&data, &b.characters);
         b.open = true;
     }
+    // The builder is the Comic view's Characters tab now, not a dialog.
+    ui.workflow_view.set(false);
+    ui.comic_view.set(true);
+    ui.comic_characters.set(true);
     document::eval(
         "const t = setInterval(() => {
            const n = document.getElementById('characterName');
@@ -221,16 +227,64 @@ pub(crate) fn close_comic_editor(mut ui: Ui) {
     if let Ok(mut builder) = ui.builder.try_write() {
         if builder.add_to_comic.take().is_some() {
             builder.open = false;
-            builder.closed_once = true;
+            ui.comic_characters.set(false);
         }
     }
+}
+
+/// Escape leaves the builder only when it was opened to add someone to a
+/// page; as a tab of its own it stays.
+pub(crate) fn esc_closes(ui: Ui) -> bool {
+    let b = ui.builder.peek();
+    b.open && b.add_to_comic.is_some()
 }
 
 pub(crate) fn close(mut ui: Ui) {
     let mut b = ui.builder.write();
     b.open = false;
-    b.closed_once = true;
     b.add_to_comic = None;
+    // Back to the tab it was opened from (Page, when adding to a page).
+    ui.comic_characters.set(false);
+}
+
+/// The open comic's characters: those in a page's cast, with those pages
+/// (1-based), then those kept in the comic's own folder, on no page yet.
+fn in_comic(library: &std::path::Path, characters: &[Character]) -> Vec<(String, Vec<usize>)> {
+    let id = pw_core::comic_projects::active(library);
+    let Some(data) = pw_core::comic_projects::data_for(library, &id) else { return Vec::new() };
+    let mut found: Vec<(String, Vec<usize>)> = Vec::new();
+    for (n, page) in pw_core::comic::pages(&data).iter().enumerate() {
+        for member in &page.cast {
+            match found.iter_mut().find(|(k, _)| *k == member.id) {
+                Some((_, pages)) => pages.push(n + 1),
+                None => found.push((member.id.clone(), vec![n + 1])),
+            }
+        }
+    }
+    found.retain(|(k, _)| characters.iter().any(|c| c.id() == k));
+    for c in characters.iter().filter(|c| c.project_id() == id && !id.is_empty()) {
+        if !found.iter().any(|(k, _)| k == c.id()) {
+            found.push((c.id().to_string(), Vec::new()));
+        }
+    }
+    found
+}
+
+/// "pages 1-3, 5" for the library row; "on no page yet" for none.
+fn pages_text(pages: &[usize]) -> String {
+    if pages.is_empty() {
+        return "on no page yet".into();
+    }
+    let mut runs: Vec<(usize, usize)> = Vec::new();
+    for &p in pages {
+        match runs.last_mut() {
+            Some((_, end)) if p == *end + 1 => *end = p,
+            Some((_, end)) if p == *end => {}
+            _ => runs.push((p, p)),
+        }
+    }
+    let text: Vec<String> = runs.iter().map(|&(a, b)| if a == b { a.to_string() } else { format!("{a}–{b}") }).collect();
+    format!("{} {}", if pages.len() == 1 { "page" } else { "pages" }, text.join(", "))
 }
 
 fn select(mut ui: Ui, i: usize) {
@@ -337,27 +391,6 @@ fn copy(mut ui: Ui) {
     if crate::board::write_clipboard(&prompt) {
         ui.toast("success", "Character prompt copied to clipboard!");
     }
-}
-
-/// addCharacterToBoard: a card for the saved character at a random spot.
-fn add_to_board(mut ui: Ui) {
-    let (prompt, file) = {
-        let b = ui.builder.peek();
-        (ch::prompt(&b.form), b.current.get("filePath").to_string())
-    };
-    if prompt.trim().is_empty() {
-        ui.toast("warning", "Fill in at least one field to add the character to the board.");
-        return;
-    }
-    let Some(rel) = file.strip_prefix("snippets/").map(String::from) else {
-        ui.toast("error", "Save the character before adding it to the board");
-        return;
-    };
-    // At the first free spot, as a click on a snippet does (it used to
-    // land at a random place, often on top of other cards).
-    crate::board::add_to_board(ui, &rel);
-    close(ui);
-
 }
 
 /// deleteCharacter's confirmation.
@@ -653,36 +686,7 @@ fn export_markdown(mut ui: Ui) {
     });
 }
 
-/// setupDraggable: the header moves the box (`transform: translate`).
-const DRAG_JS: &str = "if (!window.__pwCharacterDrag) {
-  window.__pwCharacterDrag = true;
-  let dragging = false, ix = 0, iy = 0, x = 0, y = 0;
-  const header = () => document.querySelector('#characterBuilderModal .character-builder-header');
-  document.addEventListener('mousedown', e => {
-    const h = header();
-    if (!h || !h.contains(e.target) || e.target.classList.contains('close-btn')) return;
-    const content = h.closest('.character-builder-modal-content');
-    const m = /translate\\((-?[\\d.]+)px, (-?[\\d.]+)px\\)/.exec(content.style.transform || '');
-    x = m ? +m[1] : 0; y = m ? +m[2] : 0;
-    ix = e.clientX - x; iy = e.clientY - y;
-    dragging = true;
-    h.style.cursor = 'grabbing';
-  });
-  document.addEventListener('mousemove', e => {
-    if (!dragging) return;
-    e.preventDefault();
-    x = e.clientX - ix; y = e.clientY - iy;
-    const content = document.querySelector('#characterBuilderModal .character-builder-modal-content');
-    if (content) content.style.transform = `translate(${x}px, ${y}px)`;
-  });
-  document.addEventListener('mouseup', () => {
-    if (!dragging) return;
-    dragging = false;
-    const h = header();
-    if (h) h.style.cursor = 'move';
-  });
-}";
-
+/// The Character Builder, as the Comic view's Characters tab.
 #[component]
 pub fn CharacterBuilder() -> Element {
     let mut ui = use_context::<Ui>();
@@ -710,31 +714,26 @@ pub fn CharacterBuilder() -> Element {
         .map(|(i, character)| (i, character.clone()))
         .collect();
     let form = b.form.clone();
-    let content_style = b.closed_once.then_some("transform: translate(0px, 0px);");
+    // The open comic's characters first, with the pages they are on;
+    // then the rest, with their @ names.
+    let note = |c: &Character| format!("@{}", ch::handle(c));
+    let mut comic_rows: Vec<(usize, Character, String)> = Vec::new();
+    for (id, pages) in &b.in_comic {
+        if let Some((i, c)) = characters.iter().find(|(_, c)| c.id() == id) {
+            comic_rows.push((*i, c.clone(), format!("{} · {}", note(c), pages_text(pages))));
+        }
+    }
+    let other_rows: Vec<(usize, Character, String)> = characters.iter()
+        .filter(|(_, c)| !b.in_comic.iter().any(|(id, _)| id == c.id()))
+        .map(|(i, c)| (*i, c.clone(), note(c)))
+        .collect();
+    let empty = characters.is_empty();
     rsx! {
         div {
             id: "characterBuilderModal",
-            class: "character-builder-modal", role: "dialog", aria_modal: "true",
-            style: "display: flex;",
-            onclick: move |_| close(ui),
+            class: "character-builder-inline",
             div {
                 class: "character-builder-modal-content",
-                style: content_style,
-                onmounted: move |_| {
-                    document::eval(DRAG_JS);
-                },
-                onclick: move |e| e.stop_propagation(),
-                div { class: "character-builder-header",
-                    h2 { "Character Builder" }
-                    button {
-                        class: "close-btn dialog-close",
-                        id: "closeCharacterBuilder",
-                        title: "Close (Esc)",
-                        aria_label: "Close Character Builder",
-                        onclick: move |_| close(ui),
-                        Icon { name: "x" }
-                    }
-                }
                 div { class: "character-builder-body",
                     div { class: "character-builder-left",
                         div { class: "character-builder-section",
@@ -776,7 +775,7 @@ pub fn CharacterBuilder() -> Element {
                                 }
                             }
                             div { id: "characterLibrary", class: "character-library",
-                                if characters.is_empty() {
+                                if empty {
                                     div { class: "character-item",
                                         div { class: "character-info",
                                             div { class: "character-name", "No characters in this folder" }
@@ -786,8 +785,17 @@ pub fn CharacterBuilder() -> Element {
                                         }
                                     }
                                 }
-                                for (i, c) in characters {
-                                    LibraryItem { key: "{c.id()}", i, selected: c.id() == current_id, character: c }
+                                if !comic_rows.is_empty() {
+                                    div { class: "character-library-group", "In this comic" }
+                                }
+                                for (i, c, note) in comic_rows.clone() {
+                                    LibraryItem { key: "{c.id()}", i, selected: c.id() == current_id, character: c, note }
+                                }
+                                if !comic_rows.is_empty() && !other_rows.is_empty() {
+                                    div { class: "character-library-group", "Other characters" }
+                                }
+                                for (i, c, note) in other_rows {
+                                    LibraryItem { key: "{c.id()}", i, selected: c.id() == current_id, character: c, note }
                                 }
                             }
                         }
@@ -851,10 +859,14 @@ pub fn CharacterBuilder() -> Element {
                                             }
                                         }
                                     }
+                                    // A saved character can be drawn in the open comic's look.
+                                    if !none_selected {
+                                        ReferenceMaker { key: "{current_id}", id: current_id.clone() }
+                                    }
                                 }
                             }
-                            // One footer: the outputs as quiet buttons, Add to
-                            // Board, then the one primary, Save.
+                            // One footer: the outputs as quiet buttons, then the
+                            // one primary, Save.
                             div { class: "character-builder-actions",
                                 if let Some(why) = refused.clone().filter(|_| !blank) {
                                     span { id: "characterSaveHint", class: "promptkit-field-error", role: "status", "{why}" }
@@ -878,27 +890,14 @@ pub fn CharacterBuilder() -> Element {
                                         Icon { name: "file-text" }
                                         "Export"
                                     }
-                                    button {
-                                        id: "cancelCharacterBtn",
-                                        class: "character-builder-btn character-builder-btn-secondary",
-                                        title: "Close without saving (Esc)",
-                                        onclick: move |_| close(ui),
-                                        "Cancel"
-                                    }
-                                    if add_to_comic.is_none() {
+                                    // Opened to add someone to a page: Cancel goes back there.
+                                    if add_to_comic.is_some() {
                                         button {
-                                            id: "addToBoardBtn",
+                                            id: "cancelCharacterBtn",
                                             class: "character-builder-btn character-builder-btn-secondary",
-                                            // A new character is saved first, then added.
-                                            disabled: blank || (none_selected && refused.is_some()),
-                                            title: "Put this character on the board",
-                                            onclick: move |_| {
-                                                if none_selected && !save(ui) {
-                                                    return;
-                                                }
-                                                add_to_board(ui);
-                                            },
-                                            if none_selected { "Save and add to board" } else { "Add to board" }
+                                            title: "Back to the page without adding (Esc)",
+                                            onclick: move |_| close(ui),
+                                            "Cancel"
                                         }
                                     }
                                     button {
@@ -938,7 +937,7 @@ pub fn CharacterBuilder() -> Element {
 }
 
 #[component]
-fn LibraryItem(i: usize, selected: bool, character: Character) -> Element {
+fn LibraryItem(i: usize, selected: bool, character: Character, note: String) -> Element {
     let ui = use_context::<Ui>();
     let name = match character.get("name") {
         "" => "Unnamed character".to_string(),
@@ -985,6 +984,7 @@ fn LibraryItem(i: usize, selected: bool, character: Character) -> Element {
                 },
                 span { class: "character-name", "{name}" }
                 span { class: "character-description", "{character.description()}" }
+                span { class: "character-at", "{note}" }
             }
             div { class: "character-actions",
                 button {
@@ -1100,6 +1100,198 @@ fn ImageSlot(n: u8) -> Element {
                     style: if shown { "display: inline-block;" } else { "display: none" },
                     onclick: move |_| ask_remove_image(ui, n),
                     "Remove"
+                }
+            }
+        }
+    }
+}
+
+/// The views a reference picture can show: label, words for the model,
+/// and the picture's size.
+const VIEWS: [(&str, &str, (f64, f64)); 5] = [
+    ("Front", "full body, standing, facing the viewer, front view, arms relaxed", (832.0, 1216.0)),
+    ("Side", "full body, standing, side view, in profile", (832.0, 1216.0)),
+    ("Back", "full body, standing, seen from behind, back view", (832.0, 1216.0)),
+    ("Face close-up", "head and shoulders close-up portrait, facing the viewer, neutral expression", (1024.0, 1024.0)),
+    ("Turnaround sheet", "character turnaround sheet: the same person drawn three times side by side, front view, side view and back view, full body, same outfit in each", (1536.0, 1024.0)),
+];
+
+/// How many tries one press of Make tries draws.
+const TRIES: usize = 4;
+
+/// Where a comic keeps its reference tries: a folder of pages of its own,
+/// one per character and view, so they never show among the comic's pages.
+fn reference_folder(library: &std::path::Path) -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+    let id = pw_core::comic_projects::active(library);
+    let scope = pw_core::comic_projects::data_for(library, &id)?;
+    Some((scope.join("character-references"), scope.join("style-lab/active-workflow.json")))
+}
+
+fn reference_page(folder: &std::path::Path, character: &str, view: usize, create: bool) -> Option<pw_core::comic::Page> {
+    use pw_core::comic;
+    let name = format!("Reference {character} {view}");
+    if let Some(page) = comic::pages(folder).into_iter().find(|p| p.name == name) {
+        return Some(page);
+    }
+    if !create {
+        return None;
+    }
+    let (w, h) = VIEWS[view].2;
+    let page = comic::Page::new(&name, comic::presets_for(w, h).remove(0));
+    std::fs::create_dir_all(folder).ok()?;
+    comic::save_page(folder, &page).ok()?;
+    Some(page)
+}
+
+/// Make a reference picture: the character drawn by the comic's Style Lab
+/// workflow (Use settings for comic) in its look, in one of VIEWS; each try
+/// can be kept as a reference picture or the profile picture.
+#[component]
+fn ReferenceMaker(id: String) -> Element {
+    let mut ui = use_context::<Ui>();
+    let mut view = use_signal(|| 0usize);
+    let mut chosen = use_signal(|| None::<String>);
+    let library = ui.data.read().clone();
+    let gen = ui.gen.read();
+    let busy = gen.busy() || gen.batch.is_some();
+    // Re-read after every run ends.
+    let _ = gen.sends;
+    drop(gen);
+    let Some((folder, workflow)) = reference_folder(&library) else { return rsx! {} };
+    let has_workflow = workflow.is_file();
+    let page = reference_page(&folder, &id, view(), false);
+    let mut tries: Vec<(String, String)> = page.as_ref().map(|page| {
+        pw_core::comic::renders(&folder, page.id()).into_iter().filter_map(|r| {
+            let (file, _) = pw_core::comic::render_image(&folder, page.id(), &r.id)?;
+            let name = file.file_name()?.to_string_lossy().to_string();
+            Some((r.id.clone(), crate::images::file_data_url(&file, &name)?))
+        }).collect()
+    }).unwrap_or_default();
+    tries.reverse();
+    tries.truncate(8);
+    let make = {
+        let (id, folder, workflow, library) = (id.clone(), folder.clone(), workflow.clone(), library.clone());
+        move |_| {
+            let Some(setup) = pw_core::comfy::StyleSetup::load(&workflow) else {
+                ui.toast("warning", "This comic has no Style Lab settings yet. In Style Lab, pick a test and press Use settings for comic.");
+                return;
+            };
+            let Some(character) = ch::load(&library).into_iter().find(|c| c.id() == id) else { return };
+            let Some(page) = reference_page(&folder, &id, view(), true) else {
+                ui.toast("error", "Could not make the folder for reference pictures.");
+                return;
+            };
+            let name = character.get("name").trim().to_string();
+            let look = pw_core::comic::look(&character);
+            let scope = folder.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
+            let style = pw_core::comic::load_comic(&scope).style.trim().to_string();
+            let mut parts = vec![if look.is_empty() { name } else { format!("{name}: {look}") }, VIEWS[view()].1.to_string(),
+                "character reference picture, plain light grey background, no other people, no text".to_string()];
+            if !style.is_empty() {
+                parts.push(style);
+            }
+            let prompt = parts.join(". ");
+            let (folder, page_id) = (folder.clone(), page.id().to_string());
+            dioxus::core::Runtime::current().spawn(ui.gen.origin_scope(), async move {
+                ui.gen.write().batch = Some((1, TRIES));
+                for at in 0..TRIES {
+                    if ui.gen.peek().batch.is_none() {
+                        return;
+                    }
+                    ui.gen.write().batch = Some((at + 1, TRIES));
+                    let sends = ui.gen.peek().sends;
+                    let setup = pw_core::comfy::StyleSetup { seed: crate::generate::random_seed(), ..setup.clone() };
+                    crate::generate::generate_style_test(ui, folder.clone(), page_id.clone(), prompt.clone(), setup);
+                    // The run is sent from a task of its own: wait for it to start.
+                    for _ in 0..30 {
+                        if ui.gen.peek().busy() || ui.gen.peek().sends != sends {
+                            break;
+                        }
+                        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                    }
+                    while ui.gen.peek().busy() {
+                        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+                    }
+                    if ui.gen.peek().failed || ui.gen.peek().sends == sends {
+                        break;
+                    }
+                }
+                ui.gen.write().batch = None;
+            });
+        }
+    };
+    let mut keep = {
+        let (id, folder, library) = (id.clone(), folder.clone(), library.clone());
+        move |role: Option<ImageRole>| {
+            let Some(render) = chosen() else { return };
+            let Some(page) = reference_page(&folder, &id, view(), false) else { return };
+            let Some((file, _)) = pw_core::comic::render_image(&folder, page.id(), &render) else { return };
+            let Ok(bytes) = std::fs::read(&file) else { return };
+            let Some(character) = ch::load(&library).into_iter().find(|c| c.id() == id) else { return };
+            // A free reference slot, unless the profile picture was asked for.
+            let role = match role {
+                Some(role) => role,
+                None => match ch::REFERENCE_SLOTS.into_iter().find(|&n| character.get(&format!("imagePath{n}")).is_empty()) {
+                    Some(n) => ImageRole::Reference(n),
+                    None => {
+                        ui.toast("warning", "This character has four reference pictures. Remove one first, or use this one as the profile picture.");
+                        return;
+                    }
+                },
+            };
+            let name = file.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "reference.png".into());
+            if assign_generated_image(ui, &id, role, Picked { bytes, name }) {
+                ui.builder.write().refresh_urls(&library);
+            }
+        }
+    };
+    let mut keep_profile = keep.clone();
+    let free_slot = {
+        let b = ui.builder.read();
+        ch::REFERENCE_SLOTS.into_iter().find(|&n| b.current.get(&format!("imagePath{n}")).is_empty())
+    };
+    rsx! {
+        div { class: "character-reference-maker",
+            h4 { "Make a reference picture" }
+            p { class: "character-reference-note",
+                if has_workflow { "Drawn with this comic's Style Lab settings, in its look, from the fields on the left." }
+                else { "First, in Style Lab, pick a test and press Use settings for comic: reference pictures are drawn with those settings." }
+            }
+            div { class: "character-reference-views", role: "group", aria_label: "View",
+                for (i, (label, _, _)) in VIEWS.iter().enumerate() {
+                    button { key: "{i}", r#type: "button", class: "character-builder-btn character-builder-btn-secondary",
+                        aria_pressed: "{view() == i}",
+                        onclick: move |_| { view.set(i); chosen.set(None); },
+                        "{label}" }
+                }
+            }
+            div { class: "character-reference-run",
+                button { r#type: "button", id: "makeReferenceBtn", class: "character-builder-btn character-builder-btn-primary",
+                    disabled: busy || !has_workflow,
+                    title: if busy { "A picture is being made; wait for it to finish" } else { "" },
+                    onclick: make,
+                    if busy { "Making…" } else { "Make {TRIES} tries" } }
+            }
+            if !tries.is_empty() {
+                div { class: "character-reference-tries",
+                    for (render, src) in tries {
+                        button { key: "{render}", r#type: "button",
+                            class: if chosen().as_deref() == Some(render.as_str()) { "character-reference-try chosen" } else { "character-reference-try" },
+                            title: "Choose this try",
+                            onclick: { let render = render.clone(); move |_| chosen.set(Some(render.clone())) },
+                            img { src: "{src}", alt: "A try" }
+                        }
+                    }
+                }
+                div { class: "character-reference-run",
+                    button { r#type: "button", class: "character-builder-btn character-builder-btn-secondary",
+                        disabled: chosen().is_none(),
+                        onclick: move |_| keep(None),
+                        match free_slot { Some(n) => format!("Keep as reference {}", n - 1), None => "Keep as reference".to_string() } }
+                    button { r#type: "button", class: "character-builder-btn character-builder-btn-secondary",
+                        disabled: chosen().is_none(),
+                        onclick: move |_| keep_profile(Some(ImageRole::Display)),
+                        "Use as profile picture" }
                 }
             }
         }

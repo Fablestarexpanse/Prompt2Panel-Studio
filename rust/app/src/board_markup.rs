@@ -5,7 +5,6 @@
 #![allow(non_snake_case)]
 
 use crate::board;
-use crate::icons::Icon;
 use dioxus::prelude::*;
 
 /// Counts the cards less than half visible inside #promptBoard, or whose
@@ -60,187 +59,8 @@ pub fn MainContent() -> Element {
             // (.board-only) are hidden; the board picker stays.
             class: if *ui.workflow_view.read() { "main-content in-workflow" } else if *ui.comic_view.read() { "main-content in-comic" } else { "main-content" },
             " "
-            div {
-                class: "board-header",
-                div {
-                    class: "header-container",
-                    crate::generate::ViewSwitch {}
-                    " "
-                    div {
-                        class: "board-section",
-                        div {
-                            class: "section-label",
-                            "Board"
-                        }
-                        " "
-                        div {
-                            class: "section-controls",
-                            div {
-                                class: "control-group board-only",
-                                button {
-                                    id: "newBoardBtn",
-                                    class: "control-btn",
-                                    title: "Create a new board",
-                                    onclick: move |_| board::click("newBoardBtn"),
-                                    Icon { name: "plus" }
-                                    " "
-                                    span {
-                                        "New board"
-                                    }
-                                }
-                            }
-                            " "
-                            div {
-                                class: "control-group",
-                                board::BoardSelect {}
-                            }
-                            " "
-                            div {
-                                class: "control-group board-only",
-                                button {
-                                    id: "clearBoardBtn",
-                                    class: "control-btn",
-                                    title: "Remove all cards from the current board",
-                                    disabled: ui.boards.read().get(&ui.active_board_id.read()).is_none_or(|b| b.get("cards").and_then(|c| c.as_array()).is_none_or(|c| c.is_empty())),
-                                    onclick: move |_| board::click("clearBoardBtn"),
-                                    Icon { name: "trash-2" }
-                                    " "
-                                    span {
-                                        "Clear"
-                                    }
-                                }
-                            }
-                            " "
-                            div {
-                                class: "control-group",
-                                button {
-                                    id: "openCharacterBuilderBtn",
-                                    class: "control-btn",
-                                    title: "Open Character Builder",
-                                    onclick: move |_| board::click("openCharacterBuilderBtn"),
-                                    Icon { name: "user-plus" }
-                                    " "
-                                    span {
-                                        span { class: "label-long", "Character Builder" }
-                                        span { class: "label-short", "Characters" }
-                                    }
-                                }
-                            }
-                            // Wildcards are for prompts; the Comic view has no use for them.
-                            if !*ui.comic_view.read() {
-                            " "
-                            div {
-                                class: "control-group",
-                                button {
-                                    id: "openWildcardStudioBtn",
-                                    class: "control-btn",
-                                    title: "Open Wildcard Studio",
-                                    onclick: move |_| board::click("openWildcardStudioBtn"),
-                                    Icon { name: "shuffle" }
-                                    " "
-                                    span {
-                                        span { class: "label-long", "Wildcard Studio" }
-                                        span { class: "label-short", "Wildcards" }
-                                    }
-                                }
-                            }
-                            }
-                        }
-                    }
-                    " "
-                    " "
-                    div {
-                        class: "board-section",
-                        div {
-                            class: "section-label",
-                            "Content"
-                        }
-                        " "
-                        div {
-                            class: "section-controls",
-                            div {
-                                class: "control-group board-only",
-                                button {
-                                    id: "addImageBtn",
-                                    class: "control-btn",
-                                    title: "Add a reference image to the board",
-                                    onclick: move |_| board::click("addImageBtn"),
-                                    Icon { name: "image" }
-                                    " "
-                                    span { class: "label-long", "Add image" }
-                                    span { class: "label-short", "Image" }
-                                }
-                            }
-                            " "
-                            div {
-                                class: "control-group board-only",
-                                crate::live::FolderButton {}
-                            }
-                            " "
-                            div {
-                                class: "control-group",
-                                // No Generate button: on the board its panel
-                                // is always there, elsewhere it opens from
-                                // what needs it.
-                                crate::assistant::AssistantButton {}
-                            }
-                        }
-                        " "
-                        " "
-                        crate::live::LivePreview {}
-                    }
-                    " "
-                    " "
-                    div {
-                        class: "board-section reference-images-section board-only",
-                        div {
-                            class: "section-label",
-                            "Reference images"
-                        }
-                        " "
-                        crate::images::ReferenceImages {}
-                    }
-                    " "
-                    " "
-                    div {
-                        class: "board-section board-only",
-                        div {
-                            class: "section-label",
-                            "Appearance"
-                        }
-                        " "
-                        div {
-                            class: "section-controls",
-                            div {
-                                class: "control-group",
-                                // Card colors and Background, in one menu so
-                                // the toolbar stays one row.
-                                button {
-                                    id: "viewMenuBtn",
-                                    class: "control-btn",
-                                    title: "Card colors and board background",
-                                    aria_haspopup: "menu",
-                                    aria_expanded: if ui.menu.read().as_ref().is_some_and(|m| m.kind == crate::ui::MenuKind::View) { "true" } else { "false" },
-                                    onclick: move |e: MouseEvent| {
-                                        e.stop_propagation();
-                                        crate::menus::open_under(ui, "viewMenuBtn".into(), crate::ui::MenuKind::View, String::new(), false);
-                                    },
-                                    Icon { name: "eye" }
-                                    " "
-                                    span {
-                                        "View"
-                                    }
-                                    Icon { name: "chevron-down" }
-                                }
-                            }
-                        }
-                    }
-                    " "
-                    " "
-                    board::BoardTags {}
-                }
-            }
-            " "
+            // Prompt2Panel: no board header. Comic and Workflow are on the
+            // rail; the Assistant button is in the comic's tab row.
             div {
                 class: "board-container",
                 div {
@@ -256,8 +76,6 @@ pub fn MainContent() -> Element {
                     crate::assistant::AssistantPanel {}
                 }
             }
-            " "
-            board::CompiledPrompt {}
         }
     }
 }

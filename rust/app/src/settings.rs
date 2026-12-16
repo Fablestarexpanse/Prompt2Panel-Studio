@@ -162,7 +162,7 @@ pub fn SettingsModal() -> Element {
                             }
                             {state(g.online, false)}
                         }
-                        p { class: "settings-note", "Workflow, prompt target, seed and size stay in the Generate panel." }
+                        p { class: "settings-note", "Each comic draws with its own Style Lab settings (Use settings for comic)." }
                     }
                     section {
                         h4 { "Assistant" }

@@ -1123,29 +1123,37 @@ fn ComicHeader(
     edit_selection: Signal<crate::comic_edit::Selection>,
 ) -> Element {
     let PageStore { mut render_view, mut render_choice, mut compare, mut full_size, mut lettering_preview, mut inspector, mut proof_row, undo, redo, .. } = store;
+    let ui = use_context::<Ui>();
+    let mut characters = ui.comic_characters;
+    let chars = characters();
     let (edit_undo, edit_redo) = { let s = edit_selection.read(); (s.undo, s.redo) };
     let step = move |back: bool| store.step(back);
     let zoom = full_size();
     let zoom_icon = if zoom { "minimize-2" } else { "maximize-2" };
     rsx! {
             header { class: "comic-workspace-head",
-                h2 { if start_view() { "Start" } else if style_lab() { "Style Lab" } else if final_proof() { "Final proof" } else { "{current}" } }
+                h2 { if chars { "Characters" } else if start_view() { "Start" } else if style_lab() { "Style Lab" } else if final_proof() { "Final proof" } else { "{current}" } }
                 div { class: "comic-view-toggle", role: "group", aria_label: "Canvas view",
-                    button { id: "comicStartBtn", class: "control-btn", aria_pressed: "{start_view()}",
+                    button { id: "comicStartBtn", class: "control-btn", aria_pressed: "{start_view() && !chars}",
                         title: "Your comics: make, import, rename or delete one; page size, book details and export",
-                        onclick: move |_| { start_view.set(true); style_lab.set(false); lettering_preview.set(false); final_proof.set(false); edit_view.set(false); }, "Start" }
-                    button { id: "comicStyleLabBtn", class: "control-btn", aria_pressed: "{style_lab() && !start_view()}",
-                        onclick: move |_| { start_view.set(false); style_lab.set(true); lettering_preview.set(false); final_proof.set(false); edit_view.set(false); }, "Style Lab" }
+                        onclick: move |_| { characters.set(false); start_view.set(true); style_lab.set(false); lettering_preview.set(false); final_proof.set(false); edit_view.set(false); }, "Start" }
+                    button { id: "comicStyleLabBtn", class: "control-btn", aria_pressed: "{style_lab() && !start_view() && !chars}",
+                        onclick: move |_| { characters.set(false); start_view.set(false); style_lab.set(true); lettering_preview.set(false); final_proof.set(false); edit_view.set(false); }, "Style Lab" }
+                    // Characters: who is in the comic, their @ names and pictures.
+                    button { id: "comicCharactersBtn", class: "control-btn", aria_pressed: "{chars}",
+                        title: "The comic's characters: their looks, @ names and reference pictures",
+                        onclick: move |_| { crate::characters::open(ui); }, "Characters" }
                     // Page: lay out the panels, describe them and make the art,
                     // seeing it there (Frames or Art), before Edit and Lettering.
                     button { id: "comicPageViewBtn", class: "control-btn",
-                        aria_pressed: "{!start_view() && !style_lab() && !final_proof() && !lettering_preview() && !edit_view()}",
+                        aria_pressed: "{!chars && !start_view() && !style_lab() && !final_proof() && !lettering_preview() && !edit_view()}",
                         title: "Lay out the page, describe its panels and make its art",
-                        onclick: move |_| { start_view.set(false); style_lab.set(false); render_view.set(None); lettering_preview.set(false); final_proof.set(false); edit_view.set(false); }, "Page" }
+                        onclick: move |_| { characters.set(false); start_view.set(false); style_lab.set(false); render_view.set(None); lettering_preview.set(false); final_proof.set(false); edit_view.set(false); }, "Page" }
                     // Edit before Lettering: fix the art, then letter it.
-                    button { id: "comicEditViewBtn", class: "control-btn", aria_pressed: "{!start_view() && !style_lab() && edit_view() && !final_proof()}",
+                    button { id: "comicEditViewBtn", class: "control-btn", aria_pressed: "{!chars && !start_view() && !style_lab() && edit_view() && !final_proof()}",
                         title: "Select part of the take and change it",
                         onclick: move |_| {
+                            characters.set(false);
                             start_view.set(false);
                             style_lab.set(false);
                             render_view.set(Some(true));
@@ -1159,8 +1167,9 @@ fn ComicHeader(
                         }, "Edit" }
                     button {
                         id: "comicLetteringPreviewBtn", class: "control-btn",
-                        aria_pressed: "{!start_view() && !style_lab() && lettering_preview() && !final_proof()}",
+                        aria_pressed: "{!chars && !start_view() && !style_lab() && lettering_preview() && !final_proof()}",
                         onclick: move |_| {
+                            characters.set(false);
                             start_view.set(false);
                             style_lab.set(false);
                             render_view.set(Some(true));
@@ -1177,12 +1186,14 @@ fn ComicHeader(
                     }
                     button {
                         id: "comicFinalProofBtn", class: "control-btn",
-                        aria_pressed: "{final_proof() && !start_view()}",
+                        aria_pressed: "{final_proof() && !start_view() && !chars}",
                         title: "Every page at once: order them, leave notes, add book details and export the book",
-                        onclick: move |_| { start_view.set(false); style_lab.set(false); lettering_preview.set(false); edit_view.set(false); final_proof.set(true); },
+                        onclick: move |_| { characters.set(false); start_view.set(false); style_lab.set(false); lettering_preview.set(false); edit_view.set(false); final_proof.set(true); },
                         "Final proof"
                     }
                 }
+                // The Assistant, at the row's right end in every tab.
+                div { class: "comic-head-assistant", crate::assistant::AssistantButton {} }
                 // Always the same place and width, so the tabs never move:
                 // undo, redo and Fit in every tab.
                 div { class: "comic-head-tools",
@@ -4207,14 +4218,16 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
                     current: current.clone(), show_render, image: image.clone(),
                     edit_selection: edit_tab.selection,
                 }
-                if start_view() {
+                if *ui.comic_characters.read() {
+                    div { class: "comic-start comic-characters", crate::characters::CharacterBuilder {} }
+                } else if start_view() {
                     ComicMenu {
                         store, switch, projects: projects.clone(), project, title: title.clone(), original,
                         menu, creating, renaming, new_title, importing, trash_open, exporting,
                         generating, output, people, all_approved, approved_pages, total_pages, start: true,
                     }
                 }
-                if style_lab() {
+                if style_lab() && !*ui.comic_characters.read() {
                     StyleLab {
                         data: scope.peek().join("style-lab"),
                         project: project.peek().clone(),
@@ -4225,7 +4238,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
                         },
                     }
                 }
-                if final_proof() {
+                if final_proof() && !*ui.comic_characters.read() {
                     crate::comic_proof::FinalProof {
                         data: scope.peek().clone(),
                         project: project.peek().clone(),

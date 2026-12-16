@@ -359,7 +359,7 @@ fn close_top(mut ui: Ui, from: &str) {
         // After a restore only Reload closes it (see ConfirmModal).
     } else if !matches!(*ui.modal.peek(), crate::ui::Modal::None) {
         ui.modal.set(crate::ui::Modal::None);
-    } else if ui.builder.peek().open {
+    } else if crate::characters::esc_closes(ui) {
         crate::characters::close(ui);
     } else if ui.studio.peek().open {
         ui.studio.write().open = false;
