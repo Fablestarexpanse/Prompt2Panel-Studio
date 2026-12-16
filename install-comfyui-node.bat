@@ -1,5 +1,5 @@
 @echo off
-rem Install (or update) the PromptWaffle Prompt node in ComfyUI.
+rem Install (or update) Prompt2Panel's ComfyUI nodes (the prompt box and the Krea 2 guide).
 rem Give the ComfyUI folder (the one that holds custom_nodes), or run it
 rem with no folder and type it when asked. update.bat repeats the copy.
 setlocal
@@ -21,5 +21,5 @@ if errorlevel 1 (
 )
 >comfyui-node\installed-to.txt echo %COMFY%
 echo Installed to "%COMFY%\custom_nodes\promptwaffle".
-echo Restart ComfyUI, then add the node: PromptWaffle ^> PromptWaffle Prompt.
+echo Restart ComfyUI. The comic workflows use the nodes by themselves.
 if "%~2"=="" pause

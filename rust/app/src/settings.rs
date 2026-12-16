@@ -256,8 +256,8 @@ pub fn SettingsModal() -> Element {
                                 button { id: "settingsAssistantUnloadNow", class: "generate-btn", onclick: move |_| crate::assistant::unload_now(ui), "Unload now" }
                             }
                             div { class: "settings-row",
-                                span { "Tasks" }
-                                button { id: "settingsAssistantTasks", class: "generate-btn", title: "Each text file in this folder is a task: edit them or add your own", onclick: move |_| crate::assistant::open_tasks_folder(ui), "Open tasks folder" }
+                                span { "Script rules" }
+                                button { id: "settingsAssistantTasks", class: "generate-btn", title: "A comic-script.md put in this folder replaces the built-in script rules", onclick: move |_| crate::assistant::open_tasks_folder(ui), "Open script rules folder" }
                             }
                             if !said.is_empty() {
                                 p { class: if failed { "settings-note failed" } else { "settings-note" }, role: "status", "{said}" }

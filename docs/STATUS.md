@@ -2,6 +2,10 @@
 
 Where the project stands, for someone picking it up. Written 2026-12-11. Keep this file short and current; history goes in `docs/RUST_PORT_LOG.md`.
 
+## Prompt2Panel (2026-12-15)
+
+This repository is Prompt2Panel, the comic part of PromptWaffle as an app of its own; the board is retired (owner, 2026-12-15). The move is on branch `move`, PR #1; `docs/PROMPT2PANEL_SPLIT.md` is the plan and its progress. The board, library tree, Wildcard Studio, reference images, watched folder, board tour, prompt tasks and the ComfyUI board feed are removed from the code, the starter data and the stylesheet. The version number is still 2.1.0, left to the owner (Q6 in the plan). Everything below is from PromptWaffle and still applies to the comic part.
+
 ## Released
 
 - **2.1.0 is published** (2026-12-11, on the owner's word): tag `v2.1.0` on main at `d97539b`, release text from `docs/RELEASE_NOTES_2.1.0.md`, no installer attached. It is the first release of the Rust rewrite; the one before it is 1.5.1 (Electron). Work after that tag is unreleased and goes under `[Unreleased]` in `CHANGELOG.md`.
@@ -34,7 +38,7 @@ Each of these passes its unit tests, or was read, but nobody has done it by hand
 `docs/archive/AUDIT_2026-12-12.md` (newest; its findings and a second round are fixed on redesign, not yet on main) and `docs/archive/AUDIT_2026-12-11.md` list them with file, line, fix and size. From the older one:
 
 1. (Updater: removed 2026-12-11, so B2, B3 and B4 no longer apply. The installer itself is still unsigned: Windows SmartScreen will warn on it.)
-2. (Damaged files, B5 and B6: fixed 2026-12-11. A damaged state file is set aside at start with a notice; unreadable comic files are named in the Comic view and cannot be written over. Seen in the running app on a throwaway library. Not covered: a damaged board file under `snippets/`, a damaged render record.)
+2. (Damaged files, B5 and B6: fixed 2026-12-11. A damaged `app-state.json` now reads as defaults and is copied aside the next time a setting is saved (the board's start-up check went with the board); unreadable comic files are named in the Comic view and cannot be written over. Seen in the running app on a throwaway library. Not covered: a damaged render record.)
 3. Status lights and lost-run detection were built 2026-12-11 (S1, S3, S4). Only the toolbar lights were seen working; the panel wording, the Workflow bar and a lost run were not tried.
 4. (The three `serde_json` advisories, B7: fixed 2026-12-11 by updating it. `cargo audit` still lists five warnings, none a vulnerability, all in crates the UI toolkit brings in: fxhash, paste and proc-macro-error unmaintained; glib and rand 0.7 unsound.)
 
@@ -48,12 +52,12 @@ In rough order of value (details in the audit, sections 2.3 and 3):
 - Character reference pictures used for page art.
 - Covers, spreads, bleed.
 - Lettering layers (the hand layout already doubles as the model's template; the original art is kept).
-- Split `rust/app/src/comic.rs`; prune `rust/app/assets/style.css`.
+- Split `rust/app/src/comic.rs`. (`style.css` was pruned with the board, 2026-12-15.)
 
 ## Housekeeping the owner should decide
 
 - (Cleaned up 2026-12-11: `dist/` and `CLEANUP_AUDIT.md` went to the Recycle Bin; the agent tool folders, `*.mp4` and `PRODUCT.md` (a private brief, out of date) are ignored.)
-- The GitHub wiki mirrors `docs/wiki/` (first published 2026-12-11). `docs/wiki/` is the source: after changing a page there, copy the folder into a clone of `PromptWaffle.wiki.git` (branch `master`) and push.
+- The GitHub wiki mirrors `docs/wiki/` (first published 2026-12-11). `docs/wiki/` is the source: after changing a page there, copy the folder into a clone of the wiki's git repository (`Prompt2Panel-Studio.wiki.git` once its wiki has a first page; PromptWaffle's is `PromptWaffle.wiki.git`, branch `master`) and push.
 - There is no CI.
 
 ## Working rules used so far

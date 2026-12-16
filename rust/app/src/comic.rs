@@ -2025,7 +2025,7 @@ fn ComicOutputTab(
                         class: "control-btn comic-copy", title: "Copy the lettering prompt",
                         onclick: {
                             let text = text.clone();
-                            move |_| { if crate::board::write_clipboard(&text) { ui.toast("success", "Lettering prompt copied to clipboard"); } }
+                            move |_| { if crate::ui::write_clipboard(&text) { ui.toast("success", "Lettering prompt copied to clipboard"); } }
                         },
                         Icon { name: "copy" } " " span { "Copy" }
                     }
@@ -2070,7 +2070,7 @@ fn ComicOutputTab(
                         let prompt = prompt.clone();
                         move |_| {
                             if let Ok(text) = &prompt {
-                                if crate::board::write_clipboard(text) {
+                                if crate::ui::write_clipboard(text) {
                                     ui.toast("success", "Page prompt copied to clipboard");
                                 }
                             }
@@ -3726,7 +3726,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
     // The library's characters, read again whenever the library changes
     // (the Character Builder reloads the tree when it saves).
     let people = use_memo(move || {
-        ui.tree.read();
+        ui.characters_rev.read();
         pw_core::characters::load(&ui.data.read())
     });
     let selected = use_signal(|| None::<usize>);
@@ -4771,7 +4771,7 @@ pub(crate) fn ComicTextActions(label: String, text: String, clear: EventHandler<
                 class: "control-btn", r#type: "button", disabled: empty,
                 title: "Copy {label}", aria_label: "Copy {label}",
                 onclick: move |_| {
-                    if crate::board::write_clipboard(&text) {
+                    if crate::ui::write_clipboard(&text) {
                         ui.toast("success", "Copied to clipboard");
                     }
                 },
@@ -4942,7 +4942,7 @@ fn ComicPromptDetails(title: &'static str, text: String) -> Element {
                 onclick: {
                     let text = text.clone();
                     move |_| {
-                        if crate::board::write_clipboard(&text) {
+                        if crate::ui::write_clipboard(&text) {
                             ui.toast("success", "Prompt copied");
                         }
                     }

@@ -388,7 +388,7 @@ fn copy(mut ui: Ui) {
         ui.toast("warning", "Fill in at least one field to copy a prompt.");
         return;
     }
-    if crate::board::write_clipboard(&prompt) {
+    if crate::ui::write_clipboard(&prompt) {
         ui.toast("success", "Character prompt copied to clipboard!");
     }
 }
@@ -696,7 +696,7 @@ pub fn CharacterBuilder() -> Element {
     }
     let preview = ch::prompt(&b.form);
     let current_id = b.current.id().to_string();
-    // Update and Add to Board act on a saved, selected character (a new
+    // Update and Copy act on a saved, selected character (a new
     // one already has an id, but no file yet).
     let none_selected = b.current.get("filePath").is_empty();
     // Why Save is off, shown beside it rather than after a click.

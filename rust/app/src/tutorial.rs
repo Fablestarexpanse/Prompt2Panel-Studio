@@ -1,19 +1,9 @@
-//! The first-run tour (src/tutorial.js, #tutorialOverlay in index.html) and
-//! the page-wide shortcuts set up beside it: Ctrl+Shift+T (restart the tour),
-//! Escape (close what is on top), Tab
-//! kept inside an open dialog, and on the main window Ctrl+Shift+C (copy the
-//! prompt), Ctrl+Z (undo a card removal), Ctrl+F or / (search) and Ctrl+N
-//! (new snippet).
+//! The Comic tour and the page-wide keys set up beside it: Ctrl+Shift+T
+//! (restart the tour), Escape (close what is on top), Tab kept inside an
+//! open dialog, and the Comic view's own keys.
 
 use crate::ui::Ui;
 use dioxus::prelude::*;
-use std::sync::LazyLock;
-
-/// (title, description, image) for each step, as TUTORIAL_STEPS has them.
-static STEPS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../assets/tutorial-steps.json"))
-        .expect("bundled tutorial-steps.json")
-});
 
 /// One listener for the page, replaced (not added twice) when the UI is
 /// rebuilt after an import: the two shortcuts, and the tour's keys while
@@ -47,24 +37,6 @@ window.__pwKeys = e => {
     items[to].focus();
     return;
   }
-  if (e.key === 'F6' && !document.querySelector('[role=dialog]')) {
-    // F6 / Shift+F6: the library, the toolbar, the board, the prompt.
-    e.preventDefault();
-    const regions = [
-      () => document.querySelector('#foldersContainer [tabindex="0"]') || document.getElementById('tagSearchInput'),
-      () => document.querySelector('.board-header button:not(:disabled)'),
-      () => document.querySelector('#promptBoard .board-card') || document.getElementById('promptBoard'),
-      () => document.getElementById('compiledPrompt'),
-    ];
-    const roots = ['.sidebar', '.board-header', '#promptBoard', '.compiled-prompt'];
-    const at = roots.findIndex(r => document.querySelector(r)?.contains(document.activeElement));
-    for (let n = 1; n <= regions.length; n++) {
-      const k = ((at < 0 ? (e.shiftKey ? 0 : -1) : at) + (e.shiftKey ? -n : n) + regions.length * 2) % regions.length;
-      const el = regions[k]();
-      if (el) { el.focus(); break; }
-    }
-    return;
-  }
   if (e.ctrlKey && e.shiftKey && e.key === 'T') {
     e.preventDefault();
     dioxus.send(e.key);
@@ -91,7 +63,7 @@ window.__pwKeys = e => {
     if (!d.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
     else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  } else if (!document.querySelector('.modal, .promptkit-modal, .character-builder-modal, .color-picker-modal, .image-viewer-modal, #tutorialOverlay')) {
+  } else if (!document.querySelector('.modal, .image-viewer-modal, #tutorialOverlay')) {
     // Workflow shortcuts, only on the main window (a dialog keeps its keys).
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
     // The Comic view's own keys: each presses the button that does it, so a
@@ -132,12 +104,8 @@ window.__pwKeys = e => {
       }
     }
     let k = null;
-    if (e.ctrlKey && e.shiftKey && (e.key === 'C' || e.key === 'c')) k = 'Copy';
-    else if (e.ctrlKey && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && !typing) k = 'Undo';
+    if (e.ctrlKey && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && !typing) k = 'Undo';
     else if (e.ctrlKey && ((e.shiftKey && (e.key === 'z' || e.key === 'Z')) || (!e.shiftKey && (e.key === 'y' || e.key === 'Y'))) && !typing) k = 'Redo';
-    else if (e.ctrlKey && !e.shiftKey && (e.key === 'f' || e.key === 'F')) k = 'Search';
-    else if (!e.ctrlKey && !e.altKey && e.key === '/' && !typing) k = 'Search';
-    else if (e.ctrlKey && !e.shiftKey && (e.key === 'n' || e.key === 'N')) k = 'NewSnippet';
     if (k) { e.preventDefault(); dioxus.send(k); }
   }
 };
@@ -181,19 +149,13 @@ window.__pwDialogs = new MutationObserver(() => {
 window.__pwDialogs.observe(document.body, { childList: true, subtree: true });
 "#;
 
-/// The tour, shown 1 s after start (as Electron's init does) when
-/// `tutorial.tutorialShown` is not set in app-state.json; starting it sets
-/// the flag.
+/// The Comic tour (the Comic view opens it the first time it is shown),
+/// and the page's keys.
 #[component]
-pub fn Tutorial(shown: bool) -> Element {
+pub fn Tutorial() -> Element {
     let ui = use_context::<Ui>();
     let step = ui.tour;
     use_hook(move || {
-        spawn(async move {
-            // The board's tour is retired with the board; the Comic view
-            // opens its own tour the first time it is shown.
-            let _ = shown;
-        });
         spawn(async move {
             document::eval(TOUR_JS);
             let mut keys = document::eval(KEYS);
@@ -204,13 +166,10 @@ pub fn Tutorial(shown: bool) -> Element {
                     "ArrowRight" | "Enter" => next(ui, step),
                     "Escape" => skip(step),
                     "Close" | "ClosePanel" | "CloseTyping" => close_top(ui, key.as_str()),
-                    "Copy" => crate::board::click("copyCompiledBtn"),
-                    // In the Comic view the keys undo the open page, not the board.
-                    // In its Edit tab they undo the selection, painting and masks there.
+                    // The open page's undo; in the Edit tab, the selection,
+                    // painting and masks there.
                     "Undo" if *ui.comic_view.peek() => { document::eval("const e = document.getElementById('comicEditLayer'); e?.editCommand ? e.editCommand('undo') : document.getElementById('comicUndoBtn')?.click()"); }
                     "Redo" if *ui.comic_view.peek() => { document::eval("const e = document.getElementById('comicEditLayer'); e?.editCommand ? e.editCommand('redo') : document.getElementById('comicRedoBtn')?.click()"); }
-                    // The board's keys (undo on the board, new snippet, search
-                    // the library) do nothing now that the board is retired.
                     _ => {}
                 }
             }
@@ -220,18 +179,12 @@ pub fn Tutorial(shown: bool) -> Element {
     // is the ring's shadow) and the card beside it. Re-placed on resize.
     use_effect(move || {
         if let Some(i) = step() {
-            let comic = (ui.tour_comic)();
-            let targets: &[&str] = if comic { &COMIC_TARGETS } else { &TARGETS };
-            let target = targets.get(i).copied().unwrap_or("");
-            let tab = if comic {
-                match i {
-                    2 => "comicStyleLabBtn",
-                    3..=6 | 8 => "comicPageViewBtn",
-                    7 => "comicLetteringPreviewBtn",
-                    _ => "",
-                }
-            } else {
-                ""
+            let target = COMIC_TARGETS.get(i).copied().unwrap_or("");
+            let tab = match i {
+                2 => "comicStyleLabBtn",
+                3..=6 | 8 => "comicPageViewBtn",
+                7 => "comicLetteringPreviewBtn",
+                _ => "",
             };
             document::eval(&format!(
                 "const tab = document.getElementById({tab:?}); if (tab?.getAttribute('aria-pressed') === 'false') tab.click(); window.__pwTourAt?.({target:?});"
@@ -241,13 +194,8 @@ pub fn Tutorial(shown: bool) -> Element {
     let Some(i) = step() else {
         return rsx! {};
     };
-    let count = steps(ui);
-    let (title, description, image) = if (ui.tour_comic)() {
-        let (title, description) = COMIC_STEPS[i];
-        (title.to_string(), description.to_string(), String::new())
-    } else {
-        STEPS[i].clone()
-    };
+    let count = COMIC_STEPS.len();
+    let (title, description) = COMIC_STEPS[i];
     let last = i + 1 == count;
     rsx! {
         div { id: "tutorialOverlay", class: "tutorial-overlay", style: "display: flex;",
@@ -267,11 +215,6 @@ pub fn Tutorial(shown: bool) -> Element {
                 }
                 div { class: "tutorial-content",
                     div { id: "tutorialStep", class: "tutorial-step",
-                        if !image.is_empty() {
-                            div { class: "tutorial-image",
-                                img { id: "tutorialImage", src: "{image}", alt: "" }
-                            }
-                        }
                         div { class: "tutorial-text",
                             p { id: "tutorialDescription", "{description}" }
                         }
@@ -311,7 +254,7 @@ fn back(mut step: Signal<Option<usize>>) {
 
 fn next(ui: Ui, mut step: Signal<Option<usize>>) {
     match step() {
-        Some(i) if i + 1 < steps(ui) => step.set(Some(i + 1)),
+        Some(i) if i + 1 < COMIC_STEPS.len() => step.set(Some(i + 1)),
         Some(_) => finish(ui, step),
         None => {}
     }
@@ -326,17 +269,12 @@ fn skip(mut step: Signal<Option<usize>>) {
 fn finish(mut ui: Ui, mut step: Signal<Option<usize>>) {
     if step().is_some() {
         step.set(None);
-        if *ui.tour_comic.peek() {
-            ui.toast("success", "That is the Comic view. Start ▸ Take the tour shows it again.");
-        } else {
-            ui.toast("success", "Tutorial completed! Welcome to Prompt2Panel!");
-        }
+        ui.toast("success", "That is the tour. Start ▸ Take the tour shows it again.");
     }
 }
 
-/// Escape outside the tour closes the topmost thing open: a menu, the
-/// colour picker, an image viewer, a dialog, Character Builder, then
-/// Wildcard Studio (each as its Cancel or close does).
+/// Escape outside the tour closes the topmost thing open: a menu, an image
+/// viewer, a dialog, then Character Builder (as its Cancel does).
 ///
 /// Below those, where Escape was pressed decides (`from`): inside the
 /// Generate or Assistant panel ("ClosePanel") it hides that panel first;
@@ -348,11 +286,8 @@ fn close_top(mut ui: Ui, from: &str) {
     let typing = from == "CloseTyping";
     let comic = *ui.comic_view.peek();
     let comic_back = *ui.comic_escape.peek();
-    if ui.menu.peek().is_some() || *ui.sort_menu_open.peek() {
+    if ui.menu.peek().is_some() {
         ui.menu.set(None);
-        ui.sort_menu_open.set(false);
-    } else if ui.picker.peek().is_some() {
-        ui.picker.set(None);
     } else if ui.viewer.peek().is_some() {
         ui.viewer.set(None);
     } else if matches!(*ui.modal.peek(), crate::ui::Modal::Confirm { action: crate::ui::Pending::Reload, .. }) {
@@ -361,14 +296,10 @@ fn close_top(mut ui: Ui, from: &str) {
         ui.modal.set(crate::ui::Modal::None);
     } else if crate::characters::esc_closes(ui) {
         crate::characters::close(ui);
-    } else if ui.studio.peek().open {
-        ui.studio.write().open = false;
     } else if from == "ClosePanel" && close_panel(ui) {
     } else if comic && comic_back.is_some_and(|back| back.call(typing)) {
-    } else if !typing && close_panel(ui) {
-    } else if !ui.search.peek().is_empty() {
-        // Nothing open: Escape empties the library search, as its x does.
-        ui.search.set(String::new());
+    } else if !typing {
+        close_panel(ui);
     }
 }
 
@@ -385,43 +316,18 @@ fn close_panel(mut ui: Ui) -> bool {
     true
 }
 
-/// How many steps the open tour has.
-fn steps(ui: Ui) -> usize {
-    if *ui.tour_comic.peek() { COMIC_STEPS.len() } else { STEPS.len() }
-}
-
-/// Open the Comic view's tour at step 1 and save that it has been shown: the
-/// first time the view is shown, from Comic > Take the tour, and on Restart
-/// tour while the Comic view is open. Its steps start in the Page tab, so it opens it.
+/// Open the tour at step 1 and save that it has been shown: the first time
+/// the Comic view is shown, from Start ▸ Take the tour, and on Restart tour.
+/// Its steps start in the Page tab, so it opens it.
 pub fn start_comic(mut ui: Ui) {
-    let (mut step, mut comic) = (ui.tour, ui.tour_comic);
+    let mut step = ui.tour;
     document::eval("document.getElementById('comicPageViewBtn')?.click();");
-    comic.set(true);
     step.set(Some(0));
     let data = ui.data.peek().clone();
     if let Err(e) = pw_core::state::save_comic_tutorial_shown(&data) {
         ui.toast("warning", format!("Could not save that the Comic tour was shown, so it may open again: {e}"));
     }
 }
-
-/// What each tour step points at, in order.
-const TARGETS: [&str; 13] = [
-    // Step 2 is the first card, not the board: the step card sits beside
-    // it, so it never hides the number badge it explains.
-    "#foldersContainer",
-    "#promptBoard .board-card",
-    "#promptBoard .board-card .card-actions",
-    ".compiled-prompt",
-    "#dockMoreBtn",
-    "#newSnippetBtn",
-    "#tagSearchInput",
-    "#boardSelect",
-    "#openCharacterBuilderBtn",
-    "#addImageBtn",
-    "#generatePanel",
-    "#viewMenuBtn",
-    "#appMenuBtn",
-];
 
 /// The Comic view's tour: (title, description) and what each step points at.
 const COMIC_STEPS: [(&str, &str); 10] = [
@@ -489,37 +395,11 @@ if (!window.__pwTourResize) {
 "#;
 
 /// (keys, what they do) for the Keyboard Shortcuts dialog.
-pub const SHORTCUTS: [(&str, &[(&str, &str)]); 5] = [
+pub const SHORTCUTS: [(&str, &[(&str, &str)]); 3] = [
     (
         "Anywhere",
         &[
-            ("Ctrl+Shift+C", "Copy the compiled prompt"),
-            ("Ctrl+N", "New snippet"),
-            ("Ctrl+F or /", "Search snippets and tags"),
-            ("Ctrl+Z", "Undo the last change to the board"),
-            ("Ctrl+Y", "Redo what Ctrl+Z undid"),
-            ("F6 or Shift+F6", "Move between the library, toolbar, board and prompt"),
             ("Escape", "Close the menu, dialog or panel on top; in Comic, leave Compare, Place lettering or Final proof"),
-        ],
-    ),
-    (
-        "Library",
-        &[
-            ("Up or Down", "Move between folders and snippets"),
-            ("Right or Left", "Open or close a folder"),
-            ("Enter", "Add the snippet to the board"),
-            ("Shift+F10", "Open the snippet's menu or the folder's actions"),
-        ],
-    ),
-    (
-        "Cards on the board",
-        &[
-            ("Arrow keys", "Move the focused card (Shift: further)"),
-            ("Alt+Up or Alt+Down", "Swap the focused card with the next or previous one"),
-            ("Delete", "Remove the focused card"),
-            ("Enter", "Edit the focused card's snippet"),
-            ("Shift+F10", "Open the focused card's menu"),
-            ("Select text in a card", "Split the card in two"),
         ],
     ),
     (
@@ -540,7 +420,6 @@ pub const SHORTCUTS: [(&str, &[(&str, &str)]); 5] = [
     (
         "Dialogs and app",
         &[
-            ("Ctrl+Enter", "Save from a snippet's text box"),
             ("Ctrl+Shift+T", "Restart the tour"),
         ],
     ),

@@ -2,7 +2,7 @@
 
 Written 2026-12-15 from branch `redesign` at `9c6fb0e`. A study only: no code was changed. Line counts are `wc -l` at that commit.
 
-**Started 2026-12-15 (owner: "Start moving it").** Work happens in the new repository on branch `move`, which first brought in PromptWaffle's `redesign` (its PR #130, not yet merged there). Progress: steps 0, 1, 9 and 9b done (see section 5); also the Characters tab and one top row (docs/LAYOUT_AUDIT_P2P.md). Version (Q6) unchanged so far.
+**Started 2026-12-15 (owner: "Start moving it").** Work happens in the new repository on branch `move`, which first brought in PromptWaffle's `redesign` (its PR #130, not yet merged there). Progress: every step of section 5 is done (steps 2–8 and 10 on 2026-12-15, owner: "Keep going till fully cleaned and converted"); also the Characters tab and one top row (docs/LAYOUT_AUDIT_P2P.md). Q3, Q4 and Q5 were decided along the way (section 6). Version (Q6) unchanged so far.
 
 ## The owner's decision (2026-12-15)
 
@@ -126,16 +126,16 @@ How the copy works:
 
 0. **New repository: done 2026-12-15.** https://github.com/Fablestarexpanse/Prompt2Panel-Studio (public). PromptWaffle's `main` at `891f07e` (merge of PR #129) was pushed with full history; no tags. When the move starts, push PromptWaffle's newer `main` to it first (`git push <url> origin/main:main`, a fast-forward), because the work still in progress, PR #130 among it, is not in it yet. Every later step is done there, not in `PromptWaffle`.
 1. **Comic first (done 2026-12-15).** The app opens on the Comic view's Start tab. The Board button leaves `ViewSwitch`, and the sidebar folds to a rail with Cast, Workflow, Settings and the ⋯ menu. The board code is still there but cannot be reached. This is the cheapest way to try the new app by hand before anything is deleted.
-2. **Characters without the tree.** Replace `ui.tree.read()` in `comic.rs:3524` with a `characters_rev` signal. Move `write_clipboard` from `board.rs` to `ui.rs`, and fix the four calls in `comic.rs` plus those in `characters.rs`, `generate.rs` and `assistant.rs`.
-3. **Generate without the board.** Delete `GeneratePanel`, `BoardSizePresets`, `generate_board`, `use_prompt_feed` and the board size code. Delete `comfy::feed` and its test.
-4. **Assistant without cards.** Delete `ask_about_card`, the card replies and the board prompt read. Keep or drop the prompt tasks, depending on Q5.
-5. **Remove Wildcard Studio and Live**: `wildcards.rs`, `live.rs`, `ui.studio`, `ui.live`, and their menu entries. Core `wildcards.rs` goes once `store.rs` has its own `file_safe`.
-6. **Remove the board and the sidebar**: `board.rs`, `sidebar.rs`, `board_markup.rs` (replaced by a small comic layout), the board fields of `Ui`, the board variants of `Modal` and `Pending`, the board dialogs, the board tour and `tutorial-steps.json`, plus core `board.rs`, `tree.rs`, `color.rs` and their tests. This is the biggest PR, but it only deletes code.
-7. **Trim core and backup**: the unused parts of `store.rs`, `SEED_FOLDERS`, the `backup::FOLDERS` list and the Electron board import. Also sweep CSS: remove the board, sidebar, wildcard and Live selectors from `style.css`. It has 11,724 lines, and about 2,700 are under comic-looking selectors. How much of the rest is board-only has not been measured; check each selector by searching for it before deleting it.
-8. **The ComfyUI node**: remove `PromptWafflePrompt` and its route, or keep it (Q4). Update `comfyui-node/promptwaffle/README.md` and `install-comfyui-node.bat` to match.
+2. **Characters without the tree (done).** Replace `ui.tree.read()` in `comic.rs:3524` with a `characters_rev` signal. Move `write_clipboard` from `board.rs` to `ui.rs`, and fix the four calls in `comic.rs` plus those in `characters.rs`, `generate.rs` and `assistant.rs`.
+3. **Generate without the board (done; the Generate panel stays for workflows of the user's own, its board size, Reference and Snippet buttons went).** Delete `BoardSizePresets`, `generate_board`, `use_prompt_feed` and the board size code. Delete `comfy::feed` and its test.
+4. **Assistant without cards (done).** Delete `ask_about_card`, the card replies and the board prompt read. Keep or drop the prompt tasks, depending on Q5.
+5. **Remove Wildcard Studio and Live (done)**: `wildcards.rs`, `live.rs`, `ui.studio`, `ui.live`, and their menu entries. Core `wildcards.rs` goes once `store.rs` has its own `file_safe`.
+6. **Remove the board and the sidebar (done)**: `board.rs`, `sidebar.rs`, `board_markup.rs` (replaced by a small comic layout), the board fields of `Ui`, the board variants of `Modal` and `Pending`, the board dialogs, the board tour and `tutorial-steps.json`, plus core `board.rs`, `tree.rs`, `color.rs` and their tests. This is the biggest PR, but it only deletes code.
+7. **Trim core and backup (done; `style.css` went from 11,897 to 6,593 lines, every removed selector names a class or id no source file uses; settings moved from `boards/app-state.json` to `app-state.json`, and the first-start copy brings PromptWaffle's over)**: the unused parts of `store.rs`, `SEED_FOLDERS`, the `backup::FOLDERS` list and the Electron board import. Also sweep CSS: remove the board, sidebar, wildcard and Live selectors from `style.css`. It has 11,724 lines, and about 2,700 are under comic-looking selectors. How much of the rest is board-only has not been measured; check each selector by searching for it before deleting it.
+8. **The ComfyUI node (done: kept, see Q4; route and coloured display removed)**: remove `PromptWafflePrompt` and its route, or keep it (Q4). Update `comfyui-node/promptwaffle/README.md` and `install-comfyui-node.bat` to match.
 9. **Rename to Prompt2Panel (done 2026-12-15)**: package and binary name, window title, icon, `build.rs`, `launch.bat`, version (Q6), `.gitignore`/`dist` paths if they name the exe.
 9b. **New data folder (done 2026-12-15, `<userData>\data`)**: `user_data_dir` → `%APPDATA%\prompt2panel`, plus `copy_from_promptwaffle` and its test (section 3). It lands together with the rename or right after it, never before, so a build that still says PromptWaffle never writes to the new folder.
-10. **Docs**: README, CHANGELOG, wiki (then copy `docs/wiki` to the GitHub wiki), ARCHITECTURE, STATUS, and the skill.
+10. **Docs (done; the GitHub wiki copy is still to make)**: README, CHANGELOG, wiki (then copy `docs/wiki` to the GitHub wiki), ARCHITECTURE, STATUS, and the skill.
 
 The `PromptWaffle` repository itself stays as the last version with the board (2.1.0 and everything on `main` before step 0). No marker tag is needed.
 
@@ -146,9 +146,9 @@ The `PromptWaffle` repository itself stays as the last version with the board (2
 1. ~~Marker for the last board version~~ This is settled by the new repository: `PromptWaffle` stays as it is.
 1b. ~~New repository~~ **Done 2026-12-15:** `Fablestarexpanse/Prompt2Panel-Studio`, public, full history. Still open: what happens to `PromptWaffle` afterwards, archived on GitHub or kept open for board fixes?
 2. ~~Data folder~~ **Decided 2026-12-15:** copy into `%APPDATA%\prompt2panel` on first start (section 3). Still open: `<userData>\data` (suggested) or a different folder inside it.
-3. **Characters:** leave them in `snippets\characters` (no move), or move them to a `characters\` folder now that snippets are gone (needs a one-time copy)?
-4. **PromptWaffle Prompt node:** remove it (its only job was the board feed) or leave it in the pack so old workflows still load?
-5. **Assistant prompt tasks** ("Improve the prompt", "Shorten the prompt", "Tags to sentences"): drop them, or point them at a panel's or page's prompt in the comic?
+3. **Characters (decided 2026-12-15: left in `snippets\characters`, `paths::CHARACTERS`; no move, so no copy can go wrong):** leave them in `snippets\characters` (no move), or move them to a `characters\` folder now that snippets are gone (needs a one-time copy)?
+4. **PromptWaffle Prompt node (decided 2026-12-15: kept, because the bundled `workflows/comic/PW_Comic_*.json` use it as their prompt box; only the board feed, its route and its coloured display went):** remove it (its only job was the board feed) or leave it in the pack so old workflows still load?
+5. **Assistant prompt tasks (decided 2026-12-15: dropped; `assistant/tasks` keeps only `comic-script.md` rules and a README)** ("Improve the prompt", "Shorten the prompt", "Tags to sentences"): drop them, or point them at a panel's or page's prompt in the comic?
 6. **Version:** does Prompt2Panel start at 3.0.0, or at 1.0.0 under the new name?
 7. **Old board files on disk:** leave them alone for good (recommended), or offer a one-time "remove old board data" button in Settings?
 8. **`exports\`** (book exports and similar): copy it into the new folder too, or leave it in the old one?

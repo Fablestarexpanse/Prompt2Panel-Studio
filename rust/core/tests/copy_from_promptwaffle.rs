@@ -14,7 +14,8 @@ fn old_library(root: &std::path::Path) -> std::path::PathBuf {
     fs::write(old.join("snippets/a-board-snippet.txt"), "x").unwrap();
     fs::create_dir_all(old.join("boards")).unwrap();
     fs::write(old.join("boards/boards.json"), "[]").unwrap();
-    fs::write(old.join("app-state.json"), "{}").unwrap();
+    // PromptWaffle keeps its settings with its boards.
+    fs::write(old.join("boards/app-state.json"), r#"{"settings":{"comicPageFormat":"Manga"}}"#).unwrap();
     old
 }
 
@@ -28,6 +29,7 @@ fn comics_and_characters_are_copied_once_and_boards_stay_behind() {
     assert!(new.join("comics/projects/a/comic.json").is_file());
     assert!(new.join("snippets/characters/Dex.json").is_file());
     assert!(new.join("copied-from.txt").is_file());
+    assert_eq!(fs::read_to_string(new.join("app-state.json")).unwrap(), r#"{"settings":{"comicPageFormat":"Manga"}}"#);
     assert!(!new.join("boards").exists());
     assert!(!new.join("snippets/a-board-snippet.txt").exists());
     // The old folder is left as it was.

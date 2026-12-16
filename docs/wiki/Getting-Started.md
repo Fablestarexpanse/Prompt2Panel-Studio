@@ -2,32 +2,32 @@
 
 ## Install
 
-There is no installer for 2.x yet; it runs from source. Install Rust from https://rustup.rs and Git from https://git-scm.com, then:
+There is no installer; it runs from source. Install Rust from https://rustup.rs and Git from https://git-scm.com, then:
 
 ```
 git clone https://github.com/Fablestarexpanse/Prompt2Panel-Studio.git
 ```
 
-Double-click `launch.bat` in the Prompt2Panel-Studio folder. The first run builds the app, which takes a few minutes; later runs rebuild only if the code in the folder changed. If a build fails and an earlier one is there, `launch.bat` offers to start the earlier one. PromptWaffle needs Rust 1.89 or newer: if the build says a newer Rust is needed, run `rustup update`. To update later, close PromptWaffle and double-click `update.bat`: it pulls the latest source and rebuilds. PromptWaffle never looks for a new version or installs one by itself.
+Double-click `launch.bat` in the Prompt2Panel-Studio folder. The first run builds the app, which takes a few minutes; later runs rebuild only if the code in the folder changed. If a build fails and an earlier one is there, `launch.bat` offers to start the earlier one. Prompt2Panel needs Rust 1.89 or newer: if the build says a newer Rust is needed, run `rustup update`. To update later, close Prompt2Panel and double-click `update.bat`: it pulls the latest source and rebuilds. Prompt2Panel never looks for a new version or installs one by itself.
 
-Your data is kept outside that folder: see [Data and Backup](Data-and-Backup).
+Your data is kept outside that folder: see [Data and Backup](Data-and-Backup). If you used PromptWaffle, the first start copies your comics, characters and styles from it.
 
 ## The window
 
-- **Library** (left): search box, tag chips, your boards, then your snippets in folders. Snippets outside any folder are listed under "Not in a folder".
-- **Toolbar** (top): Prompts / Comic / Workflow switch, New board, the board picker, Clear, Characters, Wildcards, Add image, Watch folder, Assistant, View. On the Prompts board the Generate panel is on the right.
-- **Board** (middle): the cards of the board you have open.
-- **Prompt** (bottom): the text the board makes, with Copy.
+- **Rail** (far left): the logo, **Comic** and **Workflow** (ComfyUI's own editor), and at the bottom the app menu (☰) and **Settings**.
+- **Pages** (left of the page, in Comic): the open comic's pages and chapters, with buttons to add, copy, move and delete pages.
+- **Tabs** (top): **Start**, **Style Lab**, **Characters**, **Page**, **Edit**, **Lettering**, **Final proof**, the steps of making a comic, and the **Assistant** button.
+- **Page** (middle) and its controls on the right, which change with the tab.
 
-## First prompt
+## First comic
 
-1. Click **+** next to the search box (or press Ctrl+N), type a piece of prompt text, add tags if you like, and save. The snippet is created and added to the board.
-2. Make a few more.
-3. Arrange the cards. The prompt at the bottom follows the cards' numbers.
-4. Click **Copy** (Ctrl+Shift+C).
+1. In **Start**, press **New comic…** and give it a name, or **Import script…** to bring in a script you have.
+2. In **Style Lab**, pick a workflow, write a test subject and a look, press **Generate test**, and when you like a test press **Use settings for comic**.
+3. In **Characters**, make the cast; in **Page**, lay out the panels, put the characters in them and describe each shot.
+4. Press **Generate** in **Page**, fix what needs fixing in **Edit**, letter it in **Lettering**, and approve and export it in **Final proof**.
 
-A new library starts with examples to take apart: about thirty snippets in six folders (Subjects, Places, Lighting, Camera, Style, Finishing), four boards built from them (Night portrait, Forest landscape, Storybook fox, Food photo), four characters in the Character Builder and filled-in wildcard lists. They are ordinary files: edit, rename or delete any of them. A library from before the examples can get them with **Add example library** in the app menu (the ⋯ beside the PromptWaffle name); nothing already in the library is changed.
+The [Comic Pages](Comic-Pages) guide goes through each tab. A new library starts with four example characters; they are ordinary files, to edit or delete.
 
-**Settings…** in the app menu (⋯ at the top of the library) gathers the choices in one place: the ComfyUI address, the Assistant with every model server it can reach and their models, the page format a new comic starts on, where your data is kept, backups, and the version you are running.
+**Settings…** in the app menu (☰ at the bottom of the rail), or the gear under it, gathers the choices in one place: the ComfyUI address, the Assistant with every model server it can reach and their models, the page format a new comic starts on, where your data is kept, backups, and the version you are running.
 
-The first start offers a short tour. **Restart tour** in the app menu (⋯ at the top of the library) runs it again. The Comic view has its own tour: see [Comic Pages](Comic-Pages).
+The first start offers a short tour. **Restart tour** in the app menu runs it again.

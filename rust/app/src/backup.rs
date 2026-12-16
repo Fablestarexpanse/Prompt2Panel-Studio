@@ -1,5 +1,4 @@
-//! Export Data, Import Data and Verify Backup (src/utils/export-import.js,
-//! src/events/eventListeners.js, electron/ipc/backup.js).
+//! Back up, Restore backup and Verify backup (the app menu).
 
 use crate::ui::{Modal, Pending, Ui};
 use dioxus::prelude::*;
@@ -38,8 +37,7 @@ fn notice(mut ui: Ui, title: &str, message: String) {
     });
 }
 
-/// exportAllData. Electron also toasts "Export failed: Unknown error" when
-/// the save dialog is cancelled; Rust says nothing.
+/// Back up…: a cancelled save dialog says nothing.
 pub fn export(mut ui: Ui) {
     ui.toast("info", "Preparing export…");
     spawn(async move {
@@ -62,7 +60,7 @@ pub fn export(mut ui: Ui) {
     });
 }
 
-/// importDataBtn: confirm in the app's dialog; the import runs from there.
+/// Restore backup…: confirm in the app's dialog; the import runs from there.
 pub fn import(mut ui: Ui) {
     ui.modal.set(Modal::Confirm {
         title: "Import data".into(),
@@ -89,8 +87,8 @@ pub fn import_now(mut ui: Ui) {
         let data = ui.data.peek().clone();
         // The window stays open while the files are copied, but the library
         // in memory is the old one: from here every save into the data
-        // folder is refused (a card drag, a timer, a setting would write it
-        // over the restored files), and a dialog that cannot be closed
+        // folder is refused (a timer or a setting would write it over the
+        // restored files), and a dialog that cannot be closed
         // stands in front until Reload.
         pw_core::store::hold_writes(&data);
         hold(ui, Modal::Confirm {
@@ -121,7 +119,7 @@ pub fn import_now(mut ui: Ui) {
                 let safety = r.backup.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 let left_out = match r.skipped.len() {
                     0 => String::new(),
-                    n => format!("\n\n{n} item{} in the backup were not restored, because they belong outside the library folders.", if n == 1 { "" } else { "s" }),
+                    n => format!("\n\n{n} item{} in the backup were not restored, because they belong outside the library folders (a PromptWaffle backup's boards, snippets and wildcards).", if n == 1 { "" } else { "s" }),
                 };
                 hold(ui, Modal::Confirm {
                     title: "Data imported".into(),
@@ -189,13 +187,11 @@ pub fn verify(ui: Ui) {
         let v = backup::verify(&zip);
         if v.valid() {
             let lines = [
-                ("Snippets", "snippets"),
-                ("Boards", "boards"),
+                ("Comics", "comics"),
+                ("Pages", "pages"),
                 ("Characters", "characters"),
-                ("Character images", "characterImages"),
-                ("Board images", "boardImages"),
-                ("Profiles", "profiles"),
-                ("Wildcards", "wildcards"),
+                ("Character pictures", "characterImages"),
+                ("Saved styles", "styles"),
             ]
             .map(|(label, key)| format!("{label}: {}", v.count(key)))
             .join("\n");

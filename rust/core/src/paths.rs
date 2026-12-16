@@ -4,8 +4,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// Folders copied from the bundled defaults on first run.
-pub const SEED_FOLDERS: [&str; 4] = ["snippets", "boards", "profiles", "wildcards"];
+/// Where characters live (as in PromptWaffle), and the starter characters
+/// seeded on first run.
+pub const CHARACTERS: &str = "snippets/characters";
 
 /// `%APPDATA%\prompt2panel` on Windows, `~/Library/Application Support/prompt2panel`
 /// on macOS, `~/.config/prompt2panel` on Linux. `user_data_dir` overrides it
@@ -31,10 +32,19 @@ pub fn promptwaffle_data_dir() -> Option<PathBuf> {
     dirs::config_dir().map(|d| d.join("promptwaffle").join("data").join("prompt-waffle"))
 }
 
-/// What Prompt2Panel takes from PromptWaffle: the comics and what they use.
-/// Boards, wildcards, profiles and the other snippets stay behind.
-pub const COPIED_FROM_PROMPTWAFFLE: [&str; 7] =
-    ["comics", "style-library", "style-lab", "comfyui", "assistant", "snippets/characters", "app-state.json"];
+/// What Prompt2Panel takes from PromptWaffle, as (where it is there, where
+/// it goes here): the comics and what they use, and the app's settings
+/// (PromptWaffle kept them with its boards). Boards, wildcards, profiles and
+/// the other snippets stay behind.
+pub const COPIED_FROM_PROMPTWAFFLE: [(&str, &str); 7] = [
+    ("comics", "comics"),
+    ("style-library", "style-library"),
+    ("style-lab", "style-lab"),
+    ("comfyui", "comfyui"),
+    ("assistant", "assistant"),
+    (CHARACTERS, CHARACTERS),
+    ("boards/app-state.json", "app-state.json"),
+];
 
 #[derive(Debug, PartialEq)]
 pub enum Copy {
@@ -67,43 +77,40 @@ pub fn copy_from_promptwaffle(old: &Path, new: &Path) -> io::Result<Copy> {
     }
     fs::create_dir_all(&copying)?;
     let mut done = Vec::new();
-    for part in COPIED_FROM_PROMPTWAFFLE {
-        let (from, to) = (old.join(part), copying.join(part));
+    for (there, here) in COPIED_FROM_PROMPTWAFFLE {
+        let (from, to) = (old.join(there), copying.join(here));
         if from.is_dir() {
             copy_dir(&from, &to)?;
         } else if from.is_file() {
+            if let Some(parent) = to.parent() {
+                fs::create_dir_all(parent)?;
+            }
             fs::copy(&from, &to)?;
         } else {
             continue;
         }
-        done.push(part);
+        done.push(here);
     }
     fs::write(copying.join("copied-from.txt"), format!("Copied from {} at {}\n", old.display(), crate::store::now_ms()))?;
     fs::rename(&copying, new)?;
     Ok(Copy::Done(done))
 }
 
-/// First run: copy each bundled folder into `data` if it is not there yet.
-/// Existing user data is never overwritten. Returns the folders it seeded.
+/// First run: copy the bundled starter characters into `data` if it has no
+/// characters folder yet. Existing user data is never overwritten. Returns
+/// what it seeded.
 pub fn seed_data_dir(data: &Path, bundled: &Path) -> io::Result<Vec<&'static str>> {
-    fs::create_dir_all(data)?;
-    let mut seeded = Vec::new();
-    for folder in SEED_FOLDERS {
-        let dest = data.join(folder);
-        if dest.exists() {
-            continue;
-        }
-        let src = bundled.join(folder);
-        if src.is_dir() {
-            copy_dir(&src, &dest)?;
-            seeded.push(folder);
-        } else {
-            fs::create_dir_all(&dest)?;
-        }
+    let dest = data.join(CHARACTERS);
+    if dest.exists() {
+        return Ok(Vec::new());
     }
-    // Read on every start; packaged builds may drop the .gitkeep that holds it.
-    fs::create_dir_all(data.join("snippets").join("characters"))?;
-    Ok(seeded)
+    let src = bundled.join(CHARACTERS);
+    if src.is_dir() {
+        copy_dir(&src, &dest)?;
+        return Ok(vec![CHARACTERS]);
+    }
+    fs::create_dir_all(&dest)?;
+    Ok(Vec::new())
 }
 
 pub(crate) fn copy_dir(src: &Path, dest: &Path) -> io::Result<()> {
@@ -118,74 +125,4 @@ pub(crate) fn copy_dir(src: &Path, dest: &Path) -> io::Result<()> {
         }
     }
     Ok(())
-}
-
-/// "Add example library": the bundled snippets, characters, example boards,
-/// wildcards and profiles copied into a library that already exists. A file
-/// already there is left as it is, so a second run adds nothing. An example
-/// board whose id or name the library already uses gets a new id, and
-/// " (example)" after its name. Returns (files added, boards among them).
-pub fn add_examples(
-    data: &Path,
-    bundled: &Path,
-    taken_ids: &[String],
-    taken_names: &[String],
-    ms: i64,
-) -> io::Result<(usize, usize)> {
-    let lower = |s: &str| s.trim().to_lowercase();
-    let mut names: Vec<String> = taken_names.iter().map(|n| lower(n)).collect();
-    let mut ids: Vec<String> = taken_ids.to_vec();
-    let (mut files, mut boards) = (0, 0);
-    for folder in ["snippets", "wildcards", "profiles"] {
-        let mut dirs = vec![bundled.join(folder)];
-        while let Some(dir) = dirs.pop() {
-            let Ok(entries) = fs::read_dir(&dir) else { continue };
-            for entry in entries {
-                let entry = entry?;
-                let from = entry.path();
-                if entry.file_type()?.is_dir() {
-                    dirs.push(from);
-                    continue;
-                }
-                let Ok(rel) = from.strip_prefix(bundled) else { continue };
-                let to = data.join(rel);
-                if to.exists() || entry.file_name() == ".gitkeep" {
-                    continue;
-                }
-                if let Some(parent) = to.parent() {
-                    fs::create_dir_all(parent)?;
-                }
-                let board = (folder == "snippets" && from.extension().is_some_and(|e| e == "json"))
-                    .then(|| fs::read_to_string(&from).ok())
-                    .flatten()
-                    .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-                    .filter(|v| v.get("cards").is_some_and(|c| c.is_array()));
-                match board {
-                    Some(mut b) => {
-                        let id = b["id"].as_str().unwrap_or("").to_string();
-                        if id.is_empty() || ids.contains(&id) {
-                            b["id"] = serde_json::json!(format!("board-example-{ms}-{boards}"));
-                        }
-                        let mut name = b["name"].as_str().unwrap_or("Example").to_string();
-                        if names.contains(&lower(&name)) {
-                            name += " (example)";
-                        }
-                        while names.contains(&lower(&name)) {
-                            name += " 2";
-                        }
-                        b["name"] = serde_json::json!(name);
-                        ids.push(b["id"].as_str().unwrap_or("").to_string());
-                        names.push(lower(&name));
-                        fs::write(&to, serde_json::to_string_pretty(&b)?)?;
-                        boards += 1;
-                    }
-                    None => {
-                        fs::copy(&from, &to)?;
-                    }
-                }
-                files += 1;
-            }
-        }
-    }
-    Ok((files, boards))
 }
