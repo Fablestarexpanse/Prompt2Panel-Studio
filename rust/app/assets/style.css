@@ -7608,7 +7608,13 @@ mark.search-hit {
   width: 44px;
   min-width: 44px;
 }
-.sidebar.rail > *:not(.sidebar-rail-btn) {
+.sidebar-rail-logo {
+  display: block;
+  width: 26px;
+  height: auto;
+  margin: 10px auto 2px;
+}
+.sidebar.rail > *:not(.sidebar-rail-btn):not(.sidebar-rail-logo) {
   display: none !important;
 }
 .sidebar-rail-btn {

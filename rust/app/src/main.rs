@@ -387,6 +387,7 @@ fn Main(generation: u32) -> Element {
                 // The editors use the width of the window. One button brings
                 // the shared library back when it is needed.
                 if rail {
+                    img { class: "sidebar-rail-logo", src: "{logo}", alt: "Prompt2Panel", title: "Prompt2Panel" }
                     button {
                         id: "appRailMenuBtn",
                         class: "sidebar-rail-btn",
