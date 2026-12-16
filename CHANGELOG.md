@@ -12,6 +12,8 @@ All notable changes to Prompt2Panel are documented in this file.
 ### Fixed
 
 - **Approve** on a page drawn panel by panel approves the lettered take you have open. Before, it approved the page made from the panels, which has no words, so the book had none on that page.
+- **Assistant**: an answer with a line in Japanese, Russian or other non-Latin script no longer crashes the step-by-step reader.
+- **update.bat**: an update that changes `update.bat` itself no longer runs pieces of the new file after the pull.
 
 ### 1.0.0, the first version
 
