@@ -5,7 +5,7 @@ Where the project stands, for someone picking it up. Keep this file short and cu
 ## Where it is
 
 - Version **1.0.0** (owner, 2026-12-15), not yet released. It runs from source with `launch.bat` and is updated with `update.bat`.
-- Everything is on `main` (pull requests #1-#4). New work goes on a branch off `main`; GitHub deletes a branch once its pull request is merged.
+- Everything is on `main` (pull requests #1-#7). New work goes on a branch off `main`; GitHub deletes a branch once its pull request is merged.
 - **There is no updater** (owner's decision): the app never checks for, downloads or runs a new version.
 - **No exe installer** until the owner asks for one.
 
@@ -20,7 +20,7 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 - Right-to-left pages: script import with `Reading:`, model lettering, Moss layout.
 - Page formats: Moss layout on strip and tall pages; a book mixing page sizes exported.
 - Comic shortcuts: Ctrl+Shift+N, Delete, Ctrl+Enter, Ctrl+Shift+Enter.
-- The tour on a small window, and started from Final proof.
+- The tour (13 steps since PR #7) on a small window, and started from Final proof.
 - Assistant: a real vision model; a hosted API with a key; "unload before Generate".
 - The embedded ComfyUI editor stepping aside for native dialogs.
 - Comic Edit: most tools driven by script only. Guide's Depth was run for real; Lines never (no Krea 2 lines control file exists). Reference: Character… and File… never run.
@@ -29,7 +29,6 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 
 - Assistant, step by step: notes a model writes before its answer in plain prose ("The user wants...", "Wait, ...") are now dropped by a word-based rule, checked on saved answers but not yet seen live. With "unload after every answer" on, the first answer after an art run waits for the model to load again: 29-60 s measured on 2026-12-16 (the 7 minutes seen once on 2026-12-15 did not come back).
 - Panel art: Krea 2 does not always follow an extreme expression in the shot (a "scream" came back calm, four tries of four).
-- Whole-page prompts (Prose and Moss) still ask for "low-detail background in the upper third" where balloons go; panel art no longer does. Not tested whether it does harm on a whole page.
 
 - `cargo audit` lists five warnings, none a vulnerability, all in crates the UI toolkit brings in (fxhash, paste and proc-macro-error unmaintained; glib and rand 0.7 unsound).
 - Status lights: only the toolbar lights were seen working; the panel wording, the Workflow bar and a lost run were not tried.

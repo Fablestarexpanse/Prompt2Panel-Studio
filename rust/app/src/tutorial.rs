@@ -181,10 +181,14 @@ pub fn Tutorial() -> Element {
         if let Some(i) = step() {
             let target = COMIC_TARGETS.get(i).copied().unwrap_or("");
             let tab = match i {
+                // Each step shows the tab it talks about, Next or Previous.
                 0 => "comicStartBtn",
                 2 => "comicStyleLabBtn",
-                4..=7 | 10 => "comicPageViewBtn",
+                3 => "comicCharactersBtn",
+                4..=7 | 10 | 12 => "comicPageViewBtn",
+                8 => "comicEditViewBtn",
                 9 => "comicLetteringPreviewBtn",
+                11 => "comicFinalProofBtn",
                 _ => "",
             };
             document::eval(&format!(
