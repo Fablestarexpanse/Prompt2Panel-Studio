@@ -19,6 +19,6 @@ From **Comic → Page → Cast**, **New character** opens this tab. Choose **Sav
 A character can be drawn in the open comic's look, so it looks the same in every panel. Under **Character images**, pick a view (**Front**, **Side**, **Back**, **Face close-up** or **Turnaround sheet**) and press **Make 4 tries**. A new or changed character is saved first, since the tries are drawn from what is saved.
 
 - **Style**: *This comic's style (Style Lab)* draws with the comic's Style Lab settings (pick a test in Style Lab and press **Use settings for comic** first). Any saved style can be picked instead; its workflow and look are used for these tries only.
-- **Width** and **Height**: the picture's size. Each view starts at its own (832 × 1216 for a full body, 1024 × 1024 for a face, 1536 × 1024 for a turnaround).
+- **Size**: **Portrait** (832 × 1216), **Square** (1024 × 1024) or **Wide** (1536 × 1024). Each view starts at its own: Portrait for a full body, Square for a face, Wide for a turnaround.
 
 The tries are drawn one after another, each with its own seed. Click a try, then **Keep as reference N** (the next free reference slot), **Use as profile picture**, **View** (full size; double-clicking a try does the same) or **Delete**. Tries are kept per character and view in the comic's `character-references` folder, never among its pages.
