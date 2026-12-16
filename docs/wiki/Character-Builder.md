@@ -1,5 +1,9 @@
 # Characters
 
+![Characters](images/characters.png)
+
+**In short:** press **New character**, describe what the model should draw every time, and save. Write its @ name (`@june`) in a panel's shot, and that panel is sent the description.
+
 The **Characters** tab, after Style Lab, is where the cast is made. The list starts with **In this comic**: the characters on the open comic's pages, each with its @ name and the pages it is on ("@dex · pages 2–4, 6"), then those kept in the comic's folder; **Other characters** follow. Adding someone to a page from its Cast opens the tab, and **Save and add to page** or **Cancel** goes back to the page.
 
 1. Fill in the fields (name, gender, age, hair, eyes, body, ears, tail, clothing, style, personality, genitals, tags). **Body** is skin, build and height ("dark brown skin, tall, wiry"). **Ears** and **Tail** are for animal people and fantasy races ("fox ears", "fluffy orange cat tail"). Only what you fill in goes into the prompt, except Personality and a "none" or "human" value, which never do. **@ name (in shots)** is how a comic shot names the character, such as `@dex`; left blank it is the first name in lower case. Two characters cannot have the same @ name, and a copy starts with its own first name's.

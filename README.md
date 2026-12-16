@@ -43,7 +43,7 @@ A comic is made in tabs, left to right:
 - **Lettering**: place balloons, captions and sound effects, style them (font, outline, opacity, blend), then draw them as placed or have an image-edit model letter them.
 - **Final proof**: order, note and approve pages, then export the book as EPUB, CBZ, PDF or a folder of pictures.
 
-The app opens with a short tour that points at each part of the window.
+The app opens with a short tour that points at each part of the window, step by step. The wiki's [Your First Comic](https://github.com/Fablestarexpanse/Prompt2Panel-Studio/wiki/Your-First-Comic) makes a whole comic with a picture of every step.
 
 Scripts can be imported, written by the **Assistant** with a model on your own computer (LM Studio, Ollama, llama.cpp; off until you turn it on), or by an outside LLM with the skill in [`skills/prompt2panel-comic-script`](skills/prompt2panel-comic-script/SKILL.md). The Assistant can also work on a comic step by step: it proposes one step at a time (revise a shot, generate, redraw a panel, letter, check, approve) and runs each only when you press Go.
 

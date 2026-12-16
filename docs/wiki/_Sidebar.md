@@ -1,5 +1,6 @@
 - [Home](Home)
 - [Getting Started](Getting-Started)
+- [Your First Comic](Your-First-Comic)
 - [Comic Pages](Comic-Pages)
 - [Characters](Character-Builder)
 - [Comic Edit](Comic-Edit)

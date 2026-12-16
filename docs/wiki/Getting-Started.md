@@ -18,12 +18,16 @@ Your data is kept outside that folder: see [Data and Backup](Data-and-Backup).
 
 ## The window
 
+![The Prompt2Panel window](images/window.png)
+
 - **Rail** (far left): the logo, **Comic** and **Workflow** (ComfyUI's own editor), and at the bottom the app menu (☰) and **Settings**.
 - **Pages** (left of the page, in Comic): the open comic's pages and chapters, with buttons to add, copy, move and delete pages.
 - **Tabs** (top): **Start**, **Style Lab**, **Characters**, **Page**, **Edit**, **Lettering**, **Final proof**, the steps of making a comic, and the **Assistant** button.
 - **Page** (middle) and its controls on the right, which change with the tab.
 
 ## First comic
+
+[Your First Comic](Your-First-Comic) goes through a whole comic with a picture of each step. In short:
 
 1. In **Start**, press **New comic…** and give it a name, or **Import script…** to bring in a script you have.
 2. In **Style Lab**, pick a workflow, write a test subject and a look, press **Generate test**, and when you like a test press **Use settings for comic**.
