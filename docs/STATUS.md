@@ -27,7 +27,7 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 
 ## Known problems
 
-- Assistant, step by step: notes a model writes before its answer in plain prose ("The user wants...", "Wait, ...") are now dropped by a word-based rule, checked on saved answers but not yet seen live. With "unload after every answer" on, the first answer after an art run waits for the model to load again (about 7 minutes for a 35B model in LM Studio).
+- Assistant, step by step: notes a model writes before its answer in plain prose ("The user wants...", "Wait, ...") are now dropped by a word-based rule, checked on saved answers but not yet seen live. With "unload after every answer" on, the first answer after an art run waits for the model to load again: 29-60 s measured on 2026-12-16 (the 7 minutes seen once on 2026-12-15 did not come back).
 - Panel art: Krea 2 does not always follow an extreme expression in the shot (a "scream" came back calm, four tries of four).
 - Whole-page prompts (Prose and Moss) still ask for "low-detail background in the upper third" where balloons go; panel art no longer does. Not tested whether it does harm on a whole page.
 
