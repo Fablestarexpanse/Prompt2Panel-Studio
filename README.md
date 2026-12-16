@@ -80,7 +80,7 @@ The graph Edit builds, for reference (a Load Image of your selection feeds both 
 
 ![Where Prompt2Panel Krea 2 Guide and Depth go](screenshots/comfyui-guide-nodes.png)
 
-**Example workflows** in `workflows/comic` use Prompt2Panel Prompt too, and also need [LoRA Manager](https://github.com/willmiao/ComfyUI-Lora-Manager) and, for the edit graph, [rgthree](https://github.com/rgthree/rgthree-comfy). See [their README](workflows/comic/README.md).
+**Example workflows** in `workflows/comic` use Prompt2Panel Prompt too. Each comes twice: a **Base** version with only ComfyUI's own nodes, and one that also needs [LoRA Manager](https://github.com/willmiao/ComfyUI-Lora-Manager) and, for the edit graph, [rgthree](https://github.com/rgthree/rgthree-comfy). See [their README](workflows/comic/README.md).
 
 ## User guide
 
