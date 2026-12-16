@@ -4,6 +4,10 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Approve** on a page drawn panel by panel approves the lettered take you have open. Before, it approved the page made from the panels, which has no words, so the book had none on that page.
+
 ### 1.0.0, the first version
 
 - **Comic tabs**, left to right: Start (comics, page size, book details, export), Style Lab, Characters, Page, Edit, Lettering, Final proof. A short tour points at each part of the window.

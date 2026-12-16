@@ -2451,13 +2451,17 @@ fn ComicGenerateFooter(
                 let words_waiting = !tiles && apply.is_some();
                 let approve = if words_waiting && page.read().approved_render() != shown.as_deref() { lettered_take.clone() } else { shown };
                 let approved = approve.as_deref().is_some_and(|id| page.read().approved_render() == Some(id));
+                // A lettered take is approved as it is: the page made from the
+                // panels has no words on it.
+                let approve_lettered = approve.as_ref().is_some_and(|id| history.iter()
+                    .any(|render| &render.id == id && matches!(render.output, Output::LetteringEdit | Output::LetteringOverlay)));
                 let busy = generating || applying();
                 let no_render = "Open a render of this page first";
                 let toggle_approve = Callback::new({
                     let approve = approve.clone();
                     move |_: ()| {
                                 // Panel by panel: the page made from the panels is what is approved.
-                                if !approved && page.peek().panel_by_panel && page.peek().panel_art.iter().any(|a| a.chosen.is_some()) {
+                                if !approved && !approve_lettered && page.peek().panel_by_panel && page.peek().panel_art.iter().any(|a| a.chosen.is_some()) {
                                     spawn(async move {
                                         let Some((made, _)) = page_from_panels(store).await else { return };
                                         let mut updated = page.peek().clone();
