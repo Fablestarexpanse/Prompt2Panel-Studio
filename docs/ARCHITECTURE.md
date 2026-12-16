@@ -5,7 +5,7 @@ Prompt2Panel is a Windows desktop app written in Rust, for making comics with Co
 It grew out of PromptWaffle, a prompt-board app (its repository is Fablestarexpanse/PromptWaffle). The board, its library of snippets, Wildcard Studio and the image tools were removed when the comic part became its own app; `docs/PROMPT2PANEL_SPLIT.md` says what went and why. Two things remain from PromptWaffle on purpose:
 
 - **The file formats** of comics, characters, styles and settings, so the first start can copy a PromptWaffle library's comics (`paths::copy_from_promptwaffle`). Characters are still snippet-shaped JSON under `snippets/characters/`.
-- **Some names**: the core crate's library name `pw_core`, the `promptwaffle.lock` file, the `PromptWaffle Prompt` ComfyUI node (saved workflows find it by that name), and element ids and class names (`board-container`, …) the stylesheet uses.
+- **Some names**: the core crate's library name `pw_core`, the `promptwaffle.lock` file, `PromptWafflePrompt` as a second prompt node class (workflows made for PromptWaffle hold it), and element ids and class names (`board-container`, …) the stylesheet uses.
 
 The app has no updater (the owner's decision): it never checks for, downloads or runs a new version; it only opens the releases page in the browser.
 

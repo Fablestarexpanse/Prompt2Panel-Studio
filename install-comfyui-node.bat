@@ -13,13 +13,13 @@ if not exist "%COMFY%\custom_nodes\" (
   if "%~2"=="" pause
   exit /b 1
 )
-xcopy /e /i /y /q comfyui-node\promptwaffle "%COMFY%\custom_nodes\promptwaffle" >nul
+xcopy /e /i /y /q comfyui-node\prompt2panel "%COMFY%\custom_nodes\prompt2panel" >nul
 if errorlevel 1 (
-  echo Could not copy the node to "%COMFY%\custom_nodes\promptwaffle".
+  echo Could not copy the nodes to "%COMFY%\custom_nodes\prompt2panel".
   if "%~2"=="" pause
   exit /b 1
 )
 >comfyui-node\installed-to.txt echo %COMFY%
-echo Installed to "%COMFY%\custom_nodes\promptwaffle".
-echo Restart ComfyUI. The comic workflows use the nodes by themselves.
+echo Installed to "%COMFY%\custom_nodes\prompt2panel".
+echo Restart ComfyUI.
 if "%~2"=="" pause

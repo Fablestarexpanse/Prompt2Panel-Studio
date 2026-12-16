@@ -1732,15 +1732,15 @@ fn reference_from_character(mut edit: EditState, library: std::path::PathBuf, va
 /// why they are not there. Any control file with "control" and the guide's
 /// word in its name counts, so new ones work once they are there.
 fn guide_file(address: &str, guide: Guide) -> Result<(String, String), String> {
-    let info = crate::generate::get_json(address, "/object_info/PromptWaffleKrea2Guide")?;
-    let Some(files) = info["PromptWaffleKrea2Guide"]["input"]["required"]["control_file"][0].as_array() else {
+    let info = crate::generate::get_json(address, "/object_info/Prompt2PanelKrea2Guide")?;
+    let Some(files) = info["Prompt2PanelKrea2Guide"]["input"]["required"]["control_file"][0].as_array() else {
         return Err("Guides need Prompt2Panel's own ComfyUI nodes: run install-comfyui-node.bat, then restart ComfyUI.".into());
     };
     let names = |list: &Value| list.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>();
     let mut depth_model = String::new();
     if guide == Guide::Depth {
-        let info = crate::generate::get_json(address, "/object_info/PromptWaffleDepth")?;
-        let models = names(&info["PromptWaffleDepth"]["input"]["required"]["depth_model"][0]);
+        let info = crate::generate::get_json(address, "/object_info/Prompt2PanelDepth")?;
+        let models = names(&info["Prompt2PanelDepth"]["input"]["required"]["depth_model"][0]);
         depth_model = models.iter().find(|m| m.to_lowercase().contains("large")).or(models.first()).cloned().ok_or(
             "The Depth guide needs a Depth Anything V2 model in ComfyUI's models/depth_anything folder: the folder of depth-anything/Depth-Anything-V2-Large-hf from Hugging Face.")?;
     }
@@ -1760,11 +1760,11 @@ fn guide_file(address: &str, guide: Guide) -> Result<(String, String), String> {
 fn add_guide(workflow: &mut Value, guide: Guide, strength: f64, (file, depth_model): &(String, String)) {
     let depth = guide == Guide::Depth;
     workflow["20"] = if depth {
-        json!({"class_type": "PromptWaffleDepth", "inputs": {"image": ["7", 0], "depth_model": depth_model}})
+        json!({"class_type": "Prompt2PanelDepth", "inputs": {"image": ["7", 0], "depth_model": depth_model}})
     } else {
         json!({"class_type": "Canny", "inputs": {"image": ["7", 0], "low_threshold": 0.4, "high_threshold": 0.8}})
     };
-    workflow["21"] = json!({"class_type": "PromptWaffleKrea2Guide", "inputs": {
+    workflow["21"] = json!({"class_type": "Prompt2PanelKrea2Guide", "inputs": {
         "model": ["1", 0], "vae": ["3", 0], "latent": ["9", 0], "control_image": ["20", 0],
         "control_file": file, "strength": strength.clamp(0.0, 2.0), "depth": depth}});
     workflow["4"]["inputs"]["model"] = json!(["21", 0]);

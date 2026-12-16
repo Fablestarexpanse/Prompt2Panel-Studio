@@ -34,9 +34,11 @@ const ENCODER_INPUTS: [&str; 5] = ["text_g", "text_l", "clip_l", "clip_g", "t5xx
 /// ComfyUI drops every output that depends on a node it finds out of range.
 const SEED_LIMIT: u64 = 1 << 32;
 
-/// The class of Prompt2Panel's own prompt node (comfyui-node/promptwaffle):
-/// the bundled comic workflows take their prompt in it.
-pub const PROMPT_NODE: &str = "PromptWafflePrompt";
+/// The class of Prompt2Panel's own prompt node (comfyui-node/prompt2panel):
+/// the example comic workflows take their prompt in it.
+pub const PROMPT_NODE: &str = "Prompt2PanelPrompt";
+/// PromptWaffle's prompt node, which workflows made for PromptWaffle hold.
+pub const OLD_PROMPT_NODE: &str = "PromptWafflePrompt";
 
 /// A text input of a workflow node the prompt can be written to.
 #[derive(Debug, Clone, PartialEq)]
@@ -862,7 +864,7 @@ fn negative_nodes(workflow: &Map<String, Value>) -> std::collections::HashSet<&s
 pub fn default_target(workflow: &Map<String, Value>) -> Option<Target> {
     let all = targets(workflow);
     // Prompt2Panel's own node is there to take the prompt.
-    if let Some(own) = all.iter().find(|t| workflow[&t.node]["class_type"] == PROMPT_NODE) {
+    if let Some(own) = all.iter().find(|t| [PROMPT_NODE, OLD_PROMPT_NODE].iter().any(|c| workflow[&t.node]["class_type"] == *c)) {
         return Some(own.clone());
     }
     let linked = |v: &Value| v.get(0).and_then(Value::as_str).map(String::from);

@@ -1,4 +1,4 @@
-"""PromptWaffle's Krea 2 guide nodes.
+"""Prompt2Panel's Krea 2 guide nodes.
 
 A Krea 2 control file (such as depth-control-lora.safetensors from
 Patil/Krea-2-depth-controlnet) holds two things:
@@ -10,10 +10,10 @@ Patil/Krea-2-depth-controlnet) holds two things:
 - "blocks.N.<layer>.A" [rank, in] and ".B" [out, rank]: a LoRA on the 28
   blocks, with no alpha, so scale 1.
 
-"PromptWaffle Krea 2 Guide" encodes the control picture with the model's
+"Prompt2Panel Krea 2 Guide" encodes the control picture with the model's
 VAE at the size of the latent being sampled, puts the LoRA on the model
 and swaps its input layer for one that adds the control tokens.
-"PromptWaffle Depth" makes the depth picture (near = white) with a Depth
+"Prompt2Panel Depth" makes the depth picture (near = white) with a Depth
 Anything V2 model in Hugging Face form, kept in models/depth_anything.
 """
 
@@ -70,7 +70,7 @@ def _control_file(name):
     return _loaded["sd"]
 
 
-class PromptWaffleKrea2Guide:
+class Prompt2PanelKrea2Guide:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {
@@ -85,7 +85,7 @@ class PromptWaffleKrea2Guide:
 
     RETURN_TYPES = ("MODEL",)
     FUNCTION = "run"
-    CATEGORY = "PromptWaffle"
+    CATEGORY = "Prompt2Panel"
     DESCRIPTION = "Keeps the shape of a control picture (depth or lines) while Krea 2 draws."
 
     def run(self, model, vae, latent, control_image, control_file, strength, depth):
@@ -136,7 +136,7 @@ def _depth_models():
     return sorted(d for d in os.listdir(DEPTH_DIR) if os.path.isfile(os.path.join(DEPTH_DIR, d, "config.json")))
 
 
-class PromptWaffleDepth:
+class Prompt2PanelDepth:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {
@@ -146,7 +146,7 @@ class PromptWaffleDepth:
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "run"
-    CATEGORY = "PromptWaffle"
+    CATEGORY = "Prompt2Panel"
     DESCRIPTION = "A depth picture of the image, near = white."
 
     def run(self, image, depth_model):
@@ -173,5 +173,5 @@ class PromptWaffleDepth:
         return (torch.stack(out),)
 
 
-NODE_CLASS_MAPPINGS = {"PromptWaffleKrea2Guide": PromptWaffleKrea2Guide, "PromptWaffleDepth": PromptWaffleDepth}
-NODE_DISPLAY_NAME_MAPPINGS = {"PromptWaffleKrea2Guide": "PromptWaffle Krea 2 Guide", "PromptWaffleDepth": "PromptWaffle Depth"}
+NODE_CLASS_MAPPINGS = {"Prompt2PanelKrea2Guide": Prompt2PanelKrea2Guide, "Prompt2PanelDepth": Prompt2PanelDepth}
+NODE_DISPLAY_NAME_MAPPINGS = {"Prompt2PanelKrea2Guide": "Prompt2Panel Krea 2 Guide", "Prompt2PanelDepth": "Prompt2Panel Depth"}

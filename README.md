@@ -40,10 +40,49 @@ Scripts can be imported, written by the **Assistant** with a model on your own c
 
 Prompt2Panel draws with your own ComfyUI, at `http://127.0.0.1:8188` unless you set another address in Settings.
 
-1. Double-click `install-comfyui-node.bat`, paste your ComfyUI folder when asked, and restart ComfyUI. This installs the prompt box the bundled comic workflows use, and the nodes the Edit tab's **Guide** uses. Prompt2Panel needs no other node pack.
-2. In **Style Lab**, pick a workflow (a bundled one, any model your ComfyUI has, or your own), make a test, and press **Use settings for comic**.
+1. Install Prompt2Panel's ComfyUI nodes (below) and restart ComfyUI.
+2. In **Style Lab**, pick a workflow (a built-in one, any model your ComfyUI has, or your own), make a test, and press **Use settings for comic**.
 
 Details are in the [ComfyUI guide](docs/wiki/ComfyUI.md).
+
+### Prompt2Panel's ComfyUI nodes
+
+Prompt2Panel's built-in workflows use only nodes that come with ComfyUI. Its own three nodes are for your own workflows and for the Edit tab's **Guide**. No other node pack is needed.
+
+**Install**
+
+1. Double-click `install-comfyui-node.bat` in the Prompt2Panel folder.
+2. Paste your ComfyUI folder when asked: the one that holds `custom_nodes`. The nodes are copied to `custom_nodes\prompt2panel`.
+3. Restart ComfyUI.
+
+By hand: copy `comfyui-node\prompt2panel` into ComfyUI's `custom_nodes` folder and restart ComfyUI. `update.bat` copies the nodes again after an update.
+
+To check, double-click an empty spot of the ComfyUI canvas and type **Prompt2Panel**: the three nodes are listed.
+
+![Installing Prompt2Panel's three ComfyUI nodes](screenshots/comfyui-nodes-installed.png)
+
+**Prompt2Panel Prompt: in your own workflow**
+
+Optional. Without it, Prompt2Panel writes the prompt into the text of the CLIP Text Encode that feeds the sampler's positive input. Add it when a workflow has several text boxes and you want to say which one gets the prompt: its `prompt` output goes to that text input. Prompt2Panel always picks this node first.
+
+![Where Prompt2Panel Prompt goes in a workflow](screenshots/comfyui-prompt-node.png)
+
+Turn a CLIP Text Encode's `text` box into an input by dragging the `prompt` wire onto it. Use the workflow in Prompt2Panel from **Style Lab** or the **Workflow** view; **Prompt goes to** then shows the Prompt2Panel Prompt node.
+
+**Prompt2Panel Krea 2 Guide and Prompt2Panel Depth: for Guide in the Edit tab**
+
+You do not wire these yourself: when you use **Guide** (Krea 2 only), Edit adds them to its own graph. They need two downloads:
+
+- `depth-control-lora.safetensors` from [Patil/Krea-2-depth-controlnet](https://huggingface.co/Patil/Krea-2-depth-controlnet), in ComfyUI's `models/loras`.
+- A Depth Anything V2 model in Hugging Face form, such as [depth-anything/Depth-Anything-V2-Large-hf](https://huggingface.co/depth-anything/Depth-Anything-V2-Large-hf), as a folder in `models/depth_anything` (create the folder).
+
+The graph Edit builds, for reference (a Load Image of your selection feeds both VAE Encode and Depth):
+
+![Where Prompt2Panel Krea 2 Guide and Depth go](screenshots/comfyui-guide-nodes.png)
+
+**Example workflows** in `workflows/comic` use Prompt2Panel Prompt too, and also need [LoRA Manager](https://github.com/willmiao/ComfyUI-Lora-Manager) and, for the edit graph, [rgthree](https://github.com/rgthree/rgthree-comfy). See [their README](workflows/comic/README.md).
+
+A workflow made for PromptWaffle, with a **PromptWaffle Prompt** node, still works: Prompt2Panel takes the prompt in either node. Both node packs can be installed side by side.
 
 ## User guide
 

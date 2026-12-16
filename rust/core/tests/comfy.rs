@@ -389,10 +389,13 @@ fn list_widget_values_are_wrapped_and_links_are_not() {
 #[test]
 fn our_prompt_node_is_the_default_target() {
     // Our own node wins over the one the sampler's positive input leads to.
-    let mut w = workflow();
-    w.insert("40".into(), json!({"class_type": "PromptWafflePrompt", "inputs": {"text": ""}}));
-    let t = default_target(&w).unwrap();
-    assert_eq!((t.node.as_str(), t.input.as_str()), ("40", "text"));
+    // PromptWaffle's node, in a workflow made for PromptWaffle, counts too.
+    for class in ["Prompt2PanelPrompt", "PromptWafflePrompt"] {
+        let mut w = workflow();
+        w.insert("40".into(), json!({"class_type": class, "inputs": {"text": ""}}));
+        let t = default_target(&w).unwrap();
+        assert_eq!((t.node.as_str(), t.input.as_str()), ("40", "text"), "{class}");
+    }
 }
 
 #[test]
