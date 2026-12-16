@@ -2581,12 +2581,16 @@ fn ComicGenerateFooter(
                     }
                     if tiles {
                         div { class: "comic-art-tiles", role: "group", aria_label: "Art tools",
-                            p { class: "comic-art-tools-head", "Tools for the render shown" }
+                            // A page with no render yet shows only Prompt and run: the
+                            // tools that work on a render appear with the first one.
+                            if chosen.is_some() {
+                                p { class: "comic-art-tools-head", "Tools for the render shown" }
+                            }
                             for (key, icon, name, hint) in [
                                 ("run", "sliders", "Prompt and run", format!("{mode_label} · seed {seed}")),
                                 ("swap", "users", "Replace characters", "Ideogram".to_string()),
                                 ("remove", "x-square", "Remove text", remove_model.clone()),
-                            ] {
+                            ].into_iter().filter(|(key, ..)| *key == "run" || chosen.is_some()) {
                                 // Replace and Remove work on a render: none yet, nothing to open.
                                 button { key: "{key}", r#type: "button", class: "comic-art-tile tile-{key}", id: "comicTile-{key}",
                                     aria_expanded: "{tool == Some(key)}",
@@ -2598,12 +2602,14 @@ fn ComicGenerateFooter(
                                     span { class: "comic-art-tile-hint", if key != "run" && !on_render { "Needs a render" } else { "{hint}" } }
                                 }
                             }
+                            if chosen.is_some() {
                             button { r#type: "button", class: "comic-art-tile tile-approve", id: "comicTile-approve",
                                 aria_pressed: "{approved}", title: approve_why, disabled: approve.is_none(),
                                 onclick: move |_| toggle_approve.call(()),
                                 Icon { name: "check" }
                                 span { class: "comic-art-tile-name", if approved { "Approved" } else { "Approve page" } }
                                 span { class: "comic-art-tile-hint", if approved { "Click to reopen" } else if approve.is_none() { "Needs a render" } else { "Needs review" } }
+                            }
                             }
                         }
                     }
@@ -3277,10 +3283,12 @@ fn ComicStage(
                         button { id: "comicFramesBtn", class: "control-btn", aria_pressed: "{!show_render}",
                             title: "The panel frames, to draw and split them",
                             onclick: move |_| render_view.set(Some(false)), "Frames" }
+                        // No art yet: Frames is all there is to show.
+                        if chosen.is_some() || page.read().panel_by_panel {
                         button { id: "comicArtBtn", class: "control-btn", aria_pressed: "{show_render}",
-                            disabled: chosen.is_none() && !page.read().panel_by_panel,
                             title: if chosen.is_some() { "The chosen render, to see the art before lettering" } else if page.read().panel_by_panel { "The page with each panel's own art" } else { "No art yet: Generate page first" },
                             onclick: move |_| render_view.set(Some(true)), "Art" }
+                        }
                     }
                     button { id: "comicSnapBtn", class: "control-btn", aria_pressed: "{(store.snap)()}",
                         title: "Snap panel edges to the page margin and to other panels while you drag them; off to place them freely, across other panels too (Alt skips it for one drag)",
@@ -3307,8 +3315,8 @@ fn ComicStage(
                             }
                         },
                         Icon { name: "rotate-ccw" } " Reset panels" }
+                    if chosen.is_some() {
                     button { id: "comicFitPanelsBtn", class: "control-btn",
-                        disabled: chosen.is_none(),
                         title: "Find the panels the model drew in the render shown and move the page's frames onto them (Undo or Reset panels bring them back)",
                         onclick: {
                             let render = chosen.map(|r| r.id.clone());
@@ -3348,6 +3356,7 @@ fn ComicStage(
                             }
                         },
                         Icon { name: "maximize" } " Fit to render" }
+                    }
                     if show_render {
                         span { class: "comic-hint",
                             if page.read().panel_by_panel { "Drag a corner or edge of the chosen panel to resize it; Frames for the rest." }
@@ -3618,10 +3627,10 @@ fn ComicStage(
                 div { class: "comic-stage-fit",
                 // Nothing is written on the page yet: say where to start.
                 if !panel_texts.is_empty() && empty == panel_texts.len() {
-                    p { id: "comicEmptyHint", class: "comic-empty-hint",
-                        "Click a panel and say what it shows. Or let "
-                        strong { "Start ▸ Import script" }
-                        " fill the pages from a script."
+                    ol { id: "comicEmptyHint", class: "comic-empty-hint",
+                        li { "Click a panel and say what it shows; " strong { "@name" } " puts a character in it." }
+                        li { "Press " strong { "Generate page" } " on the right." }
+                        li { "Or let " strong { "Start ▸ Import script" } " fill every page from a script." }
                     }
                 }
                 div {

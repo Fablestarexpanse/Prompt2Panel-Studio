@@ -6,6 +6,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Changed
 
+- **Page tab**: a page with no art shows only what helps before the first render (three numbered steps on the page, Prompt and run); Art, Fit to render, Replace characters, Remove text and Approve appear with the first render.
 - **Characters, Make a reference picture**: the size is picked from three tiles with their shape (Portrait, Square, Wide) instead of typed.
 - **Tour**: thirteen short steps in the order a comic is made, now with Characters, Edit and the Assistant; the Generate step also finds a page drawn panel by panel.
 - **Wiki**: a new page, *Your First Comic*, makes a two-page example comic step by step, and every guide page now opens with an annotated picture of its tab.

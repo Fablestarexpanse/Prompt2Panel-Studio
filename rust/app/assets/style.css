@@ -5131,13 +5131,15 @@ button.comic-page-entry:hover,
   z-index: 2;
   transform: translateX(-50%);
   margin: 0;
-  padding: 8px 14px;
+  padding: 8px 14px 8px 32px;
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
   background: var(--bg-panel);
   color: var(--text-primary);
   font-size: 0.82rem;
   white-space: nowrap;
+  display: grid;
+  gap: 3px;
   pointer-events: none;
 }
 
