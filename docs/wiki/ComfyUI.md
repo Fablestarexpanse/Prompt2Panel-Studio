@@ -10,6 +10,12 @@ Prompt2Panel draws every picture with your own ComfyUI. Its address is set in **
 2. Paste your ComfyUI folder when asked: the one that contains `custom_nodes`.
 3. Restart ComfyUI.
 
+In a Command Prompt, from the Prompt2Panel folder, with your own ComfyUI folder:
+
+```cmd
+install-comfyui-node.bat "C:\ComfyUI"
+```
+
 By hand: copy `comfyui-node\prompt2panel` into ComfyUI's `custom_nodes` folder and restart ComfyUI. `update.bat` brings installed nodes up to date.
 
 - **Prompt2Panel Prompt**: an optional prompt box for your own workflows. Wire its `prompt` output to the text input that should get the prompt; Prompt2Panel writes each panel's prompt into it before a run and picks it as **Prompt goes to** first. The example workflows in `workflows/comic` use it.

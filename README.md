@@ -10,7 +10,24 @@ Prompt2Panel is a Windows desktop app for making comics with ComfyUI: a script b
 
 ## Install
 
-There is no installer; it runs from source. Install [Rust](https://rustup.rs) and [Git](https://git-scm.com), clone this repository, and double-click `launch.bat`. The first run builds the app. `update.bat` pulls the latest source and rebuilds. Prompt2Panel has no updater: it never looks for a new version or installs one by itself.
+There is no installer; it runs from source. Install [Rust](https://rustup.rs) and [Git](https://git-scm.com), clone this repository, and double-click `launch.bat`. The first run builds the app, which takes a few minutes. `update.bat` pulls the latest source and rebuilds. Prompt2Panel has no updater: it never looks for a new version or installs one by itself.
+
+Or in a Command Prompt (`cmd`). Skip the first line if Git and Rust are already installed, and open a new Command Prompt after it so `git` and `cargo` are found:
+
+```cmd
+winget install --id Git.Git -e && winget install --id Rustlang.Rustup -e
+git clone https://github.com/Fablestarexpanse/Prompt2Panel-Studio.git
+cd Prompt2Panel-Studio
+launch.bat
+```
+
+To update later, close Prompt2Panel, then in that folder:
+
+```cmd
+update.bat
+```
+
+If the build mentions `link.exe` or MSVC, install the [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**, then run `launch.bat` again.
 
 Your data lives in `%APPDATA%\prompt2panel\data`. The first start puts four starter characters there.
 
@@ -54,6 +71,12 @@ Prompt2Panel's built-in workflows use only nodes that come with ComfyUI. Its own
 1. Double-click `install-comfyui-node.bat` in the Prompt2Panel folder.
 2. Paste your ComfyUI folder when asked: the one that holds `custom_nodes`. The nodes are copied to `custom_nodes\prompt2panel`.
 3. Restart ComfyUI.
+
+In a Command Prompt, from the Prompt2Panel folder, with your own ComfyUI folder:
+
+```cmd
+install-comfyui-node.bat "C:\ComfyUI"
+```
 
 By hand: copy `comfyui-node\prompt2panel` into ComfyUI's `custom_nodes` folder and restart ComfyUI. `update.bat` copies the nodes again after an update.
 
