@@ -3,11 +3,14 @@ and depth nodes in krea2_guide.py.
 
 The prompt box is where the bundled comic workflows (workflows/comic) take
 their prompt: Prompt2Panel writes the panel's prompt into its `text` before
-each run. It keeps its PromptWaffle names, because saved workflows find it
-by them.
+each run.
+
+PromptWaffle's own pack, in custom_nodes/promptwaffle, has nodes of the
+same kind under PromptWaffle names; the two packs can be installed side by
+side, and Prompt2Panel takes a workflow with either prompt node.
 """
 
-class PromptWafflePrompt:
+class Prompt2PanelPrompt:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {"text": ("STRING", {"multiline": True, "default": ""})}}
@@ -15,15 +18,15 @@ class PromptWafflePrompt:
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("prompt",)
     FUNCTION = "run"
-    CATEGORY = "PromptWaffle"
+    CATEGORY = "Prompt2Panel"
     DESCRIPTION = "A prompt box: Prompt2Panel writes each panel's prompt into it before a run."
 
     def run(self, text):
         return (text,)
 
 
-NODE_CLASS_MAPPINGS = {"PromptWafflePrompt": PromptWafflePrompt}
-NODE_DISPLAY_NAME_MAPPINGS = {"PromptWafflePrompt": "PromptWaffle Prompt"}
+NODE_CLASS_MAPPINGS = {"Prompt2PanelPrompt": Prompt2PanelPrompt}
+NODE_DISPLAY_NAME_MAPPINGS = {"Prompt2PanelPrompt": "Prompt2Panel Prompt"}
 
 # The guide and depth nodes use parts of ComfyUI that an older ComfyUI may
 # not have; if they cannot load, the prompt node still does.

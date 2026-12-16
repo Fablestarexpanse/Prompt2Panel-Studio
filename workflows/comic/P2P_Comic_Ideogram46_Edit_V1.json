@@ -1,10 +1,10 @@
 {
-  "last_node_id": 150,
-  "last_link_id": 35,
+  "last_node_id": 213,
+  "last_link_id": 60,
   "nodes": [
     {
       "id": 5,
-      "type": "PromptWafflePrompt",
+      "type": "Prompt2PanelPrompt",
       "pos": [
         38,
         135
@@ -39,9 +39,9 @@
           ]
         }
       ],
-      "title": "PW INPUT - PromptWaffle prompt",
+      "title": "P2P INPUT - Prompt2Panel prompt",
       "properties": {
-        "Node name for S&R": "PromptWafflePrompt",
+        "Node name for S&R": "Prompt2PanelPrompt",
         "ue_properties": {
           "widget_ue_connectable": {},
           "version": "8.0.1",
@@ -49,7 +49,7 @@
         }
       },
       "widgets_values": [
-        "One continuous science fiction illustration: a weathered orbital station above a pale gas giant, amber docking lights, ink linework and watercolor washes. Artwork only, no writing."
+        "Preserve image 1, its composition, panel layout and color palette. Remove stray lettering from displays and restore the surface behind it."
       ]
     },
     {
@@ -168,7 +168,8 @@
           "type": "VAE",
           "slot_index": 0,
           "links": [
-            26
+            26,
+            50
           ]
         }
       ],
@@ -974,19 +975,15 @@
         },
         {
           "name": "width",
+          "shape": 7,
           "type": "INT",
-          "widget": {
-            "name": "width"
-          },
-          "link": 27
+          "link": 44
         },
         {
           "name": "height",
+          "shape": 7,
           "type": "INT",
-          "widget": {
-            "name": "height"
-          },
-          "link": 28
+          "link": 45
         },
         {
           "name": "images",
@@ -997,7 +994,37 @@
           "name": "images.image1",
           "shape": 7,
           "type": "IMAGE",
-          "link": null
+          "link": 48
+        },
+        {
+          "name": "images.image2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 29
+        },
+        {
+          "name": "images.image3",
+          "localized_name": "image3",
+          "type": "IMAGE",
+          "link": 32
+        },
+        {
+          "name": "images.image4",
+          "localized_name": "image4",
+          "type": "IMAGE",
+          "link": 35
+        },
+        {
+          "name": "images.image5",
+          "localized_name": "image5",
+          "type": "IMAGE",
+          "link": 38
+        },
+        {
+          "name": "images.image6",
+          "localized_name": "image6",
+          "type": "IMAGE",
+          "link": 41
         }
       ],
       "outputs": [
@@ -1019,6 +1046,8 @@
         20,
         0.8
       ],
+      "color": "#322",
+      "bgcolor": "#533",
       "title": "Optional Magic Prompt"
     },
     {
@@ -1113,7 +1142,7 @@
           "type": "CONDITIONING",
           "slot_index": 0,
           "links": [
-            33
+            51
           ]
         }
       ],
@@ -1215,7 +1244,7 @@
         {
           "name": "conditioning",
           "type": "CONDITIONING",
-          "link": 33
+          "link": 52
         }
       ],
       "outputs": [
@@ -1271,7 +1300,7 @@
         {
           "name": "latent_image",
           "type": "LATENT",
-          "link": 34
+          "link": 53
         }
       ],
       "outputs": [
@@ -1327,7 +1356,7 @@
           "type": "IMAGE",
           "slot_index": 0,
           "links": [
-            35
+            54
           ]
         }
       ],
@@ -1357,7 +1386,7 @@
           "widget": {
             "name": "width"
           },
-          "link": 29
+          "link": 46
         },
         {
           "name": "height",
@@ -1365,7 +1394,7 @@
           "widget": {
             "name": "height"
           },
-          "link": 30
+          "link": 47
         }
       ],
       "outputs": [
@@ -1409,7 +1438,7 @@
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 35
+          "link": 60
         }
       ],
       "outputs": [
@@ -1420,151 +1449,855 @@
         }
       ],
       "widgets_values": [
-        "PW_Comic/Ideogram46_T2I"
+        "PW_Comic/Ideogram46_Edit"
       ],
-      "title": "Save comic art"
+      "title": "Save edited page"
     },
     {
-      "id": 17,
-      "type": "EmptyFlux2LatentImage",
+      "id": 55,
+      "type": "LoadImage",
       "pos": [
-        1140,
-        266
+        42,
+        1434
       ],
       "size": [
-        215,
-        115
+        330,
+        300
       ],
       "flags": {},
       "order": 25,
       "mode": 0,
       "properties": {
-        "Node name for S&R": "EmptyFlux2LatentImage"
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            42,
+            55,
+            56
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "example.png",
+        "image"
+      ],
+      "title": "P2P IMAGE - Image 1 / edit source"
+    },
+    {
+      "id": 56,
+      "type": "ResizeImageMaskNode",
+      "pos": [
+        394,
+        1434
+      ],
+      "size": [
+        315,
+        112
+      ],
+      "flags": {},
+      "order": 26,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "ResizeImageMaskNode"
       },
       "inputs": [
         {
-          "name": "width",
-          "type": "INT",
-          "widget": {
-            "name": "width"
-          },
-          "link": 31
-        },
-        {
-          "name": "height",
-          "type": "INT",
-          "widget": {
-            "name": "height"
-          },
-          "link": 32
+          "name": "input",
+          "type": "IMAGE,MASK",
+          "link": 42
         }
       ],
       "outputs": [
         {
-          "name": "LATENT",
-          "type": "LATENT",
-          "slot_index": 0,
+          "name": "resized",
+          "type": "IMAGE",
           "links": [
-            34
+            43,
+            48,
+            49
           ]
         }
       ],
       "widgets_values": [
-        1024,
-        1536,
-        1
+        "stretch to multiple",
+        32,
+        "lanczos"
       ],
-      "color": "#323",
-      "bgcolor": "#535",
-      "title": "Page canvas"
+      "title": "Align source to 32 pixel grid"
     },
     {
-      "type": "PrimitiveInt",
+      "id": 59,
+      "type": "ReferenceMultiLatent",
+      "pos": [
+        1140,
+        290
+      ],
+      "size": [
+        287,
+        216
+      ],
+      "flags": {},
+      "order": 27,
+      "mode": 0,
       "properties": {
-        "Node name for S&R": "PrimitiveInt"
+        "Node name for S&R": "ReferenceMultiLatent"
       },
       "inputs": [
         {
-          "name": "value",
-          "type": "INT",
-          "link": null,
-          "widget": {
-            "name": "value"
-          }
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 51
+        },
+        {
+          "name": "negative",
+          "shape": 7,
+          "type": "CONDITIONING",
+          "link": null
+        },
+        {
+          "name": "vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": 50
+        },
+        {
+          "name": "images",
+          "type": "COMFY_AUTOGROW_V3",
+          "link": null
+        },
+        {
+          "name": "images.image0",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 49
+        },
+        {
+          "name": "images.image1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 28
+        },
+        {
+          "name": "images.image2",
+          "localized_name": "image2",
+          "type": "IMAGE",
+          "link": 31
+        },
+        {
+          "name": "images.image3",
+          "localized_name": "image3",
+          "type": "IMAGE",
+          "link": 34
+        },
+        {
+          "name": "images.image4",
+          "localized_name": "image4",
+          "type": "IMAGE",
+          "link": 37
+        },
+        {
+          "name": "images.image5",
+          "localized_name": "image5",
+          "type": "IMAGE",
+          "link": 40
         }
       ],
       "outputs": [
         {
-          "name": "INT",
-          "type": "INT",
+          "name": "positive",
+          "type": "CONDITIONING",
           "links": [
-            27,
-            29,
-            31
+            52
+          ]
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "links": null
+        },
+        {
+          "name": "empty_latent",
+          "type": "LATENT",
+          "links": [
+            53
           ]
         }
       ],
-      "id": 30,
-      "title": "Page width",
+      "widgets_values": [
+        "keep resolution"
+      ],
+      "color": "#322",
+      "bgcolor": "#533",
+      "title": "References in image-number order"
+    },
+    {
+      "id": 60,
+      "type": "GetImageSize",
       "pos": [
         1140,
         130
       ],
       "size": [
-        205,
-        88
+        295,
+        90
       ],
-      "order": 26,
-      "mode": 0,
       "flags": {},
-      "widgets_values": [
-        1024,
-        "fixed"
-      ]
-    },
-    {
-      "type": "PrimitiveInt",
+      "order": 28,
+      "mode": 0,
       "properties": {
-        "Node name for S&R": "PrimitiveInt"
+        "Node name for S&R": "GetImageSize"
       },
       "inputs": [
         {
-          "name": "value",
+          "name": "image",
+          "type": "IMAGE",
+          "link": 43
+        }
+      ],
+      "outputs": [
+        {
+          "name": "width",
           "type": "INT",
+          "links": [
+            44,
+            46
+          ]
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "links": [
+            45,
+            47
+          ]
+        },
+        {
+          "name": "batch_size",
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "title": "Aligned source size"
+    },
+    {
+      "id": 61,
+      "type": "Ideogram46Snapback",
+      "pos": [
+        2188,
+        582
+      ],
+      "size": [
+        300,
+        113
+      ],
+      "flags": {},
+      "order": 29,
+      "mode": 0,
+      "showAdvanced": true,
+      "properties": {
+        "Node name for S&R": "Ideogram46Snapback"
+      },
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 54
+        },
+        {
+          "name": "reference",
+          "type": "IMAGE",
+          "link": 55
+        },
+        {
+          "name": "mask",
+          "shape": 7,
+          "type": "MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            59
+          ]
+        }
+      ],
+      "widgets_values": [
+        15,
+        8,
+        60,
+        true
+      ],
+      "title": "Snapback to the source page"
+    },
+    {
+      "id": 89,
+      "type": "GetImageSize",
+      "pos": [
+        42,
+        1335
+      ],
+      "size": [
+        305,
+        69
+      ],
+      "flags": {},
+      "order": 30,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "GetImageSize"
+      },
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 56
+        }
+      ],
+      "outputs": [
+        {
+          "name": "width",
+          "type": "INT",
+          "links": [
+            57
+          ]
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "links": [
+            58
+          ]
+        },
+        {
+          "name": "batch_size",
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "title": "Original image size"
+    },
+    {
+      "type": "ImageScale",
+      "properties": {
+        "Node name for S&R": "ImageScale"
+      },
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 59
+        },
+        {
+          "name": "upscale_method",
+          "type": "COMBO",
           "link": null,
           "widget": {
-            "name": "value"
+            "name": "upscale_method"
+          }
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "link": 57,
+          "widget": {
+            "name": "width"
+          }
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "link": 58,
+          "widget": {
+            "name": "height"
+          }
+        },
+        {
+          "name": "crop",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "crop"
           }
         }
       ],
       "outputs": [
         {
-          "name": "INT",
-          "type": "INT",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            60
+          ]
+        }
+      ],
+      "id": 90,
+      "title": "Restore exact source dimensions",
+      "pos": [
+        2188,
+        721
+      ],
+      "size": [
+        300,
+        138
+      ],
+      "order": 31,
+      "mode": 0,
+      "flags": {},
+      "widgets_values": [
+        "lanczos",
+        1024,
+        1536,
+        "disabled"
+      ]
+    },
+    {
+      "id": 92,
+      "type": "Fast Groups Bypasser (rgthree)",
+      "pos": [
+        394,
+        1590
+      ],
+      "size": [
+        315,
+        157
+      ],
+      "flags": {},
+      "order": 32,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "OPT_CONNECTION",
+          "type": "*",
+          "slot_index": 0,
+          "links": null
+        }
+      ],
+      "title": "Enable only the extra references you fill",
+      "properties": {
+        "matchColors": "",
+        "matchTitle": "^Optional image [2-6]$",
+        "showNav": false,
+        "showAllGraphs": false,
+        "sort": "position",
+        "customSortAlphabet": "",
+        "toggleRestriction": "default",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "color": "#3b6a57",
+      "bgcolor": "#20262f",
+      "widgets_values": []
+    },
+    {
+      "id": 204,
+      "type": "LoadImage",
+      "pos": [
+        747,
+        1380
+      ],
+      "size": [
+        315,
+        270
+      ],
+      "flags": {},
+      "order": 33,
+      "mode": 4,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            27
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "example.png",
+        "image"
+      ],
+      "title": "Image 2 - optional reference"
+    },
+    {
+      "id": 205,
+      "type": "ResizeImageMaskNode",
+      "pos": [
+        747,
+        1667
+      ],
+      "size": [
+        315,
+        100
+      ],
+      "flags": {},
+      "order": 34,
+      "mode": 4,
+      "properties": {
+        "Node name for S&R": "ResizeImageMaskNode"
+      },
+      "inputs": [
+        {
+          "name": "input",
+          "type": "IMAGE,MASK",
+          "link": 27
+        }
+      ],
+      "outputs": [
+        {
+          "name": "resized",
+          "type": "IMAGE",
           "links": [
             28,
-            30,
+            29
+          ]
+        }
+      ],
+      "widgets_values": [
+        "stretch to multiple",
+        32,
+        "lanczos"
+      ],
+      "title": "Align image 2 to 32 pixel grid"
+    },
+    {
+      "id": 206,
+      "type": "LoadImage",
+      "pos": [
+        1112,
+        1380
+      ],
+      "size": [
+        315,
+        270
+      ],
+      "flags": {},
+      "order": 35,
+      "mode": 4,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            30
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "example.png",
+        "image"
+      ],
+      "title": "Image 3 - optional reference"
+    },
+    {
+      "id": 207,
+      "type": "ResizeImageMaskNode",
+      "pos": [
+        1112,
+        1667
+      ],
+      "size": [
+        315,
+        100
+      ],
+      "flags": {},
+      "order": 36,
+      "mode": 4,
+      "properties": {
+        "Node name for S&R": "ResizeImageMaskNode"
+      },
+      "inputs": [
+        {
+          "name": "input",
+          "type": "IMAGE,MASK",
+          "link": 30
+        }
+      ],
+      "outputs": [
+        {
+          "name": "resized",
+          "type": "IMAGE",
+          "links": [
+            31,
             32
           ]
         }
       ],
-      "id": 31,
-      "title": "Page height",
+      "widgets_values": [
+        "stretch to multiple",
+        32,
+        "lanczos"
+      ],
+      "title": "Align image 3 to 32 pixel grid"
+    },
+    {
+      "id": 208,
+      "type": "LoadImage",
       "pos": [
-        1355,
-        130
+        1477,
+        1380
       ],
       "size": [
-        205,
-        88
+        315,
+        270
       ],
-      "order": 27,
-      "mode": 0,
       "flags": {},
+      "order": 37,
+      "mode": 4,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            33
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
       "widgets_values": [
-        1536,
-        "fixed"
-      ]
+        "example.png",
+        "image"
+      ],
+      "title": "Image 4 - optional reference"
+    },
+    {
+      "id": 209,
+      "type": "ResizeImageMaskNode",
+      "pos": [
+        1477,
+        1667
+      ],
+      "size": [
+        315,
+        100
+      ],
+      "flags": {},
+      "order": 38,
+      "mode": 4,
+      "properties": {
+        "Node name for S&R": "ResizeImageMaskNode"
+      },
+      "inputs": [
+        {
+          "name": "input",
+          "type": "IMAGE,MASK",
+          "link": 33
+        }
+      ],
+      "outputs": [
+        {
+          "name": "resized",
+          "type": "IMAGE",
+          "links": [
+            34,
+            35
+          ]
+        }
+      ],
+      "widgets_values": [
+        "stretch to multiple",
+        32,
+        "lanczos"
+      ],
+      "title": "Align image 4 to 32 pixel grid"
+    },
+    {
+      "id": 210,
+      "type": "LoadImage",
+      "pos": [
+        1842,
+        1380
+      ],
+      "size": [
+        315,
+        270
+      ],
+      "flags": {},
+      "order": 39,
+      "mode": 4,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            36
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "example.png",
+        "image"
+      ],
+      "title": "Image 5 - optional reference"
+    },
+    {
+      "id": 211,
+      "type": "ResizeImageMaskNode",
+      "pos": [
+        1842,
+        1667
+      ],
+      "size": [
+        315,
+        100
+      ],
+      "flags": {},
+      "order": 40,
+      "mode": 4,
+      "properties": {
+        "Node name for S&R": "ResizeImageMaskNode"
+      },
+      "inputs": [
+        {
+          "name": "input",
+          "type": "IMAGE,MASK",
+          "link": 36
+        }
+      ],
+      "outputs": [
+        {
+          "name": "resized",
+          "type": "IMAGE",
+          "links": [
+            37,
+            38
+          ]
+        }
+      ],
+      "widgets_values": [
+        "stretch to multiple",
+        32,
+        "lanczos"
+      ],
+      "title": "Align image 5 to 32 pixel grid"
+    },
+    {
+      "id": 212,
+      "type": "LoadImage",
+      "pos": [
+        2207,
+        1380
+      ],
+      "size": [
+        315,
+        270
+      ],
+      "flags": {},
+      "order": 41,
+      "mode": 4,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            39
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "example.png",
+        "image"
+      ],
+      "title": "Image 6 - optional reference"
+    },
+    {
+      "id": 213,
+      "type": "ResizeImageMaskNode",
+      "pos": [
+        2207,
+        1667
+      ],
+      "size": [
+        315,
+        100
+      ],
+      "flags": {},
+      "order": 42,
+      "mode": 4,
+      "properties": {
+        "Node name for S&R": "ResizeImageMaskNode"
+      },
+      "inputs": [
+        {
+          "name": "input",
+          "type": "IMAGE,MASK",
+          "link": 39
+        }
+      ],
+      "outputs": [
+        {
+          "name": "resized",
+          "type": "IMAGE",
+          "links": [
+            40,
+            41
+          ]
+        }
+      ],
+      "widgets_values": [
+        "stretch to multiple",
+        32,
+        "lanczos"
+      ],
+      "title": "Align image 6 to 32 pixel grid"
     },
     {
       "type": "Note",
@@ -1577,17 +2310,17 @@
       "title": "Workflow guide",
       "pos": [
         1140,
-        880
+        927
       ],
       "size": [
-        580,
+        625,
         140
       ],
-      "order": 28,
+      "order": 43,
       "mode": 0,
       "flags": {},
       "widgets_values": [
-        "Use for Generate in PromptWaffle. Choose Prose in Comic for plain-text panel directions, or send the board prompt. Magic Prompt starts off. The canvas is 1024 × 1536 by default."
+        "Use for Lettering in Prompt2Panel. P2P INPUT is the text. P2P IMAGE is the app upload slot. Optional images 2-6 are loaded in ComfyUI: pick a file and enable its group. Keep enabled references consecutive so the prompt's numbering agrees. Snapback uses image 1 only."
       ]
     }
   ],
@@ -1802,71 +2535,271 @@
     ],
     [
       27,
+      204,
+      0,
+      205,
+      0,
+      "IMAGE"
+    ],
+    [
+      28,
+      205,
+      0,
+      59,
+      5,
+      "IMAGE"
+    ],
+    [
+      29,
+      205,
+      0,
+      7,
+      6,
+      "IMAGE"
+    ],
+    [
       30,
+      206,
+      0,
+      207,
+      0,
+      "IMAGE"
+    ],
+    [
+      31,
+      207,
+      0,
+      59,
+      6,
+      "IMAGE"
+    ],
+    [
+      32,
+      207,
+      0,
+      7,
+      7,
+      "IMAGE"
+    ],
+    [
+      33,
+      208,
+      0,
+      209,
+      0,
+      "IMAGE"
+    ],
+    [
+      34,
+      209,
+      0,
+      59,
+      7,
+      "IMAGE"
+    ],
+    [
+      35,
+      209,
+      0,
+      7,
+      8,
+      "IMAGE"
+    ],
+    [
+      36,
+      210,
+      0,
+      211,
+      0,
+      "IMAGE"
+    ],
+    [
+      37,
+      211,
+      0,
+      59,
+      8,
+      "IMAGE"
+    ],
+    [
+      38,
+      211,
+      0,
+      7,
+      9,
+      "IMAGE"
+    ],
+    [
+      39,
+      212,
+      0,
+      213,
+      0,
+      "IMAGE"
+    ],
+    [
+      40,
+      213,
+      0,
+      59,
+      9,
+      "IMAGE"
+    ],
+    [
+      41,
+      213,
+      0,
+      7,
+      10,
+      "IMAGE"
+    ],
+    [
+      42,
+      55,
+      0,
+      56,
+      0,
+      "IMAGE"
+    ],
+    [
+      43,
+      56,
+      0,
+      60,
+      0,
+      "IMAGE"
+    ],
+    [
+      44,
+      60,
       0,
       7,
       2,
       "INT"
     ],
     [
-      28,
-      31,
-      0,
+      45,
+      60,
+      1,
       7,
       3,
       "INT"
     ],
     [
-      29,
-      30,
+      46,
+      60,
       0,
       15,
       0,
       "INT"
     ],
     [
-      30,
-      31,
-      0,
+      47,
+      60,
+      1,
       15,
       1,
       "INT"
     ],
     [
-      31,
-      30,
+      48,
+      56,
       0,
-      17,
-      0,
-      "INT"
+      7,
+      5,
+      "IMAGE"
     ],
     [
-      32,
-      31,
+      49,
+      56,
       0,
-      17,
-      1,
-      "INT"
+      59,
+      4,
+      "IMAGE"
     ],
     [
-      33,
+      50,
+      3,
+      0,
+      59,
+      2,
+      "VAE"
+    ],
+    [
+      51,
       9,
+      0,
+      59,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      52,
+      59,
       0,
       12,
       1,
       "CONDITIONING"
     ],
     [
-      34,
-      17,
-      0,
+      53,
+      59,
+      2,
       13,
       4,
       "LATENT"
     ],
     [
-      35,
+      54,
       14,
+      0,
+      61,
+      0,
+      "IMAGE"
+    ],
+    [
+      55,
+      55,
+      0,
+      61,
+      1,
+      "IMAGE"
+    ],
+    [
+      56,
+      55,
+      0,
+      89,
+      0,
+      "IMAGE"
+    ],
+    [
+      57,
+      89,
+      0,
+      90,
+      2,
+      "INT"
+    ],
+    [
+      58,
+      89,
+      1,
+      90,
+      3,
+      "INT"
+    ],
+    [
+      59,
+      61,
+      0,
+      90,
+      0,
+      "IMAGE"
+    ],
+    [
+      60,
+      90,
       0,
       18,
       0,
@@ -1910,6 +2843,84 @@
         1190
       ],
       "color": "#4b5367",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "Image inputs - one source plus five optional references",
+      "bounding": [
+        18,
+        1280,
+        2590,
+        540
+      ],
+      "color": "#43586b",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "Optional image 2",
+      "bounding": [
+        735,
+        1333,
+        348,
+        451
+      ],
+      "color": "#40595b",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 6,
+      "title": "Optional image 3",
+      "bounding": [
+        1100,
+        1333,
+        348,
+        451
+      ],
+      "color": "#40595b",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 7,
+      "title": "Optional image 4",
+      "bounding": [
+        1465,
+        1333,
+        348,
+        451
+      ],
+      "color": "#40595b",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 8,
+      "title": "Optional image 5",
+      "bounding": [
+        1830,
+        1333,
+        348,
+        451
+      ],
+      "color": "#40595b",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 9,
+      "title": "Optional image 6",
+      "bounding": [
+        2195,
+        1333,
+        348,
+        451
+      ],
+      "color": "#40595b",
       "font_size": 22,
       "flags": {}
     }
