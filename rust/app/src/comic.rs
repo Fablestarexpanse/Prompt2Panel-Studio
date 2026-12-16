@@ -2226,7 +2226,26 @@ fn PanelArtBox(store: PageStore, project: Signal<String>, busy: bool) -> Element
             }
         });
     };
+    // The people drawn on this page who have a reference picture: sent with
+    // new art unless the box is unticked.
+    let with_refs: Vec<String> = {
+        let library = ui.data.read().clone();
+        let people = p2p_core::characters::load(&library);
+        page.read().drawn_people(None, &people).into_iter()
+            .filter(|c| c.reference_sheet_file(&library).is_some())
+            .map(|c| c.get("name").trim().to_string()).collect()
+    };
+    let use_refs = !page.read().no_reference_pictures;
+    let refs_list = with_refs.join(", ");
     rsx! {
+        if !with_refs.is_empty() {
+            label { class: "comic-check comic-ref-check", id: "comicUseRefsLabel",
+                title: "Each character's first reference picture (Characters tab) is sent with new art, so they are drawn as in it. With Panel by panel, only the people in that panel.",
+                input { id: "comicUseRefs", r#type: "checkbox", checked: use_refs,
+                    onchange: move |e| { let on = e.checked(); change(&|p| { p.no_reference_pictures = !on; true }); } }
+                span { "Use reference pictures: {refs_list}" }
+            }
+        }
         div { class: "comic-panel-mode", role: "group", aria_label: "How the art is made",
             button { id: "comicWholePageBtn", r#type: "button", class: "control-btn", aria_pressed: "{!on}",
                 title: "Draw the whole page in one picture",

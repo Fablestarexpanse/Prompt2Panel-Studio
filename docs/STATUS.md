@@ -37,7 +37,6 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 
 - Settings: theme, font size, timeouts, moving the data folder.
 - One export path.
-- Character reference pictures used for page art.
 - Covers, spreads, bleed.
 - Lettering layers.
 - Split `rust/app/src/comic.rs`.

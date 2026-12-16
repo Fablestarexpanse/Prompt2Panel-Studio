@@ -6595,3 +6595,5 @@ details.comic-tool-box:not([open]) { display: none; }
 .character-reference-try { padding: 0; border: 2px solid transparent; border-radius: 6px; background: var(--bg-input, #1c1926); cursor: pointer; overflow: hidden; }
 .character-reference-try img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
 .character-reference-try.chosen { border-color: #a855f7; }
+.comic-ref-check { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; }
+.comic-ref-check input { margin: 0; }

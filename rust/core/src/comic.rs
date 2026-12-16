@@ -103,6 +103,10 @@ pub struct Page {
     /// Art is made panel by panel (Page tab, Art), not as one picture.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub panel_by_panel: bool,
+    /// The art is drawn without the characters' reference pictures (Art
+    /// card, Use reference pictures unticked).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_reference_pictures: bool,
     /// Each panel's own art: its tries, the one used, how it sits in its frame.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub panel_art: Vec<PanelArt>,
@@ -604,6 +608,7 @@ impl Page {
             art_prompt: String::new(),
             chapter: String::new(),
             panel_by_panel: false,
+            no_reference_pictures: false,
             panel_art: Vec::new(),
             original_panels,
             panel_size: None,
@@ -1014,6 +1019,32 @@ impl Page {
     /// Whether this page's shots name their people with @ names.
     pub fn uses_mentions(&self) -> bool {
         self.texts.iter().any(|t| !crate::characters::mentions(t).is_empty())
+    }
+
+    /// Who is drawn, in order of first appearance: in panel `panel`, or in
+    /// every panel. A page written with @ names draws those it names; a page
+    /// without them, its whole cast.
+    pub fn drawn_people<'a>(&self, panel: Option<usize>, people: &'a [Character]) -> Vec<&'a Character> {
+        let mut out: Vec<&Character> = Vec::new();
+        if self.uses_mentions() {
+            let panels: Vec<usize> = match panel { Some(i) => vec![i], None => (0..self.texts.len()).collect() };
+            for i in panels {
+                for c in crate::characters::mentioned(self.text(i), people).0 {
+                    if !out.iter().any(|o| o.id() == c.id()) {
+                        out.push(c);
+                    }
+                }
+            }
+        } else {
+            for cast in &self.cast {
+                if let Some(c) = people.iter().find(|c| c.id() == cast.id) {
+                    if !out.iter().any(|o| o.id() == c.id()) {
+                        out.push(c);
+                    }
+                }
+            }
+        }
+        out
     }
 
     pub fn panel_prompt(&self, i: usize, style: &str, people: &[Character]) -> String {

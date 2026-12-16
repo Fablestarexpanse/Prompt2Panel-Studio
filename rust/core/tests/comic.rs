@@ -905,3 +905,23 @@ fn a_panel_drawn_alone_asks_for_no_space_for_balloons() {
     let prompt = page.panel_prompt(0, "ink comic", &[]);
     assert!(prompt.contains("frozen face") && !prompt.contains("upper third"), "{prompt}");
 }
+
+#[test]
+fn reference_pictures_go_to_the_people_drawn_in_order_of_first_appearance() {
+    use p2p_core::{characters, comic};
+    let people = ["Rosa Quintero", "Dex Okafor", "Mira Hale"].map(|name| {
+        let mut character = characters::new_character();
+        character.data.insert("name".into(), serde_json::json!(name));
+        character
+    });
+    let mut page = Page::new("Test", tiers("test", &[1, 1]));
+    page.cast = people.iter().map(|person| comic::Cast { id: person.id().into(), note: String::new() }).collect();
+    // Without @ names, the whole cast.
+    page.texts = vec!["A street.".into(), "Rain.".into()];
+    let names = |list: Vec<&characters::Character>| list.iter().map(|c| c.get("name").to_string()).collect::<Vec<_>>();
+    assert_eq!(names(page.drawn_people(None, &people)), ["Rosa Quintero", "Dex Okafor", "Mira Hale"]);
+    // With them, only those @-named, each once; one panel, only its own.
+    page.texts = vec!["@mira looks at Dex.".into(), "@rosa and @mira run.".into()];
+    assert_eq!(names(page.drawn_people(None, &people)), ["Mira Hale", "Rosa Quintero"]);
+    assert_eq!(names(page.drawn_people(Some(0), &people)), ["Mira Hale"]);
+}

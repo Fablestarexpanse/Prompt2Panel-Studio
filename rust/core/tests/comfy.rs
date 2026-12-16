@@ -493,3 +493,24 @@ fn style_setup_seed_rule_is_saved_and_old_setups_stay_fixed() {
     assert_eq!(back.seed_mode, SeedMode::Forward);
     assert_eq!(back.seed_mode.next(back.seed, 0), 8);
 }
+
+#[test]
+fn reference_pictures_are_added_to_a_flux2_graph_only() {
+    use p2p_core::comfy::add_reference_pictures;
+    use serde_json::{Map, Value};
+    let mut art: Map<String, Value> = serde_json::from_str(include_str!("../../app/assets/ideogram46_art.json")).unwrap();
+    let loads = add_reference_pictures(&mut art, 2).expect("Ideogram 4.6 reads reference pictures");
+    assert_eq!(loads.len(), 2);
+    let guider = art["12"]["inputs"]["conditioning"][0].as_str().unwrap().to_string();
+    let refs = &art[&guider];
+    assert_eq!(refs["class_type"], "ReferenceMultiLatent");
+    assert_eq!(refs["inputs"]["positive"], serde_json::json!(["9", 0]));
+    assert_eq!(refs["inputs"]["images.image1"], serde_json::json!([loads[1], 0]));
+    assert_eq!(art[&loads[0]]["class_type"], "LoadImage");
+    // Moss has no Flux 2 latent: left as it was.
+    let mut moss: Map<String, Value> = serde_json::from_str(include_str!("../../app/assets/moss_art.json")).unwrap();
+    let before = moss.clone();
+    assert!(add_reference_pictures(&mut moss, 1).is_none());
+    assert_eq!(moss, before);
+    assert!(add_reference_pictures(&mut art, 0).is_none());
+}

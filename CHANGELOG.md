@@ -4,6 +4,10 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Reference pictures in page art**: each character drawn on a page (or in the panel, drawn panel by panel) sends their first reference picture with new art, named in the prompt, so they look as in it. A box in the Art card turns it off. Ideogram 4.6 and its family only.
+
 ### Changed
 
 - **Page tab**: a page with no art shows only what helps before the first render (three numbered steps on the page, Prompt and run); Art, Fit to render, Replace characters, Remove text and Approve appear with the first render.
