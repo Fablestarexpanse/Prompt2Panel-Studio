@@ -51,7 +51,7 @@ pub fn load_app_settings(data: &Path) -> AppSettings {
 
 /// Write the field, leaving every other field of the file as it was (an
 /// older file's `checkForUpdates` among them: nothing reads it since the
-/// updater was removed in 2.1.0).
+/// updater was removed in PromptWaffle 2.1.0).
 pub fn save_app_settings(data: &Path, s: &AppSettings) -> std::io::Result<()> {
     save_fields(data, "settings", &[("comicPageFormat", json!(s.page_format))])
 }

@@ -4,6 +4,7 @@ All notable changes to Prompt2Panel (PromptWaffle before 2026-12-15) are documen
 
 ## [Unreleased]
 
+- Prompt2Panel starts at version **1.0.0** (owner, 2026-12-15). PromptWaffle's versions, up to 2.1.0, are the history below.
 - The board is gone from the code, not only hidden: the Prompts board, library tree, snippets and folders, Wildcard Studio, reference images, the watched folder, the board tour and its dialogs, the board size, the Assistant's prompt tasks and card buttons, and the ComfyUI board feed. The stylesheet lost about 5,300 lines of their rules. A new data folder gets only the starter characters; the starter boards, snippets, wildcards and profiles are no longer in the repository.
 - Backups hold comics, characters, saved styles, Style Lab tests, ComfyUI and Assistant settings. A PromptWaffle backup still restores its comics; its boards, snippets and wildcards are left out and counted in the message. **Verify backup** counts comics, pages, characters, character pictures and saved styles.
 - Settings live in `app-state.json` in the data folder (PromptWaffle kept them in `boards\`); the first start copies PromptWaffle's. A damaged `app-state.json` no longer stops settings from saving: it is copied aside as a text file and a new one started.

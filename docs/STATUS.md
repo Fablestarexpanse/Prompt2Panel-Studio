@@ -4,7 +4,7 @@ Where the project stands, for someone picking it up. Written 2026-12-11. Keep th
 
 ## Prompt2Panel (2026-12-15)
 
-This repository is Prompt2Panel, the comic part of PromptWaffle as an app of its own; the board is retired (owner, 2026-12-15). The move is on branch `move`, PR #1; `docs/PROMPT2PANEL_SPLIT.md` is the plan and its progress. The board, library tree, Wildcard Studio, reference images, watched folder, board tour, prompt tasks and the ComfyUI board feed are removed from the code, the starter data and the stylesheet. The version number is still 2.1.0, left to the owner (Q6 in the plan). Everything below is from PromptWaffle and still applies to the comic part.
+This repository is Prompt2Panel, the comic part of PromptWaffle as an app of its own; the board is retired (owner, 2026-12-15). The move is on branch `move`, PR #1; `docs/PROMPT2PANEL_SPLIT.md` is the plan and its progress. The board, library tree, Wildcard Studio, reference images, watched folder, board tour, prompt tasks and the ComfyUI board feed are removed from the code, the starter data and the stylesheet. The version is **1.0.0** (owner, 2026-12-15: Prompt2Panel starts at 1.0.0 under its own name; not yet released). Everything below is from PromptWaffle and still applies to the comic part; its version numbers are PromptWaffle's.
 
 ## Released
 

@@ -1640,7 +1640,7 @@ pub fn unreadable(data: &Path) -> Vec<String> {
             .flatten()
             .map(|e| e.path())
             .filter(|p| p.extension().is_some_and(|e| e == "json"))
-            // 2.1.0 kept set-aside copies here as "Page 2.damaged.json": they
+            // PromptWaffle 2.1.0 kept set-aside copies here as "Page 2.damaged.json": they
             // are copies, not pages that failed to load.
             .filter(|p| !p.to_string_lossy().ends_with(".damaged.json"))
             .filter(|p| std::fs::read_to_string(p).ok().and_then(|s| serde_json::from_str::<T>(&s).ok()).is_none())

@@ -2,7 +2,7 @@
 
 Written 2026-12-15 from branch `redesign` at `9c6fb0e`. A study only: no code was changed. Line counts are `wc -l` at that commit.
 
-**Started 2026-12-15 (owner: "Start moving it").** Work happens in the new repository on branch `move`, which first brought in PromptWaffle's `redesign` (its PR #130, not yet merged there). Progress: every step of section 5 is done (steps 2–8 and 10 on 2026-12-15, owner: "Keep going till fully cleaned and converted"); also the Characters tab and one top row (docs/LAYOUT_AUDIT_P2P.md). Q3, Q4 and Q5 were decided along the way (section 6). Version (Q6) unchanged so far.
+**Started 2026-12-15 (owner: "Start moving it").** Work happens in the new repository on branch `move`, which first brought in PromptWaffle's `redesign` (its PR #130, not yet merged there). Progress: every step of section 5 is done (steps 2–8 and 10 on 2026-12-15, owner: "Keep going till fully cleaned and converted"); also the Characters tab and one top row (docs/LAYOUT_AUDIT_P2P.md). Q3, Q4 and Q5 were decided along the way (section 6). Version (Q6): 1.0.0.
 
 ## The owner's decision (2026-12-15)
 
@@ -149,7 +149,7 @@ The `PromptWaffle` repository itself stays as the last version with the board (2
 3. **Characters (decided 2026-12-15: left in `snippets\characters`, `paths::CHARACTERS`; no move, so no copy can go wrong):** leave them in `snippets\characters` (no move), or move them to a `characters\` folder now that snippets are gone (needs a one-time copy)?
 4. **PromptWaffle Prompt node (decided 2026-12-15: kept, because the bundled `workflows/comic/PW_Comic_*.json` use it as their prompt box; only the board feed, its route and its coloured display went):** remove it (its only job was the board feed) or leave it in the pack so old workflows still load?
 5. **Assistant prompt tasks (decided 2026-12-15: dropped; `assistant/tasks` keeps only `comic-script.md` rules and a README)** ("Improve the prompt", "Shorten the prompt", "Tags to sentences"): drop them, or point them at a panel's or page's prompt in the comic?
-6. **Version:** does Prompt2Panel start at 3.0.0, or at 1.0.0 under the new name?
+6. **Version (decided 2026-12-15: 1.0.0):** does Prompt2Panel start at 3.0.0, or at 1.0.0 under the new name?
 7. **Old board files on disk:** leave them alone for good (recommended), or offer a one-time "remove old board data" button in Settings?
 8. **`exports\`** (book exports and similar): copy it into the new folder too, or leave it in the old one?
 9. **Icon, logo, licence:** a new icon and logo for Prompt2Panel. Is MIT still the licence?

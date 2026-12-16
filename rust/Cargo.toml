@@ -3,7 +3,7 @@ resolver = "2"
 members = ["core", "app"]
 
 [workspace.package]
-version = "2.1.0"
+version = "1.0.0"
 edition = "2021"
 license = "MIT"
 # File::try_lock (the one-copy-per-library lock) and the zip and uuid
