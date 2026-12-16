@@ -1,6 +1,6 @@
 // Drag handles between the Comic view's panes. Each [data-split] handle sets
-// a width variable on the page root (--pw-pages, --pw-inspector,
-// --pw-edit-side, --pw-assistant); CSS reads them. On letting go the widths
+// a width variable on the page root (--p2p-pages, --p2p-inspector,
+// --p2p-edit-side, --p2p-assistant); CSS reads them. On letting go the widths
 // are sent to #comicSplitsInput, which keeps them in app-state.json.
 // Double-click puts a pane back to its usual width. Pages and the inspector
 // shut to a thin strip when dragged narrow; drag the strip to open them.
@@ -13,15 +13,15 @@ function startSplits(saved) {
     assistant: { key: "assistant", el: ".assistant-panel", side: "right", min: 300, max: () => window.innerWidth * 0.5 },
   };
   const STRIP = 14;
-  const cssVar = key => "--pw-" + key.replace(/[A-Z]/g, c => "-" + c.toLowerCase());
+  const cssVar = key => "--p2p-" + key.replace(/[A-Z]/g, c => "-" + c.toLowerCase());
   const set = (key, w) => {
     if (w == null) { root.style.removeProperty(cssVar(key)); delete root.dataset[key + "Shut"]; return; }
     root.style.setProperty(cssVar(key), Math.round(w) + "px");
     if (w <= STRIP) root.dataset[key + "Shut"] = ""; else delete root.dataset[key + "Shut"];
   };
   for (const key of Object.keys(SPLITS)) set(key, saved && typeof saved[key] === "number" ? saved[key] : null);
-  if (window.pwSplitsStarted) return;
-  window.pwSplitsStarted = true;
+  if (window.p2pSplitsStarted) return;
+  window.p2pSplitsStarted = true;
   const widths = () => {
     const out = {};
     for (const key of Object.keys(SPLITS)) {
@@ -44,7 +44,7 @@ function startSplits(saved) {
     e.preventDefault();
     handle.setPointerCapture(e.pointerId);
     const box = pane.getBoundingClientRect();
-    root.classList.add("pw-splitting");
+    root.classList.add("p2p-splitting");
     const move = m => {
       let w = box.width + (split.side === "left" ? m.clientX - e.clientX : e.clientX - m.clientX);
       const max = typeof split.max === "function" ? split.max() : split.max;
@@ -55,7 +55,7 @@ function startSplits(saved) {
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", up);
       handle.removeEventListener("pointercancel", up);
-      root.classList.remove("pw-splitting");
+      root.classList.remove("p2p-splitting");
       keep();
     };
     handle.addEventListener("pointermove", move);

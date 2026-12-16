@@ -16,7 +16,7 @@ use std::{
 };
 
 /// The `tEXt` keyword a style is kept under in an exported PNG.
-const CHUNK: &str = "promptwaffle-style";
+const CHUNK: &str = "prompt2panel-style";
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Style {

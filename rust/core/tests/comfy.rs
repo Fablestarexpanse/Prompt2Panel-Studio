@@ -1,14 +1,14 @@
 //! The Generate panel's workflow handling: where the prompt goes, what is
 //! queued, and what a run's history entry means.
 
-use pw_core::comfy::{
+use p2p_core::comfy::{
     base, default_target, in_queue, is_workflow, loads_moss, prepare, refusal, run_state, targets, view_url,
     workflow_from_history, Image, Run, SeedMode, Settings,
 };
 
 #[test]
 fn lettering_workflow_requires_an_explicit_image_choice_when_there_are_multiple() {
-    use pw_core::comfy::{load_lettering_workflow, put_input_image, save_lettering_workflow, LetteringWorkflow};
+    use p2p_core::comfy::{load_lettering_workflow, put_input_image, save_lettering_workflow, LetteringWorkflow};
     let data = tempfile::tempdir().unwrap();
     let mut workflow = serde_json::json!({
         "2": {"class_type":"TextEncodeFibo2", "inputs":{"prompt":"Old prompt","image_1":["8",0]}},
@@ -90,7 +90,7 @@ fn prepare_writes_the_prompt_and_a_new_seed() {
 
 #[test]
 fn negative_prompt_requires_its_own_writable_branch() {
-    use pw_core::comfy::{negative_target, put_prompt};
+    use p2p_core::comfy::{negative_target, put_prompt};
 
     let mut w = workflow();
     let positive = default_target(&w).unwrap();
@@ -112,7 +112,7 @@ fn negative_prompt_requires_its_own_writable_branch() {
 
 #[test]
 fn flux_and_sd3_encoders_get_the_prompt_in_every_text_box() {
-    use pw_core::comfy::{negative_target, put_prompt};
+    use p2p_core::comfy::{negative_target, put_prompt};
     // Flux: no sampler `positive`; the guider takes the conditioning.
     let flux = json!({
         "6": {"class_type": "CLIPTextEncodeFlux", "inputs": {"clip_l": "old", "t5xxl": "old", "guidance": 3.5, "clip": ["11", 0]}},
@@ -148,7 +148,7 @@ fn flux_and_sd3_encoders_get_the_prompt_in_every_text_box() {
 
 #[test]
 fn model_choices_are_read_in_both_forms_comfyui_gives() {
-    use pw_core::comfy::choices;
+    use p2p_core::comfy::choices;
     let older = json!({"UNETLoader": {"input": {"required": {
         "unet_name": [["flux/a.safetensors", "b.safetensors"]], "weight_dtype": [["default"]]
     }}}});
@@ -165,7 +165,7 @@ fn model_choices_are_read_in_both_forms_comfyui_gives() {
 
 #[test]
 fn sdxl_text_l_keeps_words_of_its_own() {
-    use pw_core::comfy::{put_prompt, Target};
+    use p2p_core::comfy::{put_prompt, Target};
     let target = Target { node: "6".into(), input: "text_g".into(), label: String::new() };
     let sdxl = |l: &str| json!({
         "6": {"class_type": "CLIPTextEncodeSDXL", "inputs": {"text_g": "a dog", "text_l": l, "width": 1024}}
@@ -198,7 +198,7 @@ fn the_default_target_is_never_a_text_box_that_feeds_the_negative() {
 
 #[test]
 fn paid_partner_nodes_are_found_by_object_info() {
-    use pw_core::comfy::paid_nodes;
+    use p2p_core::comfy::paid_nodes;
     let w = json!({
         "1": {"class_type": "FluxProUltraImageNode", "inputs": {"prompt": "x"}},
         "2": {"class_type": "OpenAIGPTImage1", "_meta": {"title": "GPT picture"}, "inputs": {"prompt": "x"}},
@@ -228,7 +228,7 @@ fn prepare_refuses_a_target_the_workflow_does_not_have() {
 
 #[test]
 fn canvas_size_follows_a_shared_resolution_source_without_breaking_links() {
-    use pw_core::comfy::{CanvasSize, canvas_size, put_canvas_size};
+    use p2p_core::comfy::{CanvasSize, canvas_size, put_canvas_size};
 
     let mut w = workflow();
     w.insert("22".into(), json!({"class_type":"ResolutionMaster","inputs":{"width":1155,"height":1732,"auto_detect":false}}));
@@ -251,7 +251,7 @@ fn canvas_size_follows_a_shared_resolution_source_without_breaking_links() {
 
 #[test]
 fn common_aspect_presets_scale_in_megapixel_steps() {
-    use pw_core::comfy::CanvasSize;
+    use p2p_core::comfy::CanvasSize;
 
     let standard = CanvasSize::for_preset((1, 1), 1).unwrap();
     assert_eq!(standard, CanvasSize { width: 1024, height: 1024 });
@@ -389,35 +389,32 @@ fn list_widget_values_are_wrapped_and_links_are_not() {
 #[test]
 fn our_prompt_node_is_the_default_target() {
     // Our own node wins over the one the sampler's positive input leads to.
-    // PromptWaffle's node, in a workflow made for PromptWaffle, counts too.
-    for class in ["Prompt2PanelPrompt", "PromptWafflePrompt"] {
-        let mut w = workflow();
-        w.insert("40".into(), json!({"class_type": class, "inputs": {"text": ""}}));
-        let t = default_target(&w).unwrap();
-        assert_eq!((t.node.as_str(), t.input.as_str()), ("40", "text"), "{class}");
-    }
+    let mut w = workflow();
+    w.insert("40".into(), json!({"class_type": "Prompt2PanelPrompt", "inputs": {"text": ""}}));
+    let t = default_target(&w).unwrap();
+    assert_eq!((t.node.as_str(), t.input.as_str()), ("40", "text"));
 }
 
 #[test]
 fn the_bundled_art_workflows_take_the_prompt_the_seed_and_the_page_size() {
     for graph in [include_str!("../../app/assets/ideogram46_art.json"), include_str!("../../app/assets/moss_art.json")] {
         let workflow: Map<String, Value> = serde_json::from_str(graph).unwrap();
-        assert!(pw_core::comfy::is_workflow(&workflow));
-        let target = pw_core::comfy::default_target(&workflow).unwrap();
+        assert!(p2p_core::comfy::is_workflow(&workflow));
+        let target = p2p_core::comfy::default_target(&workflow).unwrap();
         assert_eq!((target.node.as_str(), target.input.as_str()), ("5", "value"));
-        assert_eq!(pw_core::comfy::canvas_size(&workflow), Some(pw_core::comfy::CanvasSize { width: 1024, height: 1536 }));
+        assert_eq!(p2p_core::comfy::canvas_size(&workflow), Some(p2p_core::comfy::CanvasSize { width: 1024, height: 1536 }));
         let mut sized = workflow.clone();
-        pw_core::comfy::put_canvas_size(&mut sized, pw_core::comfy::CanvasSize { width: 1536, height: 1024 }).unwrap();
+        p2p_core::comfy::put_canvas_size(&mut sized, p2p_core::comfy::CanvasSize { width: 1536, height: 1024 }).unwrap();
         assert_eq!(sized["30"]["inputs"]["value"], 1536);
-        let sent = pw_core::comfy::prepare(&workflow, &target, "a cat", Some(7)).unwrap();
+        let sent = p2p_core::comfy::prepare(&workflow, &target, "a cat", Some(7)).unwrap();
         assert_eq!(sent["5"]["inputs"]["value"], "a cat");
         let seeds: Vec<&Value> = sent.values().flat_map(|n| ["seed", "noise_seed"].map(|k| &n["inputs"][k])).filter(|v| v.is_number()).collect();
         assert_eq!(seeds, [&serde_json::json!(7)]);
     }
     // Moss has a negative prompt of its own for the page to override.
     let moss: Map<String, Value> = serde_json::from_str(include_str!("../../app/assets/moss_art.json")).unwrap();
-    let target = pw_core::comfy::default_target(&moss).unwrap();
-    assert_eq!(pw_core::comfy::negative_target(&moss, &target).unwrap().node, "7");
+    let target = p2p_core::comfy::default_target(&moss).unwrap();
+    assert_eq!(p2p_core::comfy::negative_target(&moss, &target).unwrap().node, "7");
 }
 
 #[test]
@@ -452,7 +449,7 @@ fn a_moss_workflow_is_known_by_its_model_files() {
 
 #[test]
 fn style_lab_loras_keep_workflow_connections() {
-    use pw_core::comfy::StyleSetup;
+    use p2p_core::comfy::StyleSetup;
     let graph = serde_json::json!({
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {}},
         "4": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "steps": 20}},
@@ -461,7 +458,7 @@ fn style_lab_loras_keep_workflow_connections() {
         "7": {"class_type": "UNETLoader", "inputs": {}},
         "8": {"class_type": "KSampler", "inputs": {"model": ["7", 0], "steps": 20}}
     });
-    let mut setup = StyleSetup { nodes: graph.as_object().unwrap().clone(), target: None, name: None, seed: 42, seed_mode: pw_core::comfy::SeedMode::Hold };
+    let mut setup = StyleSetup { nodes: graph.as_object().unwrap().clone(), target: None, name: None, seed: 42, seed_mode: p2p_core::comfy::SeedMode::Hold };
     assert!(setup.add_lora("1", "A.safetensors"));
     assert!(setup.add_lora("2", "B.safetensors"));
     assert_eq!(setup.nodes["4"]["inputs"]["model"], serde_json::json!(["3", 0]));
@@ -483,7 +480,7 @@ fn style_lab_loras_keep_workflow_connections() {
 
 #[test]
 fn style_setup_seed_rule_is_saved_and_old_setups_stay_fixed() {
-    use pw_core::comfy::{SeedMode, StyleSetup};
+    use p2p_core::comfy::{SeedMode, StyleSetup};
     let old: StyleSetup = serde_json::from_value(serde_json::json!({
         "nodes": {}, "target": null, "name": null, "seed": 7
     })).unwrap();

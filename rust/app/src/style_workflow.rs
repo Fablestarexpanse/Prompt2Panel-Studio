@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use pw_core::comfy::{self, StyleSetup};
+use p2p_core::comfy::{self, StyleSetup};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{LazyLock, Mutex};

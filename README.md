@@ -12,7 +12,7 @@ Prompt2Panel is a Windows desktop app for making comics with ComfyUI: a script b
 
 There is no installer; it runs from source. Install [Rust](https://rustup.rs) and [Git](https://git-scm.com), clone this repository, and double-click `launch.bat`. The first run builds the app. `update.bat` pulls the latest source and rebuilds. Prompt2Panel has no updater: it never looks for a new version or installs one by itself.
 
-Your data lives in `%APPDATA%\prompt2panel\data`. The first time Prompt2Panel starts, it copies your comics, characters and styles from PromptWaffle's folder, if you have one; PromptWaffle's own folder is only read.
+Your data lives in `%APPDATA%\prompt2panel\data`. The first start puts four starter characters there.
 
 ## How it works
 
@@ -82,8 +82,6 @@ The graph Edit builds, for reference (a Load Image of your selection feeds both 
 
 **Example workflows** in `workflows/comic` use Prompt2Panel Prompt too, and also need [LoRA Manager](https://github.com/willmiao/ComfyUI-Lora-Manager) and, for the edit graph, [rgthree](https://github.com/rgthree/rgthree-comfy). See [their README](workflows/comic/README.md).
 
-A workflow made for PromptWaffle, with a **PromptWaffle Prompt** node, still works: Prompt2Panel takes the prompt in either node. Both node packs can be installed side by side.
-
 ## User guide
 
 - [Getting Started](docs/wiki/Getting-Started.md)
@@ -106,7 +104,7 @@ You need Rust 1.89 or newer (stable, MSVC toolchain with the Visual Studio C++ b
 
 Windows only for now; macOS and Linux builds have not been tried. Every change is in [CHANGELOG.md](CHANGELOG.md).
 
-For developers: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says what each crate and file is, and [docs/STATUS.md](docs/STATUS.md) says what is unfinished and what is known to be wrong. Old audits and design notes are in [docs/archive](docs/archive).
+For developers: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says what each crate and file is, and [docs/STATUS.md](docs/STATUS.md) says what is unfinished and what is known to be wrong.
 
 ## Contributing
 

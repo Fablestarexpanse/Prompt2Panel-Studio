@@ -1,6 +1,6 @@
 //! Store writes: whole files, the library lock, the hold during a restore.
 
-use pw_core::store::{iso_time, to_json, Store};
+use p2p_core::store::{iso_time, to_json, Store};
 use serde_json::json;
 use std::fs;
 
@@ -49,15 +49,15 @@ fn a_held_data_folder_refuses_writes_except_the_restore_s_own() {
     let dir = tempfile::tempdir().unwrap();
     let store = Store::new(dir.path().join("data"));
     let file = store.data.join("comics").join("comic.json");
-    pw_core::store::hold_writes(&store.data);
+    p2p_core::store::hold_writes(&store.data);
     assert!(Store::write_file(&file, b"[]").is_err(), "a save from the old library is refused");
     assert!(!file.exists());
-    let (r, wrote) = pw_core::store::while_held(|| Store::write_file(&file, b"[1]"));
+    let (r, wrote) = p2p_core::store::while_held(|| Store::write_file(&file, b"[1]"));
     r.unwrap();
     assert_eq!(wrote, 1);
     assert_eq!(fs::read_to_string(&file).unwrap(), "[1]");
     assert!(Store::write_file(&file, b"[]").is_err(), "the restore's pass ends with it");
-    pw_core::store::release_writes(&store.data);
+    p2p_core::store::release_writes(&store.data);
     Store::write_file(&file, b"[]").unwrap();
     assert_eq!(fs::read_to_string(&file).unwrap(), "[]");
     let tmp_left = fs::read_dir(file.parent().unwrap()).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().ends_with(".tmp"));

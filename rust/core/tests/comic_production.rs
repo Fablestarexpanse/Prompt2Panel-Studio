@@ -1,4 +1,4 @@
-use pw_core::{
+use p2p_core::{
     comic::{self, LetteringKind, LetteringPoint, Output, TailSide},
     comic_projects as projects, comic_script as script, comic_styles as styles,
 };
@@ -114,7 +114,7 @@ fn approved_export_only_uses_the_reviewed_render_and_refuses_changed_pages() {
     };
     let (old, new) = (&picture(10)[..], &picture(20)[..]);
     let take = comic::save_render(&scope, page.id(), Output::Art, "test", 1, None, old).unwrap();
-    assert!(pw_core::comic_book::export_approved(&scope, "Issue", &output, pw_core::comic_book::Format::Cbz).is_err());
+    assert!(p2p_core::comic_book::export_approved(&scope, "Issue", &output, p2p_core::comic_book::Format::Cbz).is_err());
     assert!(!output.exists());
     page.approve_render(&scope, &take.id).unwrap();
     comic::save_page(&scope, &page).unwrap();
@@ -123,7 +123,7 @@ fn approved_export_only_uses_the_reviewed_render_and_refuses_changed_pages() {
         comic::load_page(&scope).approved_render(),
         Some(take.id.as_str())
     );
-    assert_eq!(pw_core::comic_book::export_approved(&scope, "Issue", &output, pw_core::comic_book::Format::Cbz).unwrap(), 1);
+    assert_eq!(p2p_core::comic_book::export_approved(&scope, "Issue", &output, p2p_core::comic_book::Format::Cbz).unwrap(), 1);
     let mut cbz = zip::ZipArchive::new(std::fs::File::open(output).unwrap()).unwrap();
     let mut bytes = Vec::new();
     std::io::Read::read_to_end(&mut cbz.by_name("0001.png").unwrap(), &mut bytes).unwrap();
@@ -139,9 +139,9 @@ fn approved_export_only_uses_the_reviewed_render_and_refuses_changed_pages() {
     assert_eq!(page.approved_render(), None);
     comic::save_page(&scope, &page).unwrap();
     assert!(!comic::load_page(&scope).has_review());
-    assert!(pw_core::comic_book::export_approved(&scope, "Issue", &rejected, pw_core::comic_book::Format::Cbz).is_err());
+    assert!(p2p_core::comic_book::export_approved(&scope, "Issue", &rejected, p2p_core::comic_book::Format::Cbz).is_err());
     assert!(!rejected.exists());
-    assert_eq!(pw_core::comic_book::export(&scope, "Issue", &rejected, pw_core::comic_book::Format::Cbz).unwrap(), 1);
+    assert_eq!(p2p_core::comic_book::export(&scope, "Issue", &rejected, p2p_core::comic_book::Format::Cbz).unwrap(), 1);
 }
 
 #[test]
@@ -196,40 +196,40 @@ fn every_script_in_the_writing_skill_imports() {
 
 #[test]
 fn a_script_names_its_page_format() {
-    let strip = pw_core::comic_script::parse("Issue: Mug Cat\nFormat: strip\nPage 1\nLayout: 4\nPanel 1: a\nPanel 2: b\nPanel 3: c\nPanel 4: d\nPage 2\nPanel 1: a\nPanel 2: b\nPanel 3: c\n").unwrap();
+    let strip = p2p_core::comic_script::parse("Issue: Mug Cat\nFormat: strip\nPage 1\nLayout: 4\nPanel 1: a\nPanel 2: b\nPanel 3: c\nPanel 4: d\nPage 2\nPanel 1: a\nPanel 2: b\nPanel 3: c\n").unwrap();
     let first = &strip.pages[0].layout;
     assert_eq!((first.width, first.height), (1536.0, 512.0));
     assert!(first.panels.iter().all(|p| p.h == 480.0 && p.w > 300.0));
     // A page with no Layout line takes the strip's own starting layout.
     assert_eq!(strip.pages[1].layout.name, "3 panels, in a row");
-    let tall = pw_core::comic_script::parse("Issue: Scroll\nFormat: webtoon\nPage 1\nPanel 1: a\nPanel 2: b\n").unwrap();
+    let tall = p2p_core::comic_script::parse("Issue: Scroll\nFormat: webtoon\nPage 1\nPanel 1: a\nPanel 2: b\n").unwrap();
     assert_eq!((tall.pages[0].layout.width, tall.pages[0].layout.height), (768.0, 2304.0));
-    let wrong = pw_core::comic_script::parse("Issue: X\nFormat: poster\nPage 1\nPanel 1: a\n").unwrap_err();
+    let wrong = p2p_core::comic_script::parse("Issue: X\nFormat: poster\nPage 1\nPanel 1: a\n").unwrap_err();
     assert_eq!(wrong.line, 2);
-    let late = pw_core::comic_script::parse("Issue: X\nPage 1\nFormat: strip\nPanel 1: a\n").unwrap_err();
+    let late = p2p_core::comic_script::parse("Issue: X\nPage 1\nFormat: strip\nPanel 1: a\n").unwrap_err();
     assert_eq!(late.line, 3);
 }
 
 #[test]
 fn a_script_read_right_to_left_puts_panel_one_on_the_right() {
-    let script = pw_core::comic_script::parse("Issue: Manga\nReading: right to left\nPage 1\nLayout: 2\nPanel 1: first\nPanel 2: second\n").unwrap();
+    let script = p2p_core::comic_script::parse("Issue: Manga\nReading: right to left\nPage 1\nLayout: 2\nPanel 1: first\nPanel 2: second\n").unwrap();
     let page = &script.pages[0];
     assert!(page.layout.rtl);
     let right = if page.layout.panels[0].x > page.layout.panels[1].x { 0 } else { 1 };
     assert_eq!(page.text(right), "first");
-    assert_eq!(pw_core::comic_script::parse("Issue: X\nReading: sideways\nPage 1\nPanel 1: a\n").unwrap_err().line, 2);
-    assert_eq!(pw_core::comic_script::parse("Issue: X\nPage 1\nReading: rtl\nPanel 1: a\n").unwrap_err().line, 3);
+    assert_eq!(p2p_core::comic_script::parse("Issue: X\nReading: sideways\nPage 1\nPanel 1: a\n").unwrap_err().line, 2);
+    assert_eq!(p2p_core::comic_script::parse("Issue: X\nPage 1\nReading: rtl\nPanel 1: a\n").unwrap_err().line, 3);
 }
 
 #[test]
 fn a_script_starts_chapters_on_pages() {
-    let script = pw_core::comic_script::parse("Issue: Long one\nChapter: The mug\nPage 1\nPanel 1: a\nPage 2\nPanel 1: b\nChapter: The reckoning\nPage 3\nPanel 1: c\n").unwrap();
+    let script = p2p_core::comic_script::parse("Issue: Long one\nChapter: The mug\nPage 1\nPanel 1: a\nPage 2\nPanel 1: b\nChapter: The reckoning\nPage 3\nPanel 1: c\n").unwrap();
     let chapters: Vec<&str> = script.pages.iter().map(|page| page.chapter.as_str()).collect();
     assert_eq!(chapters, ["The mug", "", "The reckoning"]);
     // A chapter needs the page it starts on, and one page starts one chapter.
-    assert_eq!(pw_core::comic_script::parse("Issue: X\nPage 1\nPanel 1: a\nChapter: Lost\n").unwrap_err().line, 4);
-    assert_eq!(pw_core::comic_script::parse("Issue: X\nChapter: One\nChapter: Two\nPage 1\nPanel 1: a\n").unwrap_err().line, 3);
-    assert_eq!(pw_core::comic_script::parse("Issue: X\nChapter:\nPage 1\nPanel 1: a\n").unwrap_err().line, 2);
+    assert_eq!(p2p_core::comic_script::parse("Issue: X\nPage 1\nPanel 1: a\nChapter: Lost\n").unwrap_err().line, 4);
+    assert_eq!(p2p_core::comic_script::parse("Issue: X\nChapter: One\nChapter: Two\nPage 1\nPanel 1: a\n").unwrap_err().line, 3);
+    assert_eq!(p2p_core::comic_script::parse("Issue: X\nChapter:\nPage 1\nPanel 1: a\n").unwrap_err().line, 2);
 }
 
 #[test]
@@ -288,13 +288,13 @@ fn script_scene_genre_rating_and_described_sounds() {
 
 #[test]
 fn two_panels_with_no_layout_stack_on_a_portrait_page() {
-    let script = pw_core::comic_script::parse("Issue: Two\nPage 1\nPanel 1: a wide shot\nPanel 2: a close-up\n").unwrap();
+    let script = p2p_core::comic_script::parse("Issue: Two\nPage 1\nPanel 1: a wide shot\nPanel 2: a close-up\n").unwrap();
     let panels = &script.pages[0].layout.panels;
     assert_eq!(panels.len(), 2);
     // One above the other, each the page's width.
     assert!(panels[1].y > panels[0].y + panels[0].h - 1.0);
     assert!(panels.iter().all(|p| p.w > 900.0));
     // A strip still puts them side by side.
-    let strip = pw_core::comic_script::parse("Issue: Two\nFormat: strip\nPage 1\nPanel 1: a\nPanel 2: b\n").unwrap();
+    let strip = p2p_core::comic_script::parse("Issue: Two\nFormat: strip\nPage 1\nPanel 1: a\nPanel 2: b\n").unwrap();
     assert_eq!(strip.pages[0].layout.panels[0].y, strip.pages[0].layout.panels[1].y);
 }

@@ -1,7 +1,7 @@
 //! The data folder: where it is, and the starter characters seeded on the
 //! first run. Nothing here writes outside a temp folder.
 
-use pw_core::paths::{data_dir, seed_data_dir, user_data_dir, CHARACTERS};
+use p2p_core::paths::{data_dir, seed_data_dir, user_data_dir, CHARACTERS};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -41,9 +41,9 @@ fn a_damaged_app_state_is_set_aside_and_settings_save_again() {
     let data = dir.path().join("data");
     fs::create_dir_all(&data).unwrap();
     fs::write(data.join("app-state.json"), r#"{"settings":{"comicPag"#).unwrap();
-    assert_eq!(pw_core::state::load_setting(&data, "x"), "");
-    pw_core::state::save_setting(&data, "x", "kept").unwrap();
-    assert_eq!(pw_core::state::load_setting(&data, "x"), "kept");
+    assert_eq!(p2p_core::state::load_setting(&data, "x"), "");
+    p2p_core::state::save_setting(&data, "x", "kept").unwrap();
+    assert_eq!(p2p_core::state::load_setting(&data, "x"), "kept");
     let aside: Vec<_> = fs::read_dir(&data).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with("app-state (damaged ")).collect();
     assert_eq!(aside.len(), 1, "{aside:?}");
     assert_eq!(fs::read_to_string(data.join(&aside[0])).unwrap(), r#"{"settings":{"comicPag"#);

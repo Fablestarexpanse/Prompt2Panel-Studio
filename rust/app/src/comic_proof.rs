@@ -3,7 +3,7 @@
 
 use crate::{icons::Icon, ui::Ui};
 use dioxus::prelude::*;
-use pw_core::{
+use p2p_core::{
     comic::{self, Book, Comic, Page},
     comic_book::{self, Format},
 };
@@ -18,12 +18,12 @@ fn label(format: Format) -> (&'static str, &'static str) {
     }
 }
 
-/// Where the book goes (None: cancelled). With `PW_TEST_DIALOG_FILE` set its
+/// Where the book goes (None: cancelled). With `P2P_TEST_DIALOG_FILE` set its
 /// content is the answer, as for the app's other dialogs.
 async fn destination(format: Format, title: &str) -> Option<PathBuf> {
     let safe: String = title.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { '-' } else { c }).collect();
     let safe = if safe.trim().is_empty() { "Comic".to_owned() } else { safe.trim().to_owned() };
-    if let Some(answer) = std::env::var_os("PW_TEST_DIALOG_FILE") {
+    if let Some(answer) = std::env::var_os("P2P_TEST_DIALOG_FILE") {
         return std::fs::read_to_string(answer).ok().filter(|s| !s.trim().is_empty()).map(|s| PathBuf::from(s.trim()));
     }
     match format.extension() {

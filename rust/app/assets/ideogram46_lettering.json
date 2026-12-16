@@ -177,7 +177,7 @@
  "18": {
   "class_type": "SaveImage",
   "inputs": {
-   "filename_prefix": "promptwaffle_lettering",
+   "filename_prefix": "prompt2panel_lettering",
    "images": [
     "90",
     0

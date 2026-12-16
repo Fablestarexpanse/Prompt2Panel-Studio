@@ -9,7 +9,7 @@ plans in words and ends each answer with one step line. The app shows the step a
 with **Go / Skip / Stop**; nothing runs until Go. After a step, the result goes back to the
 model, which proposes the next step. Typing at any time changes the plan.
 
-## Step lines (read in `pw_core::assistant::step_in`)
+## Step lines (read in `p2p_core::assistant::step_in`)
 
 ```
 Step: open page 2

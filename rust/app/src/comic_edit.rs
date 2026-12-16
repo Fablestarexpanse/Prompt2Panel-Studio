@@ -6,7 +6,7 @@ use crate::icons::Icon;
 use crate::ui::{Modal, Pending, Ui};
 use base64::Engine;
 use dioxus::prelude::*;
-use pw_core::comfy;
+use p2p_core::comfy;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::PathBuf;
@@ -1176,7 +1176,7 @@ fn has_comic_style(target: &Target) -> bool {
 /// the selection is in; then the character chosen and the comic's look.
 fn comic_style_words(edit: EditState, target: &Target, typed: &str) -> String {
     let comics = target.data.clone();
-    let page = pw_core::comic::pages(&comics).into_iter().find(|p| p.id() == target.page);
+    let page = p2p_core::comic::pages(&comics).into_iter().find(|p| p.id() == target.page);
     let mut parts: Vec<String> = Vec::new();
     if !typed.is_empty() {
         parts.push(typed.to_string());
@@ -1184,7 +1184,7 @@ fn comic_style_words(edit: EditState, target: &Target, typed: &str) -> String {
         // The panel the Panel tool picked, else the one the selection's middle is in.
         let at = edit.selection.peek().panel.or_else(|| {
             let [x, y, w, h] = edit.selection.peek().box_?;
-            let (pw, ph) = pw_core::comic::render_size(&comics, &target.page, &target.render)?;
+            let (pw, ph) = p2p_core::comic::render_size(&comics, &target.page, &target.render)?;
             let (cx, cy) = ((x as f64 + w as f64 / 2.0) / pw as f64 * page.layout.width, (y as f64 + h as f64 / 2.0) / ph as f64 * page.layout.height);
             page.layout.panels.iter().position(|r| cx >= r.x && cx <= r.right() && cy >= r.y && cy <= r.bottom())
         });
@@ -1199,15 +1199,15 @@ fn comic_style_words(edit: EditState, target: &Target, typed: &str) -> String {
             Some(name) if name == "projects" => target.data.ancestors().nth(3).unwrap_or(&target.data).to_path_buf(),
             _ => target.data.clone(),
         };
-        let people = pw_core::characters::load(&library);
+        let people = p2p_core::characters::load(&library);
         if let Some(c) = people.iter().find(|c| c.id() == who) {
             let name = c.get("name").trim().to_string();
-            let look = pw_core::comic::look(c);
+            let look = p2p_core::comic::look(c);
             parts.push(if look.is_empty() { name } else { format!("{name}: {look}") });
         }
     }
     let style = page.as_ref().map(|p| p.style_override.trim().to_string()).filter(|s| !s.is_empty())
-        .unwrap_or_else(|| pw_core::comic::load_comic(&comics).style.trim().to_string());
+        .unwrap_or_else(|| p2p_core::comic::load_comic(&comics).style.trim().to_string());
     if !style.is_empty() {
         parts.push(style);
     }
@@ -1627,7 +1627,7 @@ fn add_upscale(workflow: &mut Value, model: &str) {
 /// Make a picture the reference, or say why not.
 fn set_reference(mut edit: EditState, name: String, bytes: Vec<u8>) {
     spawn(async move {
-        match blocking(move || pw_core::images::reference_png(&bytes, 1024)).await {
+        match blocking(move || p2p_core::images::reference_png(&bytes, 1024)).await {
             Ok(png) => {
                 edit.reference.set(Some(Reference { name, png }));
                 edit.status.set(None);
@@ -1640,7 +1640,7 @@ fn set_reference(mut edit: EditState, name: String, bytes: Vec<u8>) {
 fn reference_from_file(edit: EditState) {
     spawn(async move {
         let Some(file) = rfd::AsyncFileDialog::new().set_title("Reference picture")
-            .add_filter("Pictures", &pw_core::images::EXTENSIONS).pick_file().await else { return };
+            .add_filter("Pictures", &p2p_core::images::EXTENSIONS).pick_file().await else { return };
         set_reference(edit, file.file_name(), file.read().await);
     });
 }
@@ -1669,7 +1669,7 @@ pub(crate) type Pictured = (String, String, Vec<(u8, String)>);
 /// The characters with a picture to replace someone with, or to show the
 /// instruction model.
 pub(crate) fn characters_with_pictures(library: &std::path::Path) -> Vec<Pictured> {
-    pw_core::characters::load(library).iter()
+    p2p_core::characters::load(library).iter()
         .map(|c| {
             let mut pictures: Vec<(u8, String)> = c.references().into_iter()
                 .filter(|r| c.reference_file(library, r.slot).is_some())
@@ -1691,7 +1691,7 @@ fn swap_pick(mut edit: EditState, library: std::path::PathBuf, id: String, slot:
         let keep_clothes = edit.swap.peek().keep_clothes;
         return edit.swap.set(Swap { keep_clothes, ..Swap::default() });
     }
-    let people = pw_core::characters::load(&library);
+    let people = p2p_core::characters::load(&library);
     let Some(person) = people.iter().find(|c| c.id() == id) else { return };
     let first = person.references().into_iter().map(|r| r.slot).chain([1])
         .find(|&n| person.reference_file(&library, n).is_some());
@@ -1704,7 +1704,7 @@ fn swap_pick(mut edit: EditState, library: std::path::PathBuf, id: String, slot:
     spawn(async move {
         let made = blocking(move || {
             let bytes = std::fs::read(&file).map_err(|e| format!("Could not read {name}'s picture: {e}"))?;
-            pw_core::images::reference_png(&bytes, 1024).map(|png| Reference { name: format!("{name}'s picture"), png })
+            p2p_core::images::reference_png(&bytes, 1024).map(|png| Reference { name: format!("{name}'s picture"), png })
         }).await;
         // Only if this is still the pick.
         if edit.swap.peek().id != id || edit.swap.peek().slot != slot { return }
@@ -1718,7 +1718,7 @@ fn swap_pick(mut edit: EditState, library: std::path::PathBuf, id: String, slot:
 /// `value` is "<character id>:<slot>": that picture as the reference.
 fn reference_from_character(mut edit: EditState, library: std::path::PathBuf, value: String) {
     let Some((id, slot)) = value.rsplit_once(':').and_then(|(id, n)| Some((id.to_string(), n.parse::<u8>().ok()?))) else { return };
-    let people = pw_core::characters::load(&library);
+    let people = p2p_core::characters::load(&library);
     let Some(person) = people.iter().find(|c| c.id() == id) else { return };
     let what = if slot == 1 { "display picture".to_string() } else { person.reference_name(slot) };
     match person.reference_file(&library, slot).map(std::fs::read) {
@@ -2417,8 +2417,8 @@ fn add_workflow(ui: Ui, mut edit: EditState) {
         edit.mine.set(id.clone());
         edit.model.set(Model::Mine);
         let data = ui.data.peek().clone();
-        let _ = pw_core::state::save_setting(&data, "editMine", &format!("mine:{id}"));
-        let _ = pw_core::state::save_setting(&data, "editModelKind", "mine");
+        let _ = p2p_core::state::save_setting(&data, "editMine", &format!("mine:{id}"));
+        let _ = p2p_core::state::save_setting(&data, "editModelKind", "mine");
         edit.status.set(Some((format!("Added {name}: {kind}. Rename it beside the list."), false)));
     });
 }
@@ -2464,7 +2464,7 @@ pub fn EditFix(edit: EditState) -> Element {
     let has_style = edit.target.read().as_ref().is_some_and(has_comic_style);
     let mut style_cast = edit.style_cast;
     let people: Vec<(String, String)> = if style_on {
-        let mut list: Vec<(String, String)> = pw_core::characters::load(&ui.data.peek()).iter()
+        let mut list: Vec<(String, String)> = p2p_core::characters::load(&ui.data.peek()).iter()
             .map(|c| (c.id().to_string(), c.get("name").trim().to_string())).filter(|(_, n)| !n.is_empty()).collect();
         list.sort_by_key(|(_, n)| n.to_lowercase());
         list
@@ -2475,16 +2475,16 @@ pub fn EditFix(edit: EditState) -> Element {
     use_hook(move || {
         let data = ui.data.peek().clone();
         workflows.set(comfy::load_edit_workflows(&data));
-        let saved = pw_core::state::load_setting(&data, "editModelFile");
-        if let Some(id) = pw_core::state::load_setting(&data, "editMine").strip_prefix("mine:").map(String::from) {
+        let saved = p2p_core::state::load_setting(&data, "editModelFile");
+        if let Some(id) = p2p_core::state::load_setting(&data, "editMine").strip_prefix("mine:").map(String::from) {
             if id == comfy::COMIC_STYLE_ID || workflows.peek().iter().any(|w| w.id == id) { mine.set(id) }
         }
-        match pw_core::state::load_setting(&data, "editInstructModel").as_str() {
+        match p2p_core::state::load_setting(&data, "editInstructModel").as_str() {
             "fibo" => instruct.set(Model::Fibo),
             "mine" if workflows.peek().iter().any(|w| w.id == *mine.peek() && w.mask().is_none()) => instruct.set(Model::Mine),
             _ => {}
         }
-        if pw_core::state::load_setting(&data, "editModelKind") == "mine" && !mine.peek().is_empty() { model.set(Model::Mine) }
+        if p2p_core::state::load_setting(&data, "editModelKind") == "mine" && !mine.peek().is_empty() { model.set(Model::Mine) }
         let address = ui.gen.peek().settings.address.clone();
         spawn(async move {
             let Ok(list) = blocking(move || crate::edit_models::installed(&address)).await else { return };
@@ -2537,22 +2537,22 @@ pub fn EditFix(edit: EditState) -> Element {
                             let masks = id == comfy::COMIC_STYLE_ID || workflows.peek().iter().find(|w| w.id == id).is_some_and(|w| w.mask().is_some());
                             mine.set(id.to_string());
                             model.set(Model::Mine);
-                            let _ = pw_core::state::save_setting(&data, "editMine", &v);
-                            let _ = pw_core::state::save_setting(&data, "editModelKind", "mine");
+                            let _ = p2p_core::state::save_setting(&data, "editMine", &v);
+                            let _ = p2p_core::state::save_setting(&data, "editModelKind", "mine");
                             if !masks {
                                 instruct.set(Model::Mine);
-                                let _ = pw_core::state::save_setting(&data, "editInstructModel", "mine");
+                                let _ = p2p_core::state::save_setting(&data, "editInstructModel", "mine");
                             }
                         } else if v == "ideogram" || v == "fibo" {
                             let m = if v == "fibo" { Model::Fibo } else { Model::Ideogram };
                             model.set(m);
                             instruct.set(m);
-                            let _ = pw_core::state::save_setting(&data, "editInstructModel", &v);
-                            let _ = pw_core::state::save_setting(&data, "editModelKind", "");
+                            let _ = p2p_core::state::save_setting(&data, "editInstructModel", &v);
+                            let _ = p2p_core::state::save_setting(&data, "editModelKind", "");
                         } else {
                             model.set(Model::Krea);
-                            let _ = pw_core::state::save_setting(&data, "editModelFile", &v);
-                            let _ = pw_core::state::save_setting(&data, "editModelKind", "");
+                            let _ = p2p_core::state::save_setting(&data, "editModelFile", &v);
+                            let _ = p2p_core::state::save_setting(&data, "editModelKind", "");
                             file.set(v);
                         }
                     },
@@ -2614,7 +2614,7 @@ pub fn EditFix(edit: EditState) -> Element {
                                     save_workflows(ui, edit);
                                     model.set(Model::Krea);
                                     if *instruct.peek() == Model::Mine { instruct.set(Model::Ideogram) }
-                                    let _ = pw_core::state::save_setting(&ui.data.peek(), "editModelKind", "");
+                                    let _ = p2p_core::state::save_setting(&ui.data.peek(), "editModelKind", "");
                                 }
                             },
                             Icon { name: "x" } }
@@ -3074,10 +3074,10 @@ fn make_take_then(ui: Ui, mut edit: EditState, prefer: bool) {
         let saved = async {
             let picture = flatten.recv::<Option<String>>().await.ok().flatten().unwrap_or_default();
             let bytes = from_data_url(&picture).ok_or("The page could not be read from the screen. Try again.")?;
-            let source = pw_core::comic::renders(&target.data, &target.page).into_iter().find(|r| r.id == target.render)
+            let source = p2p_core::comic::renders(&target.data, &target.page).into_iter().find(|r| r.id == target.render)
                 .ok_or("The take being edited is gone.")?;
-            pw_core::comic::save_render_with_workflow(
-                &target.data, &target.page, pw_core::comic::Output::ImageEdit, &names.join("; "), source.seed,
+            p2p_core::comic::save_render_with_workflow(
+                &target.data, &target.page, p2p_core::comic::Output::ImageEdit, &names.join("; "), source.seed,
                 source.art_pass().cloned(), Some("Edit tab".into()), &bytes,
             ).map_err(|e| format!("Could not save the new take: {e}"))
         }.await;
@@ -3289,7 +3289,7 @@ pub fn EditLayers(edit: EditState) -> Element {
 mod tests {
     #[test]
     fn a_damaged_list_is_not_written_over() {
-        let folder = std::env::temp_dir().join(format!("pw-edit-list-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("p2p-edit-list-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         let path = folder.join("selections.json");
         let one = vec![super::SavedSelection { id: "sel-0001".into(), name: "Selection 1".into(), prompt: String::new() }];
@@ -3323,7 +3323,7 @@ mod tests {
 
     #[test]
     fn an_older_save_of_the_tries_does_not_undo_a_newer_one() {
-        let data = std::env::temp_dir().join(format!("pw-edit-tries-{}", std::process::id()));
+        let data = std::env::temp_dir().join(format!("p2p-edit-tries-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&data);
         let target = super::Target { data: data.clone(), page: "p".into(), render: "r".into() };
         let answer = |number: usize| super::FixResult {

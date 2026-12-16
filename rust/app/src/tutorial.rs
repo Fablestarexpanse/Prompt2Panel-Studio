@@ -324,7 +324,7 @@ pub fn start_comic(mut ui: Ui) {
     document::eval("document.getElementById('comicPageViewBtn')?.click();");
     step.set(Some(0));
     let data = ui.data.peek().clone();
-    if let Err(e) = pw_core::state::save_comic_tutorial_shown(&data) {
+    if let Err(e) = p2p_core::state::save_comic_tutorial_shown(&data) {
         ui.toast("warning", format!("Could not save that the Comic tour was shown, so it may open again: {e}"));
     }
 }

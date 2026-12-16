@@ -101,11 +101,9 @@ impl Store {
         Store { data: data.into() }
     }
 
-    /// Hold `promptwaffle.lock` in the data folder for as long as the
+    /// Hold `prompt2panel.lock` in the data folder for as long as the
     /// returned file is kept: `Ok(None)` when another copy of the app holds
-    /// it. Two copies on one library each saved over the other's pages. The
-    /// name is PromptWaffle's: the first start locks PromptWaffle's folder
-    /// with it while copying from there. The system lets go of the lock when the app ends, even
+    /// it. Two copies on one library each saved over the other's pages. The system lets go of the lock when the app ends, even
     /// after a crash, so a stale file never blocks.
     pub fn lock(&self) -> Result<Option<fs::File>> {
         fs::create_dir_all(&self.data)?;
@@ -113,7 +111,7 @@ impl Store {
             .create(true)
             .truncate(false)
             .write(true)
-            .open(self.data.join("promptwaffle.lock"))?;
+            .open(self.data.join("prompt2panel.lock"))?;
         match file.try_lock() {
             Ok(()) => Ok(Some(file)),
             Err(fs::TryLockError::WouldBlock) => Ok(None),

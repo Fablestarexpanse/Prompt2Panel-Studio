@@ -1,6 +1,6 @@
 use crate::{icons::Icon, ui::Ui};
 use dioxus::prelude::*;
-use pw_core::{
+use p2p_core::{
     comic::Page,
     comic_projects,
     comic_script,
@@ -38,7 +38,7 @@ pub fn ImportScript(
             let id = comic_projects::active(&library);
             let data = comic_projects::data_for(&library, &id)?;
             let title = comic_projects::list(&library).into_iter().find(|(known, _)| *known == id).map_or_else(|| "this comic".into(), |(_, title)| title);
-            let pages: Vec<(String, String)> = pw_core::comic::pages(&data).into_iter().map(|p| (p.id().to_string(), p.name)).collect();
+            let pages: Vec<(String, String)> = p2p_core::comic::pages(&data).into_iter().map(|p| (p.id().to_string(), p.name)).collect();
             Some((id, data, title, pages))
         }
     });
@@ -285,7 +285,7 @@ pub fn ImportScript(
                             let Some(script) = preview.as_ref() else { return };
                             // A library character named on a page joins its cast,
                             // so the page prompt carries their look.
-                            let known = pw_core::characters::load(&library);
+                            let known = p2p_core::characters::load(&library);
                             let mut pages = script.pages.clone();
                             for page in &mut pages {
                                 let mut said = String::new();
@@ -297,7 +297,7 @@ pub fn ImportScript(
                                     said.push('\n');
                                 }
                                 for character in known.iter() {
-                                    if pw_core::assistant::named_in(&said, character.get("name")) {
+                                    if p2p_core::assistant::named_in(&said, character.get("name")) {
                                         page.cast_add(character.id());
                                     }
                                 }
@@ -310,14 +310,14 @@ pub fn ImportScript(
                                         error.set(format!("{page} names “{name}”, but this comic has no page by that name. Choose where it goes."));
                                         return;
                                     }
-                                    let spots: Vec<pw_core::comic::Spot> = values
+                                    let spots: Vec<p2p_core::comic::Spot> = values
                                         .iter().map(|value| match value.split_once(':') {
-                                            Some(("after", id)) => pw_core::comic::Spot::After(id.into()),
-                                            Some(("replace", id)) => pw_core::comic::Spot::Replace(id.into()),
-                                            _ if value == "first" => pw_core::comic::Spot::First,
-                                            _ => pw_core::comic::Spot::End,
+                                            Some(("after", id)) => p2p_core::comic::Spot::After(id.into()),
+                                            Some(("replace", id)) => p2p_core::comic::Spot::Replace(id.into()),
+                                            _ if value == "first" => p2p_core::comic::Spot::First,
+                                            _ => p2p_core::comic::Spot::End,
                                         }).collect();
-                                    pw_core::comic::place_pages(data, &pages, &spots).map(|()| (id.clone(), true))
+                                    p2p_core::comic::place_pages(data, &pages, &spots).map(|()| (id.clone(), true))
                                 }
                                 None => comic_projects::create_with_pages(&library, &script.title, &script.style, &pages, script.book.clone()).map(|id| (id, false)),
                             }
@@ -365,7 +365,7 @@ fn becomes(names: &[String], existing: &[(String, String)], spots: &[String]) ->
         }
         let me = format!("\u{0}{i}");
         order.iter().position(|id| *id == me)
-            .and_then(|at| pw_core::comic::renumbered(name, at + 1))
+            .and_then(|at| p2p_core::comic::renumbered(name, at + 1))
             .unwrap_or_else(|| name.clone())
     }).collect()
 }

@@ -2,7 +2,7 @@
 //! layouts. Tests that fail here are findings, not mistakes in the tests;
 //! see each test's comment for what it expects and why.
 
-use pw_core::{comic, comic_projects as projects, comic_script};
+use p2p_core::{comic, comic_projects as projects, comic_script};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 

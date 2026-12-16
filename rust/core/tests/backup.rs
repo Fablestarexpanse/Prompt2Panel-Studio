@@ -1,4 +1,4 @@
-use pw_core::backup;
+use p2p_core::backup;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -83,7 +83,7 @@ fn export_leaves_comic_renders_out_and_keeps_pages() {
 
 #[test]
 fn export_keeps_imported_pictures_and_leaves_generated_ones() {
-    use pw_core::comic;
+    use p2p_core::comic;
     let d = data();
     let mut png = std::io::Cursor::new(Vec::new());
     image::RgbImage::from_pixel(4, 6, image::Rgb([9, 9, 9])).write_to(&mut png, image::ImageFormat::Png).unwrap();
@@ -156,8 +156,8 @@ fn import_backs_up_then_writes_over_and_refuses_paths_outside() {
     // Change the data after the export; the import brings the old text back.
     fs::write(d.path().join("comics/pages/Page 1.json"), r#"{"changed":1}"#).unwrap();
     fs::write(d.path().join("comics/pages/Page 2.json"), "{}").unwrap();
-    // A hostile backup entry is left out, and so are a PromptWaffle
-    // backup's boards and loose snippets.
+    // A hostile backup entry is left out, and so are entries outside the
+    // backup's folders (loose snippets).
     let evil = d.path().join("evil.zip");
     {
         let mut z = zip::ZipWriter::new(fs::File::create(&evil).unwrap());

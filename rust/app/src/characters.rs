@@ -5,7 +5,7 @@
 use crate::icons::Icon;
 use crate::ui::Ui;
 use dioxus::prelude::*;
-use pw_core::characters::{self as ch, Character, Form, ImageRole, Picked};
+use p2p_core::characters::{self as ch, Character, Form, ImageRole, Picked};
 use std::collections::HashMap;
 
 #[derive(Clone, Default, PartialEq)]
@@ -77,7 +77,7 @@ impl Builder {
         if let Some(p) = &self.pending[n - 1] {
             return Some(format!(
                 "data:{};base64,{}",
-                pw_core::images::mime_for(&p.name),
+                p2p_core::images::mime_for(&p.name),
                 base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &p.bytes)
             ));
         }
@@ -250,10 +250,10 @@ pub(crate) fn close(mut ui: Ui) {
 /// The open comic's characters: those in a page's cast, with those pages
 /// (1-based), then those kept in the comic's own folder, on no page yet.
 fn in_comic(library: &std::path::Path, characters: &[Character]) -> Vec<(String, Vec<usize>)> {
-    let id = pw_core::comic_projects::active(library);
-    let Some(data) = pw_core::comic_projects::data_for(library, &id) else { return Vec::new() };
+    let id = p2p_core::comic_projects::active(library);
+    let Some(data) = p2p_core::comic_projects::data_for(library, &id) else { return Vec::new() };
     let mut found: Vec<(String, Vec<usize>)> = Vec::new();
-    for (n, page) in pw_core::comic::pages(&data).iter().enumerate() {
+    for (n, page) in p2p_core::comic::pages(&data).iter().enumerate() {
         for member in &page.cast {
             match found.iter_mut().find(|(k, _)| *k == member.id) {
                 Some((_, pages)) => pages.push(n + 1),
@@ -662,7 +662,7 @@ fn export_markdown(mut ui: Ui) {
         ui.toast("warning", "Fill in at least one field to export.");
         return;
     }
-    let date = pw_core::store::iso_time(pw_core::store::now_ms())[..10].to_string();
+    let date = p2p_core::store::iso_time(p2p_core::store::now_ms())[..10].to_string();
     let md = ch::markdown(&form, &date);
     let name = if form[0].is_empty() {
         "character"
@@ -705,7 +705,7 @@ pub fn CharacterBuilder() -> Element {
     let blank = ch::prompt(&b.form).trim().is_empty();
     let unchanged = !none_selected && !dirty(&b);
     let add_to_comic = b.add_to_comic;
-    let folders = pw_core::comic_projects::list(&ui.data.read());
+    let folders = p2p_core::comic_projects::list(&ui.data.read());
     let library_folder = b.library_folder.as_deref().unwrap_or("all").to_owned();
     let project_folder = b.project_folder.clone();
     let project_available = folders.iter().any(|(id, _)| *id == project_folder);
@@ -1122,13 +1122,13 @@ const TRIES: usize = 4;
 /// Where a comic keeps its reference tries: a folder of pages of its own,
 /// one per character and view, so they never show among the comic's pages.
 fn reference_folder(library: &std::path::Path) -> Option<(std::path::PathBuf, std::path::PathBuf)> {
-    let id = pw_core::comic_projects::active(library);
-    let scope = pw_core::comic_projects::data_for(library, &id)?;
+    let id = p2p_core::comic_projects::active(library);
+    let scope = p2p_core::comic_projects::data_for(library, &id)?;
     Some((scope.join("character-references"), scope.join("style-lab/active-workflow.json")))
 }
 
-fn reference_page(folder: &std::path::Path, character: &str, view: usize, create: bool) -> Option<pw_core::comic::Page> {
-    use pw_core::comic;
+fn reference_page(folder: &std::path::Path, character: &str, view: usize, create: bool) -> Option<p2p_core::comic::Page> {
+    use p2p_core::comic;
     let name = format!("Reference {character} {view}");
     if let Some(page) = comic::pages(folder).into_iter().find(|p| p.name == name) {
         return Some(page);
@@ -1161,8 +1161,8 @@ fn ReferenceMaker(id: String) -> Element {
     let has_workflow = workflow.is_file();
     let page = reference_page(&folder, &id, view(), false);
     let mut tries: Vec<(String, String)> = page.as_ref().map(|page| {
-        pw_core::comic::renders(&folder, page.id()).into_iter().filter_map(|r| {
-            let (file, _) = pw_core::comic::render_image(&folder, page.id(), &r.id)?;
+        p2p_core::comic::renders(&folder, page.id()).into_iter().filter_map(|r| {
+            let (file, _) = p2p_core::comic::render_image(&folder, page.id(), &r.id)?;
             let name = file.file_name()?.to_string_lossy().to_string();
             Some((r.id.clone(), crate::images::file_data_url(&file, &name)?))
         }).collect()
@@ -1172,7 +1172,7 @@ fn ReferenceMaker(id: String) -> Element {
     let make = {
         let (id, folder, workflow, library) = (id.clone(), folder.clone(), workflow.clone(), library.clone());
         move |_| {
-            let Some(setup) = pw_core::comfy::StyleSetup::load(&workflow) else {
+            let Some(setup) = p2p_core::comfy::StyleSetup::load(&workflow) else {
                 ui.toast("warning", "This comic has no Style Lab settings yet. In Style Lab, pick a test and press Use settings for comic.");
                 return;
             };
@@ -1182,9 +1182,9 @@ fn ReferenceMaker(id: String) -> Element {
                 return;
             };
             let name = character.get("name").trim().to_string();
-            let look = pw_core::comic::look(&character);
+            let look = p2p_core::comic::look(&character);
             let scope = folder.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
-            let style = pw_core::comic::load_comic(&scope).style.trim().to_string();
+            let style = p2p_core::comic::load_comic(&scope).style.trim().to_string();
             let mut parts = vec![if look.is_empty() { name } else { format!("{name}: {look}") }, VIEWS[view()].1.to_string(),
                 "character reference picture, plain light grey background, no other people, no text".to_string()];
             if !style.is_empty() {
@@ -1200,7 +1200,7 @@ fn ReferenceMaker(id: String) -> Element {
                     }
                     ui.gen.write().batch = Some((at + 1, TRIES));
                     let sends = ui.gen.peek().sends;
-                    let setup = pw_core::comfy::StyleSetup { seed: crate::generate::random_seed(), ..setup.clone() };
+                    let setup = p2p_core::comfy::StyleSetup { seed: crate::generate::random_seed(), ..setup.clone() };
                     crate::generate::generate_style_test(ui, folder.clone(), page_id.clone(), prompt.clone(), setup);
                     // The run is sent from a task of its own: wait for it to start.
                     for _ in 0..30 {
@@ -1225,7 +1225,7 @@ fn ReferenceMaker(id: String) -> Element {
         move |role: Option<ImageRole>| {
             let Some(render) = chosen() else { return };
             let Some(page) = reference_page(&folder, &id, view(), false) else { return };
-            let Some((file, _)) = pw_core::comic::render_image(&folder, page.id(), &render) else { return };
+            let Some((file, _)) = p2p_core::comic::render_image(&folder, page.id(), &render) else { return };
             let Ok(bytes) = std::fs::read(&file) else { return };
             let Some(character) = ch::load(&library).into_iter().find(|c| c.id() == id) else { return };
             // A free reference slot, unless the profile picture was asked for.

@@ -18,4 +18,3 @@ Prompt2Panel does not need these files: its own **Ideogram 4.6** and **Moss** wo
 
 For the edit graph, Image 1 is the page to change. For extra references, load files into Images 2–6 in ComfyUI and enable their groups in order. Then press **Use for Lettering** again and pick **P2P IMAGE – Image 1 / edit source** as the upload target. With all five extra groups bypassed, the single image input is picked by itself. The edit keeps Image 1's exact size.
 
-A workflow made for PromptWaffle, with a PromptWaffle Prompt node, still works: Prompt2Panel takes the prompt in either node.

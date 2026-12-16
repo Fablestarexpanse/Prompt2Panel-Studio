@@ -10,8 +10,6 @@ Everything is on your own computer, in
 
 Paste that into File Explorer's address bar to open it. It is outside the Prompt2Panel folder, so deleting or re-cloning the app does not remove it.
 
-**Coming from PromptWaffle.** The first time Prompt2Panel starts, it copies your comics, characters, saved styles, Style Lab tests, ComfyUI and Assistant settings, and window layout from PromptWaffle's folder (`%APPDATA%\promptwaffle\data\prompt-waffle`) into its own, and says so. Boards, snippets and wildcards stay behind. PromptWaffle's folder is only read, never changed, so PromptWaffle still works on it. If PromptWaffle is open, Prompt2Panel asks you to close it first. After that the two folders are separate: a comic changed in PromptWaffle later is not copied again. `copied-from.txt` in the data folder says where and when the copy came from.
-
 - `snippets\characters\`: your characters (JSON) and their pictures
 - `app-state.json`: settings, pane widths and the tour
 - `style-library\`, `style-lab\`: saved styles and Style Lab tests
@@ -25,7 +23,7 @@ Nothing is sent anywhere; there is no account and no telemetry. The only network
 
 Changes are saved as you make them.
 
-Only one copy of Prompt2Panel can have a library open. If you start it again (`launch.bat` twice, say), the second copy says so and closes; keep using the window that is open. The `promptwaffle.lock` file in the data folder is how it knows; it is harmless to leave there.
+Only one copy of Prompt2Panel can have a library open. If you start it again (`launch.bat` twice, say), the second copy says so and closes; keep using the window that is open. The `prompt2panel.lock` file in the data folder is how it knows; it is harmless to leave there.
 
 Deleted comics, pages, chats and Style Lab tests wait in the comic trash (**Start ▸ Trash…**) until it is emptied. Deleting a character is permanent. Back up first if you are unsure.
 

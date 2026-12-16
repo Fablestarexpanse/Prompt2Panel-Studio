@@ -2,8 +2,7 @@
 //! characters and the ComfyUI and Assistant settings with an
 //! `export_manifest.json`, import one over the data folder (after copying
 //! the current folders to `backup_before_import_<ms>`), and verify one.
-//! PromptWaffle's backups restore too: their comics and characters come
-//! in, their boards, snippets and wildcards are left out.
+//! Entries outside those folders are left out.
 
 use serde_json::{json, Map, Value};
 use std::fs;

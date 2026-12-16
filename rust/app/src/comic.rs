@@ -2,16 +2,16 @@
 //! resize, snap, split; layouts saved by name), each has its own text, and
 //! the comic's style is written once for every page. The page's prompt is
 //! put together from those. The geometry, the prompt and the files are in
-//! pw_core::comic.
+//! p2p_core::comic.
 
 #![allow(non_snake_case)]
 
 use crate::icons::Icon;
 use crate::ui::{Modal, Pending, Ui};
 use dioxus::prelude::*;
-use pw_core::{comic_book, comic_projects, comic_styles};
-use pw_core::comic::{self, Lettering, LetteringKind, Output, Page, Rect, TailSide};
-use pw_core::comfy::SeedMode;
+use p2p_core::{comic_book, comic_projects, comic_styles};
+use p2p_core::comic::{self, Lettering, LetteringKind, Output, Page, Rect, TailSide};
+use p2p_core::comfy::SeedMode;
 
 /// An Import images run is reading pictures; a second one waits.
 static IMPORTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -41,7 +41,7 @@ enum Inspector {
 }
 
 async fn export_comic(mut ui: Ui, data: std::path::PathBuf, title: String, approved: bool) {
-    let out = if let Some(answer) = std::env::var_os("PW_TEST_DIALOG_FILE") {
+    let out = if let Some(answer) = std::env::var_os("P2P_TEST_DIALOG_FILE") {
         std::fs::read_to_string(answer).ok().filter(|s| !s.trim().is_empty())
             .map(|s| std::path::PathBuf::from(s.trim()))
     } else {
@@ -90,7 +90,7 @@ fn use_render_assets(ui: Ui) {
             let parts: Vec<_> = path.split('/').collect();
             let asset = match parts.as_slice() {
                 // Before the page pattern, which has as many parts.
-                ["", "comic-render", "style-library", id] => pw_core::style_library::cover(&data, id).map(|file| (file, "image/png")),
+                ["", "comic-render", "style-library", id] => p2p_core::style_library::cover(&data, id).map(|file| (file, "image/png")),
                 ["", "comic-render", page, id] => comic::render_image(&data, page, id),
                 ["", "comic-render", "panel", project, page, id] => comic_projects::data_for(&data, project)
                     .and_then(|scope| comic::panel_try_file(&scope, page, id)).map(|file| (file, "image/png")),
@@ -159,7 +159,7 @@ pub fn ComicView() -> Element {
     // Pane widths dragged earlier (assets/splits.js).
     use_hook(move || {
         let eval = document::eval(concat!(include_str!("../assets/splits.js"), "\nstartSplits(await dioxus.recv());"));
-        let _ = eval.send(pw_core::state::load_layout(&ui.data.peek()));
+        let _ = eval.send(p2p_core::state::load_layout(&ui.data.peek()));
     });
     let mut project = use_signal(|| comic_projects::active(&ui.data.peek()));
     // Bumped to read the open comic again after pages were imported into it.
@@ -515,7 +515,7 @@ fn ComicMenu(
     start: bool,
     generating: bool,
     output: Signal<Output>,
-    people: Memo<Vec<pw_core::characters::Character>>,
+    people: Memo<Vec<p2p_core::characters::Character>>,
     all_approved: bool,
     approved_pages: usize,
     total_pages: usize,
@@ -767,7 +767,7 @@ fn ComicMenu(
                                     return ui.toast("info", format!("No page is waiting for art.{skipped} Pages that have a render are generated one at a time."));
                                 }
                                 // A Style Lab setup in use is what runs, not Generate's workflow.
-                                let workflow = pw_core::comfy::StyleSetup::load(&data.join("style-lab/active-workflow.json"))
+                                let workflow = p2p_core::comfy::StyleSetup::load(&data.join("style-lab/active-workflow.json"))
                                     .map(|setup| setup.name.unwrap_or_else(|| "the Style Lab workflow".into()))
                                     .or_else(|| ui.gen.peek().workflow_label())
                                     .unwrap_or_else(|| "no workflow yet".into());
@@ -1387,14 +1387,14 @@ fn ComicPanelTab(
     active_panel: Option<(usize, usize, String, String)>,
     proof_editable: bool,
     custom_styles: Signal<Vec<comic_styles::Preset>>,
-    people: Memo<Vec<pw_core::characters::Character>>,
+    people: Memo<Vec<p2p_core::characters::Character>>,
 ) -> Element {
     let PageStore { scope, mut page, mut selected, mut proof_row, lettering_preview, .. } = store;
     // The page's cast by @ name, for the shot box: @dex in a shot means Dex
     // is drawn in that panel.
     let at_names: Vec<(String, String)> = page.read().cast.iter()
         .filter_map(|cast| people.read().iter().find(|c| c.id() == cast.id)
-            .map(|c| (pw_core::characters::handle(c), c.get("name").trim().to_string())))
+            .map(|c| (p2p_core::characters::handle(c), c.get("name").trim().to_string())))
         .filter(|(handle, _)| !handle.is_empty())
         .collect();
     let save_page = move || store.save_page();
@@ -1448,7 +1448,7 @@ fn ComicPanelTab(
                             },
                         }
                         {
-                            let unknown = pw_core::characters::mentioned(&text, &people.read()).1
+                            let unknown = p2p_core::characters::mentioned(&text, &people.read()).1
                                 .iter().map(|n| format!("@{n}")).collect::<Vec<_>>().join(", ");
                             rsx! {
                                 div { class: "comic-at-names", role: "group", aria_label: "Characters by @ name",
@@ -1498,7 +1498,7 @@ fn ComicPanelTab(
             // chosen in it (below).
             if let Some(plan) = lettering_stage.as_ref().filter(|_| lettering_preview()) {
                 {
-                    use pw_core::comic::LetteringKind as Kind;
+                    use p2p_core::comic::LetteringKind as Kind;
                     let pieces: Vec<_> = plan.panels.iter().flat_map(|panel| panel.rows.iter().map(|row| {
                         let (icon, name) = match row.row.kind {
                             Kind::Balloon if row.row.style.shape == "burst" => ("alert-octagon", "Shout"),
@@ -2002,7 +2002,7 @@ fn ComicPageTab(
 #[component]
 fn ComicOutputTab(
     store: PageStore,
-    people: Memo<Vec<pw_core::characters::Character>>,
+    people: Memo<Vec<p2p_core::characters::Character>>,
     mode: Output,
     prompt: Result<String, String>,
     prompt_meta: String,
@@ -2368,12 +2368,12 @@ fn ComicGenerateFooter(
     store: PageStore,
     renders: Memo<Vec<comic::Render>>,
     chosen_id: Option<String>,
-    people: Memo<Vec<pw_core::characters::Character>>,
+    people: Memo<Vec<p2p_core::characters::Character>>,
     project: Signal<String>,
     mut output: Signal<Output>,
     mut applying: Signal<bool>,
     mut workflow_version: Signal<u32>,
-    adopted_workflow: Option<pw_core::comfy::StyleSetup>,
+    adopted_workflow: Option<p2p_core::comfy::StyleSetup>,
     workflow: Option<String>,
     workflow_text: String,
     workflow_negative: Option<String>,
@@ -2434,7 +2434,7 @@ fn ComicGenerateFooter(
                 // Remove text: any render but one the app lettered.
                 let removable = chosen.filter(|render| show_render && !matches!(render.output, Output::LetteringEdit | Output::LetteringOverlay))
                     .map(|render| (render.id.clone(), render.text_removal_pass()));
-                let edit_workflows: Vec<_> = pw_core::comfy::load_edit_workflows(&ui.data.peek()).into_iter().filter(|w| w.mask().is_none()).collect();
+                let edit_workflows: Vec<_> = p2p_core::comfy::load_edit_workflows(&ui.data.peek()).into_iter().filter(|w| w.mask().is_none()).collect();
                 let remove_model = lettering_workflow.clone().unwrap_or_else(|| "Ideogram 4.6 edit".into());
                 // Lettering approves too: the render being lettered (or the lettered
                 // one, when that is open) is the page's art.
@@ -2993,8 +2993,8 @@ async fn generate_outcome(ui: Ui) -> Result<(), String> {
 
 /// Run one step of the Assistant's "step by step" on the open comic, through
 /// the page store, as the buttons do. What was done, or why not.
-async fn run_step(store: PageStore, project: Signal<String>, step: pw_core::assistant::Step) -> Result<String, String> {
-    use pw_core::assistant::Step;
+async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::assistant::Step) -> Result<String, String> {
+    use p2p_core::assistant::Step;
     let PageStore { ui, scope, mut page, shared, mut render_choice, mut render_view, mut rail_version, .. } = store;
     let data = scope.peek().clone();
     let Some(number) = step.page() else { return Ok(String::new()) };
@@ -3040,7 +3040,7 @@ async fn run_step(store: PageStore, project: Signal<String>, step: pw_core::assi
                 show(made);
                 return Ok(format!("All {} panels were drawn and made into a new render of the page.", order.len()));
             }
-            let people = pw_core::characters::load(&ui.data.peek());
+            let people = p2p_core::characters::load(&ui.data.peek());
             let prompt = now.prompt(Output::Art, &shared.peek().style, &people)?;
             crate::generate::generate_comic(ui, data.clone(), id.clone(), Output::Art, prompt, now.art_pass(), now.negative_prompt.clone());
             generate_outcome(ui).await?;
@@ -3582,7 +3582,7 @@ fn ComicStage(
                                 }
                                 crate::comic_edit::EditTools {}
                                 div { class: "comic-edit-side",
-                                    div { class: "pw-split", "data-split": "editSide", title: "Drag to resize Fix and Layers; double-click for the usual width" }
+                                    div { class: "p2p-split", "data-split": "editSide", title: "Drag to resize Fix and Layers; double-click for the usual width" }
                                     crate::comic_edit::EditFix { edit: edit_tab }
                                     crate::comic_edit::EditLayers { edit: edit_tab }
                                 }
@@ -3680,7 +3680,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
     use_drop(move || crate::characters::close_comic_editor(ui));
     // The first time the Comic view is shown, its tour opens by itself.
     use_hook(move || {
-        if !pw_core::state::load_startup_state(&ui.data.peek()).comic_tutorial_shown {
+        if !p2p_core::state::load_startup_state(&ui.data.peek()).comic_tutorial_shown {
             spawn(async move {
                 tokio::time::sleep(std::time::Duration::from_millis(700)).await;
                 if ui.tour.peek().is_none() {
@@ -3727,7 +3727,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
     // (the Character Builder reloads the tree when it saves).
     let people = use_memo(move || {
         ui.characters_rev.read();
-        pw_core::characters::load(&ui.data.read())
+        p2p_core::characters::load(&ui.data.read())
     });
     let selected = use_signal(|| None::<usize>);
     let mut grab = use_signal(|| None::<Grab>);
@@ -3915,7 +3915,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
         if page.peek().id() != id {
             return ui.toast("error", "Open the page this revision was written for, then apply it again.");
         }
-        let result = pw_core::comic_script::revise(&mut page.write(), &revised);
+        let result = p2p_core::comic_script::revise(&mut page.write(), &revised);
         match result {
             Ok(()) => {
                 save_page();
@@ -3957,9 +3957,9 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
     let page_negative = page.read().negative_prompt.clone();
     // Read again when Stop using this setup moves the file aside.
     workflow_version.read();
-    let adopted_workflow = pw_core::comfy::StyleSetup::load(&scope.peek().join("style-lab/active-workflow.json"));
+    let adopted_workflow = p2p_core::comfy::StyleSetup::load(&scope.peek().join("style-lab/active-workflow.json"));
     let workflow_negative = if let Some(setup) = &adopted_workflow {
-        setup.prompt_target().and_then(|target| pw_core::comfy::negative_target(&setup.nodes, &target))
+        setup.prompt_target().and_then(|target| p2p_core::comfy::negative_target(&setup.nodes, &target))
             .and_then(|target| setup.nodes[&target.node]["inputs"][&target.input].as_str().map(str::to_owned))
     } else {
         ui.gen.read().workflow_negative_prompt().map(str::to_owned)
@@ -4167,15 +4167,15 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
             textarea { id: "comicSplitsInput", hidden: true, aria_hidden: "true",
                 oninput: move |e| {
                     let Ok(widths) = serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&e.value()) else { return };
-                    let saved = pw_core::state::save_layout(&ui.data.peek(), &widths);
+                    let saved = p2p_core::state::save_layout(&ui.data.peek(), &widths);
                     if let Err(err) = saved {
                         ui.toast("error", format!("The pane widths could not be saved: {err}"));
                     }
                 },
             }
-            div { class: "pw-split pw-split-assistant", "data-split": "assistant", title: "Drag to resize the Assistant; double-click for its usual width" }
+            div { class: "p2p-split p2p-split-assistant", "data-split": "assistant", title: "Drag to resize the Assistant; double-click for its usual width" }
             nav { class: "comic-pages", aria_label: "Comic pages",
-                div { class: "pw-split", "data-split": "pages", title: "Drag to resize the pages list, or to the left to shut it; double-click for its usual width" }
+                div { class: "p2p-split", "data-split": "pages", title: "Drag to resize the pages list, or to the left to shut it; double-click for its usual width" }
                 if importing() {
                     crate::comic_production::ImportScript {
                         library: ui.data.peek().clone(),
@@ -4265,7 +4265,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
                 }
             }
             aside { class: "comic-inspector", aria_label: "Comic inspector",
-                div { class: "pw-split", "data-split": "inspector", title: "Drag to resize the inspector, or to the right to shut it; double-click for its usual width" }
+                div { class: "p2p-split", "data-split": "inspector", title: "Drag to resize the inspector, or to the right to shut it; double-click for its usual width" }
                 // Each step shows only its own: Page has the page, the panel
                 // and its words, and what was sent; Lettering has the
                 // page's lettering and the piece chosen.
@@ -4317,7 +4317,7 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
     // Use prompt as comic style takes the look only.
     let subject_file = draft_file.with_file_name("test-subject.txt");
     let mut subject = use_signal({ let file = subject_file.clone(); move || std::fs::read_to_string(&file).unwrap_or_default() });
-    use pw_core::comfy::StyleSetup;
+    use p2p_core::comfy::StyleSetup;
     let mut selected = use_signal(|| None::<String>);
     let draft_setup = data.join("workflow-draft.json");
     let mut setup = use_signal(|| StyleSetup::load(&draft_setup));
@@ -4421,7 +4421,7 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
                 let built = tokio::task::spawn_blocking(move || crate::edit_models::art_graph(&address, &file)).await;
                 match built {
                     Ok(Ok(nodes)) => {
-                        let seed_mode = setup.peek().as_ref().map_or(pw_core::comfy::SeedMode::Hold, |s| s.seed_mode);
+                        let seed_mode = setup.peek().as_ref().map_or(p2p_core::comfy::SeedMode::Hold, |s| s.seed_mode);
                         save_draft.call(StyleSetup { nodes, target: Some(("5".into(), "value".into())), name: Some(format!("{family} · {shown}")), seed, seed_mode });
                         picked.set(String::new());
                     }
@@ -4436,7 +4436,7 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
             spawn(async move {
                 let (nodes, missing, reached) = crate::generate::bundled_art(address, index).await;
                 // A bundled workflow keeps the seed rule of the one it replaces.
-                let seed_mode = setup.peek().as_ref().map_or(pw_core::comfy::SeedMode::Hold, |s| s.seed_mode);
+                let seed_mode = setup.peek().as_ref().map_or(p2p_core::comfy::SeedMode::Hold, |s| s.seed_mode);
                 save_draft.call(StyleSetup { nodes, target: Some(("5".into(), "value".into())), name: Some(name.into()), seed, seed_mode });
                 picked.set(if !missing.is_empty() {
                     format!("ComfyUI does not have: {}. Add them to its models folder before testing.", missing.join(", "))
@@ -4547,7 +4547,7 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
                     // The workflow and every setting, LoRAs included, without
                     // the test prompt: the comic's Look stays as it is.
                     button { id: "styleUseSettings", class: "control-btn",
-                        disabled: busy || setup.read().as_ref().is_none_or(|s| pw_core::comfy::canvas_size(&s.nodes).is_none()),
+                        disabled: busy || setup.read().as_ref().is_none_or(|s| p2p_core::comfy::canvas_size(&s.nodes).is_none()),
                         title: "Render the comic's pages with this workflow and these settings. The comic's Look is not changed.",
                         onclick: move |_| {
                                 let Some(current) = setup.peek().clone() else { return };
@@ -4576,7 +4576,7 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
                                         None => return,
                                     },
                                 };
-                                let done = pw_core::style_library::save(&ui.data.peek(), &style_name.peek(), text.trim(), &current, cover.as_deref()); match done {
+                                let done = p2p_core::style_library::save(&ui.data.peek(), &style_name.peek(), text.trim(), &current, cover.as_deref()); match done {
                                     Ok(_) => {
                                         ui.toast("success", "Style saved. Browse styles shows it.");
                                         style_name.set(String::new());
@@ -4614,7 +4614,7 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
                 if *browsing.read() {
                     crate::style_library::StyleLibrary { rev: library_rev, busy,
                         on_close: move |_| browsing.set(false),
-                        on_use: move |style: pw_core::style_library::Style| {
+                        on_use: move |style: p2p_core::style_library::Style| {
                             let saved = use_draft_file.parent().map_or(Ok(()), std::fs::create_dir_all)
                                 .and_then(|()| std::fs::write(&use_draft_file, &style.prompt));
                             if let Err(e) = saved {
@@ -4718,11 +4718,11 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
                                     },
                                     "Restore test setup"
                                 }
-                                if pw_core::comfy::canvas_size(&snapshot.nodes).is_none() {
+                                if p2p_core::comfy::canvas_size(&snapshot.nodes).is_none() {
                                     p { class: "comic-hint", "This workflow has no editable image size. Choose one that can use the page dimensions from Layout." }
                                 }
                                 button { id: "styleApplySetup", class: "control-btn primary",
-                                    disabled: busy || pw_core::comfy::canvas_size(&snapshot.nodes).is_none(),
+                                    disabled: busy || p2p_core::comfy::canvas_size(&snapshot.nodes).is_none(),
                                     onclick: {
                                         let snapshot = snapshot.clone();
                                         let text = comic::test_look(&render.prompt, &subject.read()).to_string();
@@ -4792,7 +4792,7 @@ fn CharacterSwapTools(
     page: Page,
     render: comic::Render,
     data: std::path::PathBuf,
-    people: Vec<pw_core::characters::Character>,
+    people: Vec<p2p_core::characters::Character>,
     busy: bool,
     compare: EventHandler<String>,
     accept: EventHandler<Vec<comic::Cast>>,

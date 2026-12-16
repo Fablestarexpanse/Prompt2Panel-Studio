@@ -10,7 +10,7 @@ git clone https://github.com/Fablestarexpanse/Prompt2Panel-Studio.git
 
 Double-click `launch.bat` in the Prompt2Panel-Studio folder. The first run builds the app, which takes a few minutes; later runs rebuild only if the code in the folder changed. If a build fails and an earlier one is there, `launch.bat` offers to start the earlier one. Prompt2Panel needs Rust 1.89 or newer: if the build says a newer Rust is needed, run `rustup update`. To update later, close Prompt2Panel and double-click `update.bat`: it pulls the latest source and rebuilds. Prompt2Panel never looks for a new version or installs one by itself.
 
-Your data is kept outside that folder: see [Data and Backup](Data-and-Backup). If you used PromptWaffle, the first start copies your comics, characters and styles from it.
+Your data is kept outside that folder: see [Data and Backup](Data-and-Backup).
 
 ## The window
 

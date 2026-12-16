@@ -4,10 +4,6 @@ and depth nodes in krea2_guide.py.
 The prompt box is where the bundled comic workflows (workflows/comic) take
 their prompt: Prompt2Panel writes the panel's prompt into its `text` before
 each run.
-
-PromptWaffle's own pack, in custom_nodes/promptwaffle, has nodes of the
-same kind under PromptWaffle names; the two packs can be installed side by
-side, and Prompt2Panel takes a workflow with either prompt node.
 """
 
 class Prompt2PanelPrompt:

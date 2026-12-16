@@ -1,4 +1,4 @@
-use pw_core::{comfy::{SeedMode, StyleSetup}, style_library as lib};
+use p2p_core::{comfy::{SeedMode, StyleSetup}, style_library as lib};
 use serde_json::json;
 
 fn setup() -> StyleSetup {
@@ -35,7 +35,7 @@ fn a_style_saves_exports_imports_and_comes_back_from_the_trash() {
     lib::delete(data, &id, "Ink cats").unwrap();
     assert_eq!(lib::styles(data).len(), 1);
     let bin = lib::deleted(data);
-    assert_eq!((bin.len(), bin[0].kind), (1, pw_core::comic::TrashKind::Style));
+    assert_eq!((bin.len(), bin[0].kind), (1, p2p_core::comic::TrashKind::Style));
     lib::restore(data, &bin[0].id).unwrap();
     assert_eq!(lib::styles(data).len(), 2);
     assert!(lib::delete(data, "../x", "x").is_err());

@@ -56,7 +56,7 @@
   /* Transitions */
   --transition-fast: 0.15s ease;
   /* What hover and state transitions animate: paint-only, never layout. */
-  --pw-tprops: background-color, border-color, color, box-shadow, transform, opacity, filter, outline-color, fill, stroke;
+  --p2p-tprops: background-color, border-color, color, box-shadow, transform, opacity, filter, outline-color, fill, stroke;
   --transition-normal: 0.25s ease;
 }
 
@@ -104,7 +104,7 @@ body {
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
+  transition-property: var(--p2p-tprops);
 }
 
 .action-button:hover {
@@ -184,7 +184,7 @@ body {
   font-weight: 500;
   cursor: pointer;
   transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
+  transition-property: var(--p2p-tprops);
   white-space: nowrap;
   min-width: 100px;
   justify-content: flex-start;
@@ -290,7 +290,7 @@ button {
   border-radius: 4px;
   font-weight: 500;
   transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
+  transition-property: var(--p2p-tprops);
 }
 
 button:hover {
@@ -369,7 +369,7 @@ button:hover {
   margin-bottom: 15px;
   font-family: inherit;
   transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
+  transition-property: var(--p2p-tprops);
 }
 
 .modal-content textarea {
@@ -410,7 +410,7 @@ textarea {
   font-size: 0.9rem;
   line-height: 1.4;
   transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
+  transition-property: var(--p2p-tprops);
 }
 
 textarea:focus,
@@ -484,7 +484,7 @@ select {
   gap: 8px;
   font-size: 0.9rem;
   transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
+  transition-property: var(--p2p-tprops);
   border-radius: var(--radius-sm);
 }
 
@@ -526,7 +526,7 @@ select {
   opacity: 0;
   transform: translateX(100%);
   transition: 0.3s ease;
-  transition-property: var(--pw-tprops);
+  transition-property: var(--p2p-tprops);
   font-size: 0.9rem;
   font-weight: 500;
   max-width: 300px;
@@ -601,7 +601,7 @@ select {
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
+  transition-property: var(--p2p-tprops);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -796,7 +796,7 @@ select {
   cursor: pointer;
   font-size: 0.875rem;
   transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
+  transition-property: var(--p2p-tprops);
 }
 
 .tutorial-skip-btn:hover {
@@ -855,7 +855,7 @@ select {
   font-size: 0.875rem;
   font-weight: 500;
   transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
+  transition-property: var(--p2p-tprops);
   min-width: 80px;
 }
 
@@ -1437,7 +1437,7 @@ select {
   font-weight: 600;
   cursor: pointer;
   transition: 0.2s;
-  transition-property: var(--pw-tprops);
+  transition-property: var(--p2p-tprops);
   margin-right: 6px;
   margin-bottom: 4px;
 }
@@ -2369,13 +2369,13 @@ body .notyf__icon--error {
 
 /* While dragging: where the card will land, and the joint it will make. */
 
-@keyframes pw-joint-in {
+@keyframes p2p-joint-in {
   from {
     transform: scaleX(0.3);
     opacity: 0.4;
   }
 }
-@keyframes pw-join-seat {
+@keyframes p2p-join-seat {
   from {
     box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.55);
   }
@@ -2930,7 +2930,7 @@ body .notyf__icon--error {
 /* Merge: a small tab under the joint's lock, and the flash on the card the
    two became. */
 
-@keyframes pw-merged {
+@keyframes p2p-merged {
   0% { transform: scaleX(0.55); transform-origin: left center; box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.9); filter: brightness(1.9); }
   45% { transform: scaleX(1.03); transform-origin: left center; box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.25); filter: brightness(1.35); }
   100% { transform: scaleX(1); transform-origin: left center; box-shadow: 0 0 0 22px rgba(255, 255, 255, 0); filter: brightness(1); }
@@ -2940,7 +2940,7 @@ body .notyf__icon--error {
 
 /* Beside the board picker: boards save themselves, and this says so. */
 
-@keyframes pw-saved {
+@keyframes p2p-saved {
   0% { color: #4ade80; }
   60% { color: #4ade80; }
   100% { color: var(--text-secondary); }
@@ -2970,20 +2970,20 @@ body .notyf__icon--error {
 
 .comic-pane {
   --comic-preview-width: clamp(294px, calc((100dvh - 294px) * 2 / 3 + 24px), 474px);
-  /* The usual widths; a width dragged by hand (--pw-pages, --pw-inspector,
+  /* The usual widths; a width dragged by hand (--p2p-pages, --p2p-inspector,
      kept in app-state.json) wins, but never past the caps below, so a wide
      inspector saved at 1920 cannot crush the page at 1280 with the
      Assistant open. The inspector gives way first: it narrows to 250 px to
      keep 440 px for the canvas. Percentages are of this grid's width. */
-  --pw-pages-usual: clamp(122px, 12%, 164px);
-  --pw-inspector-usual: clamp(340px, 30%, 460px);
-  --pw-pages-col: min(var(--pw-pages, var(--pw-pages-usual)), 22%);
-  --pw-inspector-col: min(var(--pw-inspector, var(--pw-inspector-usual)), max(250px, 100% - var(--pw-pages-col) - 440px));
+  --p2p-pages-usual: clamp(122px, 12%, 164px);
+  --p2p-inspector-usual: clamp(340px, 30%, 460px);
+  --p2p-pages-col: min(var(--p2p-pages, var(--p2p-pages-usual)), 22%);
+  --p2p-inspector-col: min(var(--p2p-inspector, var(--p2p-inspector-usual)), max(250px, 100% - var(--p2p-pages-col) - 440px));
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template: minmax(0, 1fr) / var(--pw-pages-col) minmax(0, 1fr) var(--pw-inspector-col);
+  grid-template: minmax(0, 1fr) / var(--p2p-pages-col) minmax(0, 1fr) var(--p2p-inspector-col);
   background: var(--bg-app);
 }
 .comic-run-toolbar {
@@ -4020,8 +4020,8 @@ button.comic-page-entry:hover,
 }
 @media (max-width: 1100px) {
   .comic-pane {
-    --pw-pages-usual: 130px;
-    --pw-inspector-usual: clamp(300px, 36%, 380px);
+    --p2p-pages-usual: 130px;
+    --p2p-inspector-usual: clamp(300px, 36%, 380px);
   }
   .comic-page-thumb { flex-basis: 23px; width: 23px; height: 35px; }
 }
@@ -5157,8 +5157,8 @@ button.comic-page-entry:hover,
 .board-layout.comic-view > .assistant-panel > * { direction: ltr; }
 .board-layout.comic-view > .generate-panel:not(.assistant-panel) { z-index: 5; }
 .comic-view:has(> .assistant-panel) .comic-pane {
-  --pw-pages-usual: clamp(122px, 11%, 164px);
-  --pw-inspector-usual: clamp(260px, 26%, 400px);
+  --p2p-pages-usual: clamp(122px, 11%, 164px);
+  --p2p-inspector-usual: clamp(260px, 26%, 400px);
 }
 .comic-pane:has(.in-style-lab) .comic-inspector { display: none; }
 .comic-workspace.in-style-lab {
@@ -5566,10 +5566,10 @@ button.comic-page-entry:hover,
 /* Its width grows a little with the canvas (22%, 240-340 px); a width dragged
    by hand wins, up to 40% of the canvas. Both percentages are of the canvas
    width (.comic-stage-fit's own width is the canvas's). */
-.comic-stage-fit { --pw-edit-side-col: min(var(--pw-edit-side, clamp(240px, 22%, 340px)), 40%); }
-.comic-stage-fit:has(.comic-edit-side) { padding-right: calc(var(--pw-edit-side-col) + 24px); }
+.comic-stage-fit { --p2p-edit-side-col: min(var(--p2p-edit-side, clamp(240px, 22%, 340px)), 40%); }
+.comic-stage-fit:has(.comic-edit-side) { padding-right: calc(var(--p2p-edit-side-col) + 24px); }
 .comic-edit-side {
-  position: absolute; right: 12px; top: 12px; bottom: 12px; z-index: 3; width: var(--pw-edit-side-col);
+  position: absolute; right: 12px; top: 12px; bottom: 12px; z-index: 3; width: var(--p2p-edit-side-col);
   display: flex; flex-direction: column; gap: 8px; min-height: 0;
 }
 .comic-edit-side .comic-edit-layers { position: static; width: auto; flex: 1 1 auto; min-height: 120px; max-height: none; overflow-y: auto; }
@@ -5677,21 +5677,21 @@ button.comic-page-entry:hover,
 
 /* Drag handles between panes (assets/splits.js): a thin line that shows on hover. */
 .comic-pane, .comic-pages, .comic-inspector { position: relative; }
-.pw-split { position: absolute; top: 0; bottom: 0; width: 9px; z-index: 6; cursor: col-resize; touch-action: none; }
-.pw-split::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 1px; background: transparent; transition: background .12s; }
-.pw-split:hover::after, .pw-splitting .pw-split::after { background: var(--accent-primary, #5d5cf0); width: 2px; left: 3px; }
-.comic-pages > .pw-split { right: -5px; }
-.comic-inspector > .pw-split, .comic-edit-side > .pw-split { left: -5px; }
-.comic-edit-side > .pw-split { left: -12px; }
-.pw-split-assistant { right: -5px; display: none; }
-.comic-view:has(> .assistant-panel) .pw-split-assistant { display: block; }
-.board-layout.comic-view > .assistant-panel { width: var(--pw-assistant, 400px); box-sizing: border-box; }
-.pw-splitting, .pw-splitting * { cursor: col-resize !important; user-select: none !important; }
+.p2p-split { position: absolute; top: 0; bottom: 0; width: 9px; z-index: 6; cursor: col-resize; touch-action: none; }
+.p2p-split::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 1px; background: transparent; transition: background .12s; }
+.p2p-split:hover::after, .p2p-splitting .p2p-split::after { background: var(--accent-primary, #5d5cf0); width: 2px; left: 3px; }
+.comic-pages > .p2p-split { right: -5px; }
+.comic-inspector > .p2p-split, .comic-edit-side > .p2p-split { left: -5px; }
+.comic-edit-side > .p2p-split { left: -12px; }
+.p2p-split-assistant { right: -5px; display: none; }
+.comic-view:has(> .assistant-panel) .p2p-split-assistant { display: block; }
+.board-layout.comic-view > .assistant-panel { width: var(--p2p-assistant, 400px); box-sizing: border-box; }
+.p2p-splitting, .p2p-splitting * { cursor: col-resize !important; user-select: none !important; }
 /* Shut to a strip: only the handle shows; drag it to open. */
-[data-pages-shut] .comic-pages > :not(.pw-split), [data-inspector-shut] .comic-inspector > :not(.pw-split) { visibility: hidden; }
+[data-pages-shut] .comic-pages > :not(.p2p-split), [data-inspector-shut] .comic-inspector > :not(.p2p-split) { visibility: hidden; }
 [data-pages-shut] .comic-pages, [data-inspector-shut] .comic-inspector { overflow: hidden; padding: 0; min-width: 0; background: var(--bg-panel); }
-[data-pages-shut] .comic-pages > .pw-split, [data-inspector-shut] .comic-inspector > .pw-split { left: 0; right: 0; width: auto; }
-[data-pages-shut] .comic-pages > .pw-split::after, [data-inspector-shut] .comic-inspector > .pw-split::after { left: 6px; width: 2px; background: var(--border-medium); }
+[data-pages-shut] .comic-pages > .p2p-split, [data-inspector-shut] .comic-inspector > .p2p-split { left: 0; right: 0; width: auto; }
+[data-pages-shut] .comic-pages > .p2p-split::after, [data-inspector-shut] .comic-inspector > .p2p-split::after { left: 6px; width: 2px; background: var(--border-medium); }
 
 /* Comic Edit: the tool box as even squares in coloured groups (audit D). */
 .comic-stage-fit:has(.comic-edit-tools) { padding-left: 124px; }
@@ -5849,7 +5849,7 @@ button.comic-page-entry:hover,
 /* K1 (the Assistant's part): a saved drag width never takes more than a
    third of the window. The Comic layout itself is the other fixer's. */
 .board-layout.comic-view > .assistant-panel {
-  width: min(var(--pw-assistant, 400px), 32vw);
+  width: min(var(--p2p-assistant, 400px), 32vw);
 }
 /* P1: Generate (or Cancel) and its status stay at the panel's foot while
    the settings above scroll. */
@@ -5989,7 +5989,7 @@ button.comic-page-entry:hover,
   box-sizing: border-box; min-width: 0; min-height: 52px; padding: 7px 0 7px 12px;
   border-right: 0; border-bottom: 1px solid var(--border-subtle);
 }
-.comic-pane:has(> .in-style-lab) > .comic-pages > .pw-split { display: none; }
+.comic-pane:has(> .in-style-lab) > .comic-pages > .p2p-split { display: none; }
 .comic-pane:has(> .in-style-lab) .comic-project-controls { display: flex; align-items: center; padding: 0; }
 .comic-pane:has(> .in-style-lab) .comic-project-controls .comic-select { width: auto; max-width: 220px; }
 .comic-workspace.in-style-lab { display: contents; }
@@ -6143,9 +6143,9 @@ button.comic-page-entry:hover,
 .comic-edit-spinner.now { border-top-color: #a78bfa; animation: spin .8s linear infinite; }
 .comic-edit-working {
   position: absolute; z-index: 3; pointer-events: none; border: 2px solid #a78bfa; border-radius: 3px;
-  background: #a78bfa14; animation: pw-edit-working 1.4s ease-in-out infinite;
+  background: #a78bfa14; animation: p2p-edit-working 1.4s ease-in-out infinite;
 }
-@keyframes pw-edit-working { 50% { background: #a78bfa33; box-shadow: 0 0 14px #a78bfa88; } }
+@keyframes p2p-edit-working { 50% { background: #a78bfa33; box-shadow: 0 0 14px #a78bfa88; } }
 .comic-edit-deselect { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; }
 .comic-edit-deselect svg { width: 14px; height: 14px; }
 /* By words: the box that opens where the page was clicked. */

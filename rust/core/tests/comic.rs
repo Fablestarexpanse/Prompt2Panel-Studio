@@ -1,6 +1,6 @@
 //! Comic page layouts: presets, splitting, snapping, reading order, files.
 
-use pw_core::comic::{
+use p2p_core::comic::{
     delete_layout, delete_page, is_saved, layouts, load_comic, load_page, new_page, pages, presets,
     rename_page, save_comic, save_layout, save_page, tiers, Comic, Lettering, LetteringKind, Output, Page, Rect, GUTTER, HEIGHT,
     MARGIN, MIN, WIDTH,
@@ -8,7 +8,7 @@ use pw_core::comic::{
 
 #[test]
 fn a_dual_character_swap_tracks_the_render_cast_and_reference_order() {
-    use pw_core::{characters, comic};
+    use p2p_core::{characters, comic};
 
     let mut people = ["Ivo", "Lena", "Kade", "Mira"].map(|name| {
         let mut character = characters::new_character();
@@ -51,7 +51,7 @@ fn a_dual_character_swap_tracks_the_render_cast_and_reference_order() {
 
 #[test]
 fn comic_renders_keep_their_source_page_after_a_rename_and_reopen() {
-    use pw_core::comic::{render_image, renders, save_render};
+    use p2p_core::comic::{render_image, renders, save_render};
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path();
     let mut page: Page = serde_json::from_value(serde_json::json!({
@@ -89,7 +89,7 @@ fn comic_renders_keep_their_source_page_after_a_rename_and_reopen() {
 
 #[test]
 fn lettering_uses_the_selected_renders_switches_and_original_geometry() {
-    use pw_core::comic::save_render;
+    use p2p_core::comic::save_render;
     let dir = tempfile::tempdir().unwrap();
     let mut page = Page::new("Page 1", tiers("test", &[1]));
     page.art_sfx = true;
@@ -122,7 +122,7 @@ fn lettering_uses_the_selected_renders_switches_and_original_geometry() {
 
 #[test]
 fn the_overlay_plan_keeps_two_speakers_and_a_thought_separate() {
-    use pw_core::comic::{save_render, LetteringPoint, TailSide};
+    use p2p_core::comic::{save_render, LetteringPoint, TailSide};
     let dir = tempfile::tempdir().unwrap();
     let mut page = Page::new("Page 1", tiers("test", &[1, 1]));
     page.edit_lettering(0, |rows| rows.extend([
@@ -501,7 +501,7 @@ fn pages_are_listed_in_order_renamed_and_the_last_open_one_comes_back() {
 
 #[test]
 fn the_pages_characters_are_described_after_the_style() {
-    use pw_core::characters::Character;
+    use p2p_core::characters::Character;
     let person = |id: &str, fields: &[(&str, &str)]| {
         let mut c = Character::default();
         c.data.insert("id".into(), id.into());
@@ -546,7 +546,7 @@ fn the_pages_characters_are_described_after_the_style() {
 
 #[test]
 fn page_art_direction_keeps_the_shared_default_and_only_sends_selected_cast() {
-    use pw_core::characters::Character;
+    use p2p_core::characters::Character;
     let character = |id: &str, name: &str| {
         let mut character = Character::default();
         character.data.insert("id".into(), id.into());
@@ -585,7 +585,7 @@ fn page_art_direction_keeps_the_shared_default_and_only_sends_selected_cast() {
 
 #[test]
 fn a_page_takes_another_format_and_its_panels_stretch_with_it() {
-    use pw_core::comic::{format_named, presets_for, FORMATS, MIN};
+    use p2p_core::comic::{format_named, presets_for, FORMATS, MIN};
     for (name, width, height) in FORMATS {
         assert!(width % 16.0 == 0.0 && height % 16.0 == 0.0, "{name}");
         assert_eq!(format_named(name), Some((width, height)));
@@ -671,21 +671,21 @@ fn every_page_takes_one_size_and_reading_direction() {
         }
         p.layout.rtl = true;
     };
-    assert_eq!(pw_core::comic::change_every_page(data, change).unwrap(), 2);
+    assert_eq!(p2p_core::comic::change_every_page(data, change).unwrap(), 2);
     let pages = pages(data);
     assert!(pages.iter().all(|p| (p.layout.width, p.layout.height, p.layout.rtl) == (width, height, true)));
     let one = pages.iter().find(|p| p.name == "Page 1").unwrap();
     assert_eq!(one.texts, vec!["the cat".to_string(), "the dog".to_string()], "the panels keep their words");
     assert!(one.layout.panels.iter().all(|r| r.x + r.w <= width && r.y + r.h <= height), "panels fit the new page");
     // Already that way: nothing is written again.
-    assert_eq!(pw_core::comic::change_every_page(data, change).unwrap(), 0);
+    assert_eq!(p2p_core::comic::change_every_page(data, change).unwrap(), 0);
 }
 
 #[test]
 fn panels_drawn_on_their_own_are_sized_placed_and_joined_into_a_page() {
     // He asked for "panel by panel ... know the dimension of the panel it is
     // generating or allow user to set size ... and crop or zoom to fit it".
-    use pw_core::comic::{compose_panels, panel_try_file, save_panel_try, PanelFit};
+    use p2p_core::comic::{compose_panels, panel_try_file, save_panel_try, PanelFit};
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path();
     let mut page = Page::new("Panels", tiers("test", &[1, 1]));
@@ -744,7 +744,7 @@ fn panels_drawn_on_their_own_are_sized_placed_and_joined_into_a_page() {
 fn panels_are_found_in_a_page_picture_by_their_gutters_and_the_frames_moved_onto_them() {
     // A white page with three panels the model drew where it liked: one wide
     // on top, two below with an offset gutter.
-    let dir = std::env::temp_dir().join(format!("pw-find-panels-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("p2p-find-panels-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("page.png");
     let drawn = [(30u32, 40u32, 960u32, 700u32), (30, 790, 470, 700), (530, 790, 460, 700)];
@@ -753,7 +753,7 @@ fn panels_are_found_in_a_page_picture_by_their_gutters_and_the_frames_moved_onto
         if inside { image::Rgb([40, 90, (x % 200) as u8]) } else { image::Rgb([245, 245, 245]) }
     });
     picture.save(&file).unwrap();
-    let (w, h, found) = pw_core::comic::find_panels(&file).unwrap();
+    let (w, h, found) = p2p_core::comic::find_panels(&file).unwrap();
     assert_eq!((w, h, found.len()), (1024, 1536, 3));
     let page = Page::new("Fit", tiers("Fit", &[1, 2]));
     let fitted = page.layout.fitted_to(&found, f64::from(w), f64::from(h)).unwrap();
@@ -785,12 +785,12 @@ fn a_mask_gives_one_box_per_head_and_drops_specks() {
     }
     let mut png = Vec::new();
     mask.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
-    let boxes = pw_core::comic::mask_boxes(&png);
+    let boxes = p2p_core::comic::mask_boxes(&png);
     assert_eq!(boxes.len(), 2, "{boxes:?}");
     let near = |a: f64, b: f64| (a - b).abs() < 0.02;
     assert!(boxes.iter().any(|b| near(b.x, 0.1) && near(b.y, 0.1) && near(b.w, 0.2) && near(b.h, 1.0 / 6.0)), "{boxes:?}");
     assert!(boxes.iter().any(|b| near(b.x, 0.625) && near(b.y, 0.5) && near(b.w, 0.3) && near(b.h, 0.15)), "{boxes:?}");
-    assert!(pw_core::comic::mask_boxes(b"not a picture").is_empty());
+    assert!(p2p_core::comic::mask_boxes(b"not a picture").is_empty());
 }
 
 #[test]
@@ -802,23 +802,23 @@ fn each_head_goes_to_the_character_whose_mask_covers_it() {
         mask.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).unwrap();
         out
     };
-    let rect = |x: f64| pw_core::comic::Rect { x, y: 0.1, w: 0.2, h: 0.1 };
-    let page = pw_core::comic::Rect { x: 0.0, y: 0.0, w: 1.0, h: 1.0 };
+    let rect = |x: f64| p2p_core::comic::Rect { x, y: 0.1, w: 0.2, h: 0.1 };
+    let page = p2p_core::comic::Rect { x: 0.0, y: 0.0, w: 1.0, h: 1.0 };
     let masks = [("Rosa".to_string(), page, png(0, 80)), ("Dex".to_string(), page, png(80, 80))];
-    let faces = pw_core::comic::whose_heads(vec![rect(0.1), rect(0.7), rect(0.75)], &masks);
+    let faces = p2p_core::comic::whose_heads(vec![rect(0.1), rect(0.7), rect(0.75)], &masks);
     assert_eq!(faces[0].who, "Rosa");
     // Dex has one head in this part: the one his mask covers better.
     assert_eq!([faces[1].who.as_str(), faces[2].who.as_str()].iter().filter(|w| **w == "Dex").count(), 1);
-    assert!(pw_core::comic::whose_heads(vec![rect(0.1)], &[])[0].who.is_empty());
+    assert!(p2p_core::comic::whose_heads(vec![rect(0.1)], &[])[0].who.is_empty());
     // A mask of the left half of the picture does not name a head on the right.
-    let left = pw_core::comic::Rect { x: 0.0, y: 0.0, w: 0.5, h: 1.0 };
-    let faces = pw_core::comic::whose_heads(vec![rect(0.7)], &[("Rosa".to_string(), left, png(0, 160))]);
+    let left = p2p_core::comic::Rect { x: 0.0, y: 0.0, w: 0.5, h: 1.0 };
+    let faces = p2p_core::comic::whose_heads(vec![rect(0.7)], &[("Rosa".to_string(), left, png(0, 160))]);
     assert!(faces[0].who.is_empty());
 }
 
 #[test]
 fn a_style_test_s_subject_is_not_part_of_its_look() {
-    use pw_core::comic::test_look;
+    use p2p_core::comic::test_look;
     let sent = "a scarred captain in a dim airlock. Gritty ink, cold blue light";
     assert_eq!(test_look(sent, "a scarred captain in a dim airlock"), "Gritty ink, cold blue light");
     assert_eq!(test_look(sent, " a scarred captain in a dim airlock "), "Gritty ink, cold blue light");
@@ -838,7 +838,7 @@ fn panels_are_found_in_a_small_picture_with_thin_gutters() {
         if inside { image::Rgb([40, 90, (x % 200) as u8]) } else { image::Rgb([235, 225, 200]) }
     });
     picture.save(&file).unwrap();
-    let (_, _, found) = pw_core::comic::find_panels(&file).unwrap();
+    let (_, _, found) = p2p_core::comic::find_panels(&file).unwrap();
     assert_eq!(found.len(), 3);
     // An imported page has one frame: the panels found become its frames.
     let mut page = Page::new("Imported", tiers("Imported", &[1]));
@@ -850,7 +850,7 @@ fn panels_are_found_in_a_small_picture_with_thin_gutters() {
 
 #[test]
 fn a_panel_prompt_names_only_the_cast_its_shot_names() {
-    use pw_core::{characters, comic};
+    use p2p_core::{characters, comic};
     let people = ["Rosa Quintero", "Dex Okafor", "Mira Hale"].map(|name| {
         let mut character = characters::new_character();
         character.data.insert("name".into(), serde_json::json!(name));
@@ -870,7 +870,7 @@ fn a_panel_prompt_names_only_the_cast_its_shot_names() {
 
 #[test]
 fn a_page_with_at_names_draws_only_the_people_named_with_at() {
-    use pw_core::{characters, comic};
+    use p2p_core::{characters, comic};
     let people = ["Rosa Quintero", "Dex Okafor", "Mira Hale"].map(|name| {
         let mut character = characters::new_character();
         character.data.insert("name".into(), serde_json::json!(name));
@@ -891,5 +891,5 @@ fn a_page_with_at_names_draws_only_the_people_named_with_at() {
     let full = page.prompt(Output::Art, "ink comic", &people).unwrap();
     assert!(full.contains("Rosa Quintero and Mira Hale walk on.") && !full.contains("@rosa"));
     // Lettering still finds who speaks in an @-named shot.
-    assert!(pw_core::assistant::named_in(page.text(1), "Mira Hale"));
+    assert!(p2p_core::assistant::named_in(page.text(1), "Mira Hale"));
 }

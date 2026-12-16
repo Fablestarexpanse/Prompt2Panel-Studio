@@ -1,13 +1,13 @@
 //! Runs in ComfyUI through its HTTP API, and the Generate panel: the
 //! workflow comic pages fall back to, lettering's edit workflow, and the
-//! pictures that come back (pw_core::comfy has the rules).
+//! pictures that come back (p2p_core::comfy has the rules).
 
 use crate::icons::Icon;
 use crate::ui::Ui;
 use base64::Engine;
 use dioxus::prelude::*;
-use pw_core::comfy::{self, LetteringWorkflow, Run, SeedMode, Settings, Target};
-use pw_core::comic::{ArtPass, Output};
+use p2p_core::comfy::{self, LetteringWorkflow, Run, SeedMode, Settings, Target};
+use p2p_core::comic::{ArtPass, Output};
 use serde_json::{json, Map, Value};
 use std::hash::{BuildHasher, Hasher};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -350,7 +350,7 @@ fn fetch_shot(address: &str, image: &comfy::Image, prompt: &str, seed: u64) -> O
         name: image.filename.clone(),
         src: format!(
             "data:{};base64,{}",
-            pw_core::images::mime_for(&image.filename),
+            p2p_core::images::mime_for(&image.filename),
             base64::engine::general_purpose::STANDARD.encode(bytes)
         ),
         prompt: prompt.to_string(),
@@ -944,7 +944,7 @@ pub(crate) fn generate_panels(mut ui: Ui, data: std::path::PathBuf, page_id: Str
                 }
                 ui.gen.write().batch = Some((at + 1, total));
             }
-            let Some(page) = pw_core::comic::pages(&data).into_iter().find(|p| p.id() == page_id) else {
+            let Some(page) = p2p_core::comic::pages(&data).into_iter().find(|p| p.id() == page_id) else {
                 ui.gen.write().batch = None;
                 return say(ui, "The page was deleted.", true);
             };
@@ -952,8 +952,8 @@ pub(crate) fn generate_panels(mut ui: Ui, data: std::path::PathBuf, page_id: Str
                 ui.gen.write().batch = None;
                 return say(ui, format!("Panel {} has no size to draw at.", panel + 1), true);
             };
-            let style = pw_core::comic::load_comic(&data).style;
-            let people = pw_core::characters::load(&ui.data.peek());
+            let style = p2p_core::comic::load_comic(&data).style;
+            let people = p2p_core::characters::load(&ui.data.peek());
             let prompt = page.panel_prompt(panel, &style, &people);
             queue_prompt(ui, || prompt, "This panel has nothing to draw.", Some(ComicRun {
                 data: data.clone(), page: page_id.clone(), output: Output::Art, art_pass: None, input_render: None,
@@ -985,7 +985,7 @@ pub(crate) fn generate_panels(mut ui: Ui, data: std::path::PathBuf, page_id: Str
 /// again from the library when its turn comes, so changes made to it while
 /// earlier pages were being made are used; a page deleted or given a
 /// render meanwhile is passed over.
-pub(crate) fn generate_comic_pages(mut ui: Ui, data: std::path::PathBuf, output: Output, pages: Vec<(pw_core::comic::Page, String)>) {
+pub(crate) fn generate_comic_pages(mut ui: Ui, data: std::path::PathBuf, output: Output, pages: Vec<(p2p_core::comic::Page, String)>) {
     if pages.is_empty() || ui.gen.peek().busy() || ui.gen.peek().batch.is_some() {
         return;
     }
@@ -1003,18 +1003,18 @@ pub(crate) fn generate_comic_pages(mut ui: Ui, data: std::path::PathBuf, output:
                 return;
             }
             ui.gen.write().batch = Some((at + 1, total));
-            let Some(page) = pw_core::comic::pages(&data).into_iter().find(|now| now.id() == page.id()) else {
+            let Some(page) = p2p_core::comic::pages(&data).into_iter().find(|now| now.id() == page.id()) else {
                 passed += 1;
                 continue;
             };
             // Given a render meanwhile (by hand, or from another run): it
             // is no longer waiting for art.
-            if !pw_core::comic::renders(&data, page.id()).is_empty() {
+            if !p2p_core::comic::renders(&data, page.id()).is_empty() {
                 passed += 1;
                 continue;
             }
-            let style = pw_core::comic::load_comic(&data).style;
-            let people = pw_core::characters::load(&ui.data.peek());
+            let style = p2p_core::comic::load_comic(&data).style;
+            let people = p2p_core::characters::load(&ui.data.peek());
             let prompt = match page.prompt(output, &style, &people) {
                 Ok(prompt) => prompt,
                 Err(why) => {
@@ -1089,27 +1089,27 @@ pub(crate) fn clean_comic_art(ui: Ui, data: std::path::PathBuf, page: String, re
 pub(crate) fn swap_comic_characters(
     mut ui: Ui,
     data: std::path::PathBuf,
-    page: &pw_core::comic::Page,
-    render: &pw_core::comic::Render,
-    replacements: &[pw_core::comic::CharacterReplacement],
+    page: &p2p_core::comic::Page,
+    render: &p2p_core::comic::Render,
+    replacements: &[p2p_core::comic::CharacterReplacement],
     panels: &[usize],
 ) {
     let result = (|| {
         let layout = render.swap_layout(page);
         let art_pass = page.swap_art_pass(render, replacements, panels.len() == layout.panels.len())?;
         let library = ui.data.peek();
-        let people = pw_core::characters::load(&library);
-        let prompt = pw_core::comic::character_swap_prompt(replacements, &people)?;
+        let people = p2p_core::characters::load(&library);
+        let prompt = p2p_core::comic::character_swap_prompt(replacements, &people)?;
         let references = replacements.iter().map(|swap| {
             let person = people.iter().find(|person| person.id() == swap.to).ok_or("The replacement character is missing.")?;
             let file = if swap.picture == 0 { person.reference_sheet_file(&library) } else { person.reference_file(&library, swap.picture) };
             file.ok_or_else(|| format!("{} needs a saved reference picture.", person.get("name")))
         }).collect::<Result<Vec<_>, _>>()?;
-        let file = pw_core::comic::render_image(&data, page.id(), &render.id)
+        let file = p2p_core::comic::render_image(&data, page.id(), &render.id)
             .ok_or("Could not find the source render.")?.0;
-        let regions = pw_core::comic::edit_regions(layout, &file, panels)?;
+        let regions = p2p_core::comic::edit_regions(layout, &file, panels)?;
         let prompts = replacements.iter().map(|replacement| {
-            let prompt = pw_core::comic::character_swap_prompt(std::slice::from_ref(replacement), &people)?;
+            let prompt = p2p_core::comic::character_swap_prompt(std::slice::from_ref(replacement), &people)?;
             Ok(format!(
                 "Image 1 is a single cropped comic panel. Trace the person's existing outline and keep the exact head angle, body angle, limb positions and gaze. Ignore the reference's pose and use it only to transfer the new identity and costume. If the specified person is absent, return image 1 unchanged.\n\n{prompt}"
             ))
@@ -1178,7 +1178,7 @@ struct SwapRun {
     /// The bundled Ideogram edit graph, its models found in ComfyUI.
     recipe: Map<String, Value>,
     references: Vec<std::path::PathBuf>,
-    regions: Vec<pw_core::comic::EditRegion>,
+    regions: Vec<p2p_core::comic::EditRegion>,
     prompts: Vec<String>,
 }
 
@@ -1203,7 +1203,7 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
             ui.gen.write().open = true;
             return say(ui, "Choose the page image and prompt inputs for the lettering workflow.", true);
         };
-        let Some((file, mime)) = pw_core::comic::render_image(&run.data, &run.page, id) else {
+        let Some((file, mime)) = p2p_core::comic::render_image(&run.data, &run.page, id) else {
             return say(ui, "The selected render is missing from the library.", true);
         };
         let extension = file.extension().and_then(|e| e.to_str()).unwrap_or("png");
@@ -1263,7 +1263,7 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
     // A Style Lab test is drawn at the comic's page size, so it shows how a
     // page will look (it ran at the Generate panel's size before).
     if let Some(run) = comic.as_ref().filter(|run| run.style_test.is_some()) {
-        if let Some(page) = pw_core::comic::pages(&run.data).into_iter().find(|p| p.id() == run.page) {
+        if let Some(page) = p2p_core::comic::pages(&run.data).into_iter().find(|p| p.id() == run.page) {
             let _ = comfy::put_canvas_size(&mut prepared, comfy::CanvasSize { width: page.layout.width as u32, height: page.layout.height as u32 });
         }
     }
@@ -1314,7 +1314,7 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
                     .filter(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_alphanumeric()))
                     .ok_or("The character reference needs a valid image extension.")?;
                 let filename = format!("swap-character-{}.{extension}", i + 1);
-                let image = upload_page(&a, file, pw_core::images::mime_for(&filename), &filename)?;
+                let image = upload_page(&a, file, p2p_core::images::mime_for(&filename), &filename)?;
                 if !comfy::put_input_image(&mut prepared, &(201 + i * 2).to_string(), &image) {
                     return Err("The character reference input is missing from the edit workflow.".into());
                 }
@@ -1437,14 +1437,14 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
                 let panel = run.panel.map(|(i, _)| i).unwrap_or_default();
                 for shot in &shots {
                     let kept = shot_bytes(shot).ok_or_else(|| std::io::Error::other("The picture could not be read"))
-                        .and_then(|bytes| pw_core::comic::save_panel_try(&run.data, &run.page, &bytes))
+                        .and_then(|bytes| p2p_core::comic::save_panel_try(&run.data, &run.page, &bytes))
                         .and_then(|(id, w, h)| {
-                            let mut page = pw_core::comic::pages(&run.data).into_iter().find(|p| p.id() == run.page)
+                            let mut page = p2p_core::comic::pages(&run.data).into_iter().find(|p| p.id() == run.page)
                                 .ok_or_else(|| std::io::Error::other("The page for this panel no longer exists"))?;
                             let art = page.panel_art_mut(panel);
                             art.tries.push(id.clone());
                             art.chosen = Some((id.clone(), w, h));
-                            pw_core::comic::save_page(&run.data, &page)?;
+                            p2p_core::comic::save_page(&run.data, &page)?;
                             Ok((id, w, h))
                         });
                     match kept {
@@ -1455,11 +1455,11 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
             } else if let Some(run) = comic {
                 for shot in &shots {
                     let stored = shot_bytes(shot).ok_or_else(|| std::io::Error::other("The picture could not be read"))
-                        .and_then(|bytes| pw_core::comic::save_render_with_workflow(&run.data, &run.page, run.output, &prompt, seed, run.art_pass.clone(), workflow_name.clone(), &bytes));
+                        .and_then(|bytes| p2p_core::comic::save_render_with_workflow(&run.data, &run.page, run.output, &prompt, seed, run.art_pass.clone(), workflow_name.clone(), &bytes));
                     match stored {
                         Ok(render) => {
                             if let Some(setup) = &style_test {
-                                let result = pw_core::comic::render_image(&run.data, &run.page, &render.id)
+                                let result = p2p_core::comic::render_image(&run.data, &run.page, &render.id)
                                     .and_then(|(file, _)| file.parent().map(|folder| folder.join("setup.json")))
                                     .ok_or_else(|| std::io::Error::other("The style test image is missing"))
                                     .and_then(|path| setup.save(&path));
@@ -1541,11 +1541,11 @@ pub(crate) fn cancel(mut ui: Ui) {
 #[component]
 pub fn GeneratePanel() -> Element {
     let mut ui = use_context::<Ui>();
-    // With `PW_TEST_SHOTS` set (image paths, `;` between them) the panel
+    // With `P2P_TEST_SHOTS` set (image paths, `;` between them) the panel
     // starts with those as generated pictures, so what is done with a
-    // picture can be tried without a ComfyUI run. As PW_TEST_DIALOG_FILE.
+    // picture can be tried without a ComfyUI run. As P2P_TEST_DIALOG_FILE.
     use_hook(move || {
-        let Some(list) = std::env::var_os("PW_TEST_SHOTS") else { return };
+        let Some(list) = std::env::var_os("P2P_TEST_SHOTS") else { return };
         for path in list.to_string_lossy().split(';').filter(|p| !p.is_empty()) {
             let file = std::path::Path::new(path);
             let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -1579,7 +1579,7 @@ pub fn GeneratePanel() -> Element {
         return rsx! {};
     }
     let model_list = models.read().clone().unwrap_or_default();
-    let saved_styles = pw_core::style_library::styles(&ui.data.read());
+    let saved_styles = p2p_core::style_library::styles(&ui.data.read());
     // Runs of one family, each with the index of its first model.
     let mut model_groups: Vec<(&str, usize, Vec<&str>)> = Vec::new();
     for (index, (family, file)) in model_list.iter().enumerate() {
@@ -1913,7 +1913,7 @@ fn as_character(mut ui: Ui, shot: &Shot) {
 
 #[component]
 fn AssignShotImage(shot: Shot) -> Element {
-    use pw_core::characters::{self as characters, ImageRole, Picked};
+    use p2p_core::characters::{self as characters, ImageRole, Picked};
 
     let mut ui = use_context::<Ui>();
     let mut open = use_signal(|| false);
@@ -1926,7 +1926,7 @@ fn AssignShotImage(shot: Shot) -> Element {
     if visible {
         ui.characters_rev.read();
         let data = ui.data.read();
-        let projects = pw_core::comic_projects::list(&data);
+        let projects = p2p_core::comic_projects::list(&data);
         for character in characters::load(&data) {
             let folder = if character.project_id().is_empty() {
                 "Shared"

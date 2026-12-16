@@ -4,7 +4,7 @@ use crate::icons::Icon;
 use crate::ui::Ui;
 use base64::Engine;
 use dioxus::prelude::*;
-use pw_core::images as img;
+use p2p_core::images as img;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
@@ -15,7 +15,7 @@ use std::sync::{LazyLock, Mutex};
 pub fn portrait_url(data: &std::path::Path, rel: &str) -> Option<String> {
     static PORTRAITS: LazyLock<Mutex<HashMap<PathBuf, (std::time::SystemTime, String)>>> =
         LazyLock::new(Default::default);
-    let file = pw_core::characters::image_file(data, rel).filter(|_| !rel.is_empty())?;
+    let file = p2p_core::characters::image_file(data, rel).filter(|_| !rel.is_empty())?;
     let modified = std::fs::metadata(&file).and_then(|m| m.modified()).ok()?;
     let mut cache = PORTRAITS.lock().ok()?;
     if let Some((at, url)) = cache.get(&file) {

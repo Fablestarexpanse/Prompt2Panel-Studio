@@ -238,8 +238,7 @@ pub const SCRIPT_RULES: &str = "comic-script";
 /// What is written to the folder the script rules file goes in.
 const README: &str = "A file named comic-script.md in this folder replaces Prompt2Panel's built-in rules for writing a comic script.\n\nThe built-in rules are the file skills/prompt2panel-comic-script/SKILL.md in Prompt2Panel's source; start from a copy of that, because the importer only reads the format it describes.\n\nOther files here are not read.\n";
 
-/// The folder `comic-script.md` goes in (named for the prompt tasks it held
-/// in PromptWaffle; copied libraries keep it).
+/// The folder `comic-script.md` goes in.
 pub fn tasks_dir(data: &Path) -> PathBuf {
     data.join("assistant").join("tasks")
 }
@@ -788,7 +787,7 @@ mod tests {
 
     #[test]
     fn settings_round_trip_and_default_off() {
-        let dir = std::env::temp_dir().join(format!("pw-assistant-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("p2p-assistant-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(Settings::load(&dir), Settings::default());
         assert!(!Settings::default().enabled);
@@ -961,7 +960,7 @@ mod tests {
 
     #[test]
     fn the_script_rules_are_the_users_file_when_there_is_one() {
-        let dir = std::env::temp_dir().join(format!("pw-assistant-tasks-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("p2p-assistant-tasks-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         seed_tasks(&dir).unwrap();
         assert!(tasks_dir(&dir).join("README.txt").exists());
@@ -1031,7 +1030,7 @@ mod tests {
         assert_eq!(names, [("LM Studio".to_string(), false), ("Ollama".to_string(), false), ("Desk PC".to_string(), true)], "LM Studio is remembered but shown once, as itself");
         s.add("Study", "192.168.1.20:1234");
         assert_eq!(s.servers.iter().filter(|x| x.name == "Study").count(), 1, "the same address is renamed, not added twice");
-        let path = std::env::temp_dir().join(format!("pw-servers-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("p2p-servers-{}", std::process::id()));
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path).servers, s.servers);
         let _ = std::fs::remove_dir_all(&path);

@@ -4,5 +4,5 @@
   "3": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["1", 1], "text": ""}},
   "4": {"class_type": "SAM3_Detect", "inputs": {"model": ["1", 0], "image": ["2", 0], "threshold": 0.5, "refine_iterations": 2, "individual_masks": false, "conditioning": ["3", 0]}},
   "5": {"class_type": "MaskToImage", "inputs": {"mask": ["4", 0]}},
-  "6": {"class_type": "SaveImage", "inputs": {"images": ["5", 0], "filename_prefix": "promptwaffle/edit-find"}}
+  "6": {"class_type": "SaveImage", "inputs": {"images": ["5", 0], "filename_prefix": "prompt2panel/edit-find"}}
 }
