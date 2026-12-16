@@ -225,7 +225,7 @@ fn full() -> f64 { 100.0 }
 pub struct Swap {
     pub id: String,
     pub name: String,
-    /// Which of the character's pictures: 1 the display picture, 2-5 its
+    /// Which of the character's pictures: 1 the profile picture, 2-5 its
     /// reference pictures.
     pub slot: u8,
     pub keep_clothes: bool,
@@ -1663,7 +1663,7 @@ fn reference_from_selection(mut edit: EditState) {
 
 /// A character with pictures to use: id, name, and its pictures whose
 /// files are there as (slot, name): the reference pictures first, by their
-/// names, then the display picture.
+/// names, then the profile picture.
 pub(crate) type Pictured = (String, String, Vec<(u8, String)>);
 
 /// The characters with a picture to replace someone with, or to show the
@@ -1675,7 +1675,7 @@ pub(crate) fn characters_with_pictures(library: &std::path::Path) -> Vec<Picture
                 .filter(|r| c.reference_file(library, r.slot).is_some())
                 .map(|r| (r.slot, r.name)).collect();
             if c.reference_file(library, 1).is_some() {
-                pictures.push((1, "Display picture".into()));
+                pictures.push((1, "Profile picture".into()));
             }
             (c.id().to_string(), c.get("name").to_string(), pictures)
         })
@@ -1684,7 +1684,7 @@ pub(crate) fn characters_with_pictures(library: &std::path::Path) -> Vec<Picture
 }
 
 /// Pick the character (and picture) for Replace with character: the slot
-/// asked for, else its first reference picture, else its display picture.
+/// asked for, else its first reference picture, else its profile picture.
 /// An empty id picks no one.
 fn swap_pick(mut edit: EditState, library: std::path::PathBuf, id: String, slot: Option<u8>) {
     if id.is_empty() {
@@ -1720,7 +1720,7 @@ fn reference_from_character(mut edit: EditState, library: std::path::PathBuf, va
     let Some((id, slot)) = value.rsplit_once(':').and_then(|(id, n)| Some((id.to_string(), n.parse::<u8>().ok()?))) else { return };
     let people = p2p_core::characters::load(&library);
     let Some(person) = people.iter().find(|c| c.id() == id) else { return };
-    let what = if slot == 1 { "display picture".to_string() } else { person.reference_name(slot) };
+    let what = if slot == 1 { "profile picture".to_string() } else { person.reference_name(slot) };
     match person.reference_file(&library, slot).map(std::fs::read) {
         Some(Ok(bytes)) => set_reference(edit, format!("{}: {what}", person.get("name")), bytes),
         _ => edit.status.set(Some((format!("{} has no {what} to read.", person.get("name")), true))),
@@ -2624,7 +2624,7 @@ pub fn EditFix(edit: EditState) -> Element {
             if style_on {
                 p { class: "comic-edit-answers-what",
                     "Redraws the selection with this comic's Style Lab settings (its model, LoRAs and sampler). With the box empty it draws the shot of the panel the selection is in; the character and the comic's look are added." }
-                label { class: "comic-edit-style-cast", title: "A character to draw in the selection: their look from Character Builder goes into the prompt",
+                label { class: "comic-edit-style-cast", title: "A character to draw in the selection: their look from the Characters tab goes into the prompt",
                     "Character"
                     select { id: "editStyleCharacter", class: "comic-input",
                         onchange: move |e| style_cast.set(e.value()),
@@ -2785,7 +2785,7 @@ pub fn EditFix(edit: EditState) -> Element {
             details { id: "editSwap", class: "comic-edit-regions comic-edit-swap", open: !swap.id.is_empty(),
                 summary { title: "Draw the selected person again as a character from your library, in the same pose", "Replace with character" }
                 if cast().is_empty() {
-                    p { class: "comic-edit-swap-what", "No character has a picture yet. Give one a display picture or a reference sheet in Characters." }
+                    p { class: "comic-edit-swap-what", "No character has a picture yet. Give one a profile picture or a reference sheet in Characters." }
                 } else {
                     p { class: "comic-edit-swap-what",
                         "Select the person first (Object or By words finds them). They are drawn again as the character, keeping their pose, size, angle and expression. The selection is widened a little for it; if hair or an outline still shows, drag Edge (row above the page) to the right." }
@@ -2803,7 +2803,7 @@ pub fn EditFix(edit: EditState) -> Element {
                     }
                     if let Some((id, _, pictures)) = chosen_person.clone() {
                         if pictures.len() > 1 {
-                            // Its reference pictures (outfits, looks) by name, and the display picture.
+                            // Its reference pictures (outfits, looks) by name, and the profile picture.
                             label { class: "comic-edit-swap-row",
                                 span { "Picture" }
                                 select { id: "editSwapPicture", class: "comic-input", aria_label: "Which of the character's pictures to use",

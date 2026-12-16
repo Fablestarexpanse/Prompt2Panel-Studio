@@ -4,7 +4,7 @@ Prompt2Panel draws every picture with your own ComfyUI. Its address is set in **
 
 ## The nodes
 
-`install-comfyui-node.bat` installs Prompt2Panel's own three nodes. The built-in workflows use only nodes that come with ComfyUI; Prompt2Panel's nodes are for your own workflows and for Edit's **Guide**. No other node pack is needed. The [README](https://github.com/Fablestarexpanse/Prompt2Panel-Studio#prompt2panels-comfyui-nodes) shows where each node goes, with pictures.
+`install-comfyui-node.bat` installs Prompt2Panel's own three nodes. The built-in workflows use only nodes that come with ComfyUI; Prompt2Panel's nodes are for your own workflows and for Edit's **Guide**. No other node pack is needed (the example workflows in `workflows/comic` also need LoRA Manager and rgthree). The [README](https://github.com/Fablestarexpanse/Prompt2Panel-Studio#prompt2panels-comfyui-nodes) shows where each node goes, with pictures.
 
 1. Double-click `install-comfyui-node.bat` in the Prompt2Panel folder.
 2. Paste your ComfyUI folder when asked: the one that contains `custom_nodes`.

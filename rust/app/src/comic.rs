@@ -1859,7 +1859,7 @@ fn ComicPageTab(
                             }
                         }
                         match look {
-                            Some(l) if l.is_empty() => rsx! { p { class: "comic-cast-look", "No details set in the Character Builder." } },
+                            Some(l) if l.is_empty() => rsx! { p { class: "comic-cast-look", "No details set in the Characters tab." } },
                             Some(l) => rsx! { p { class: "comic-cast-look", "{l}" } },
                             None => rsx! { p { class: "comic-cast-look", "Not in the library any more; left out of the prompt." } },
                         }
@@ -1925,7 +1925,7 @@ fn ComicPageTab(
                 }
                 button {
                     id: "comicNewCharacter", class: "control-btn",
-                    title: "Create a character for this page in Character Builder",
+                    title: "Create a character for this page in the Characters tab",
                     onclick: move |_| {
                         let target = page.peek().id().to_owned();
                         crate::characters::open_for_comic(ui, project.peek().clone(), Callback::new(move |id: String| {
@@ -4826,7 +4826,7 @@ fn CharacterSwapTools(
             open: open,
             summary { id: "comicCharacterSwap", "Replace characters with Ideogram" }
             if originals.is_empty() || replacements.is_empty() {
-                p { class: "comic-note", "Choose a page with a saved cast and add a reference sheet to a replacement character in Character Builder." }
+                p { class: "comic-note", "Choose a page with a saved cast and add a reference sheet to a replacement character in the Characters tab." }
             } else {
                 if panel_order.len() > 1 {
                     div { class: "comic-swap-panels", role: "group", aria_label: "Panels to edit",

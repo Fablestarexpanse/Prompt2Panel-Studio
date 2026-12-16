@@ -24,7 +24,7 @@ Your data is kept outside that folder: see [Data and Backup](Data-and-Backup).
 1. In **Start**, press **New comic…** and give it a name, or **Import script…** to bring in a script you have.
 2. In **Style Lab**, pick a workflow, write a test subject and a look, press **Generate test**, and when you like a test press **Use settings for comic**.
 3. In **Characters**, make the cast; in **Page**, lay out the panels, put the characters in them and describe each shot.
-4. Press **Generate** in **Page**, fix what needs fixing in **Edit**, letter it in **Lettering**, and approve and export it in **Final proof**.
+4. Press **Generate page** in **Page**, fix what needs fixing in **Edit**, letter it in **Lettering**, and approve and export it in **Final proof**.
 
 The [Comic Pages](Comic-Pages) guide goes through each tab. A new library starts with four example characters; they are ordinary files, to edit or delete.
 
