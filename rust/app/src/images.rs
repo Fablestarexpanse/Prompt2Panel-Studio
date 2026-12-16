@@ -95,7 +95,9 @@ pub fn ImageViewer() -> Element {
                         }
                     }
                 }
-                div { class: "image-viewer-info", "Path: {path}" }
+                if !path.is_empty() {
+                    div { class: "image-viewer-info", "Path: {path}" }
+                }
             }
         }
     }

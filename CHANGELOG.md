@@ -11,6 +11,9 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Tour**: Next on the Characters, Edit and Final proof steps now opens that tab; before, Characters stayed blank until another tab was opened.
+- **Characters, Make a reference picture**: shown for a new character too (it is saved when Make tries is pressed); tries can be viewed full size and deleted; the picture's width and height can be set; a saved style can be used instead of the comic's.
+- **Style Lab**: the Test subject box is one line high again; it had grown to fill the column.
 - **Approve** on a page drawn panel by panel approves the lettered take you have open. Before, it approved the page made from the panels, which has no words, so the book had none on that page.
 - **Assistant**: an answer with a line in Japanese, Russian or other non-Latin script no longer crashes the step-by-step reader.
 - **update.bat**: an update that changes `update.bat` itself no longer runs pieces of the new file after the pull.

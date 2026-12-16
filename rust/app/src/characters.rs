@@ -859,10 +859,9 @@ pub fn CharacterBuilder() -> Element {
                                             }
                                         }
                                     }
-                                    // A saved character can be drawn in the open comic's look.
-                                    if !none_selected {
-                                        ReferenceMaker { key: "{current_id}", id: current_id.clone() }
-                                    }
+                                    // Drawn in the open comic's look; an unsaved character
+                                    // is saved when Make tries is pressed.
+                                    ReferenceMaker { key: "{current_id}", id: current_id.clone() }
                                 }
                             }
                             // One footer: the outputs as quiet buttons, then the
@@ -1151,14 +1150,22 @@ fn ReferenceMaker(id: String) -> Element {
     let mut ui = use_context::<Ui>();
     let mut view = use_signal(|| 0usize);
     let mut chosen = use_signal(|| None::<String>);
+    // The picture's size, the view's own until changed.
+    let mut size = use_signal(|| (VIEWS[0].2.0 as u32, VIEWS[0].2.1 as u32));
+    // A saved style to draw in; None is this comic's Style Lab settings.
+    let mut style_pick = use_signal(|| None::<String>);
     let library = ui.data.read().clone();
+    let saved_styles = p2p_core::style_library::styles(&library);
+    // Bumped when a try is deleted, so the list is read again.
+    let mut deleted = use_signal(|| 0u32);
+    let _ = deleted();
     let gen = ui.gen.read();
     let busy = gen.busy() || gen.batch.is_some();
     // Re-read after every run ends.
     let _ = gen.sends;
     drop(gen);
     let Some((folder, workflow)) = reference_folder(&library) else { return rsx! {} };
-    let has_workflow = workflow.is_file();
+    let has_workflow = workflow.is_file() || style_pick().is_some();
     let page = reference_page(&folder, &id, view(), false);
     let mut tries: Vec<(String, String)> = page.as_ref().map(|page| {
         p2p_core::comic::renders(&folder, page.id()).into_iter().filter_map(|r| {
@@ -1169,22 +1176,53 @@ fn ReferenceMaker(id: String) -> Element {
     }).unwrap_or_default();
     tries.reverse();
     tries.truncate(8);
-    let make = {
-        let (id, folder, workflow, library) = (id.clone(), folder.clone(), workflow.clone(), library.clone());
+    let chosen_src = chosen().and_then(|c| tries.iter().find(|(id, _)| *id == c).map(|(_, src)| src.clone()));
+    let delete_try = {
+        let (id, folder) = (id.clone(), folder.clone());
         move |_| {
-            let Some(setup) = p2p_core::comfy::StyleSetup::load(&workflow) else {
-                ui.toast("warning", "This comic has no Style Lab settings yet. In Style Lab, pick a test and press Use settings for comic.");
+            let Some(render) = chosen() else { return };
+            let Some(page) = reference_page(&folder, &id, view(), false) else { return };
+            match p2p_core::comic::delete_render(&folder, page.id(), &render) {
+                Ok(()) => { chosen.set(None); deleted += 1; }
+                Err(e) => ui.toast("error", format!("Could not delete this try: {e}")),
+            }
+        }
+    };
+    let make = {
+        let (folder, workflow, library) = (folder.clone(), workflow.clone(), library.clone());
+        move |_| {
+            let picked = style_pick().and_then(|pick| p2p_core::style_library::styles(&library).into_iter().find(|s| s.id == pick));
+            let Some(setup) = picked.as_ref().map(|s| s.setup.clone()).or_else(|| p2p_core::comfy::StyleSetup::load(&workflow)) else {
+                ui.toast("warning", "This comic has no Style Lab settings yet. In Style Lab, pick a test and press Use settings for comic, or pick a saved style here.");
                 return;
             };
+            // The picture is drawn from the saved character: a new or
+            // changed one is saved first.
+            let unsaved = { let b = ui.builder.peek(); b.current.get("filePath").is_empty() || dirty(&b) };
+            if unsaved && !save(ui) {
+                return;
+            }
+            let id = ui.builder.peek().current.id().to_string();
             let Some(character) = ch::load(&library).into_iter().find(|c| c.id() == id) else { return };
-            let Some(page) = reference_page(&folder, &id, view(), true) else {
+            let Some(mut page) = reference_page(&folder, &id, view(), true) else {
                 ui.toast("error", "Could not make the folder for reference pictures.");
                 return;
             };
+            let (w, h) = size();
+            if (page.layout.width as u32, page.layout.height as u32) != (w, h) {
+                page.layout = p2p_core::comic::presets_for(f64::from(w), f64::from(h)).remove(0);
+                if let Err(e) = p2p_core::comic::save_page(&folder, &page) {
+                    ui.toast("error", format!("Could not set the picture size: {e}"));
+                    return;
+                }
+            }
             let name = character.get("name").trim().to_string();
             let look = p2p_core::comic::look(&character);
             let scope = folder.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
-            let style = p2p_core::comic::load_comic(&scope).style.trim().to_string();
+            let style = match &picked {
+                Some(saved) => saved.prompt.trim().to_string(),
+                None => p2p_core::comic::load_comic(&scope).style.trim().to_string(),
+            };
             let mut parts = vec![if look.is_empty() { name } else { format!("{name}: {look}") }, VIEWS[view()].1.to_string(),
                 "character reference picture, plain light grey background, no other people, no text".to_string()];
             if !style.is_empty() {
@@ -1254,15 +1292,39 @@ fn ReferenceMaker(id: String) -> Element {
         div { class: "character-reference-maker",
             h4 { "Make a reference picture" }
             p { class: "character-reference-note",
-                if has_workflow { "Drawn with this comic's Style Lab settings, in its look, from the fields on the left." }
+                if has_workflow { "Drawn from the fields on the left, in the style chosen below. An unsaved character is saved first." }
                 else { "First, in Style Lab, pick a test and press Use settings for comic: reference pictures are drawn with those settings." }
             }
             div { class: "character-reference-views", role: "group", aria_label: "View",
                 for (i, (label, _, _)) in VIEWS.iter().enumerate() {
                     button { key: "{i}", r#type: "button", class: "character-builder-btn character-builder-btn-secondary",
                         aria_pressed: "{view() == i}",
-                        onclick: move |_| { view.set(i); chosen.set(None); },
+                        onclick: move |_| { view.set(i); chosen.set(None); size.set((VIEWS[i].2.0 as u32, VIEWS[i].2.1 as u32)); },
                         "{label}" }
+                }
+            }
+            div { class: "character-reference-options",
+                label { class: "generate-field", span { "Style" }
+                    select { id: "referenceStyle",
+                        onchange: move |e| style_pick.set(Some(e.value()).filter(|v| !v.is_empty())),
+                        option { value: "", selected: style_pick().is_none(), "This comic's style (Style Lab)" }
+                        for saved in saved_styles.iter() {
+                            option { key: "{saved.id}", value: "{saved.id}", selected: style_pick().as_deref() == Some(saved.id.as_str()), "{saved.name}" }
+                        }
+                    }
+                }
+                for (wide, label) in [(true, "Width"), (false, "Height")] {
+                    label { class: "generate-field", span { "{label}" }
+                        input { id: if wide { "referenceWidth" } else { "referenceHeight" }, r#type: "number", min: "256", max: "4096", step: "16",
+                            value: if wide { "{size().0}" } else { "{size().1}" },
+                            onchange: move |e| if let Ok(px) = e.value().parse::<u32>() {
+                                if (256..=4096).contains(&px) {
+                                    let (w, h) = size();
+                                    size.set(if wide { (px, h) } else { (w, px) });
+                                }
+                            }
+                        }
+                    }
                 }
             }
             div { class: "character-reference-run",
@@ -1279,6 +1341,8 @@ fn ReferenceMaker(id: String) -> Element {
                             class: if chosen().as_deref() == Some(render.as_str()) { "character-reference-try chosen" } else { "character-reference-try" },
                             title: "Choose this try",
                             onclick: { let render = render.clone(); move |_| chosen.set(Some(render.clone())) },
+                            ondoubleclick: { let src = src.clone(); move |_| ui.viewer.set(Some(crate::images::Viewer {
+                                title: "Reference try".into(), alt: "A try".into(), path: String::new(), src: Some(src.clone()) })) },
                             img { src: "{src}", alt: "A try" }
                         }
                     }
@@ -1292,6 +1356,18 @@ fn ReferenceMaker(id: String) -> Element {
                         disabled: chosen().is_none(),
                         onclick: move |_| keep_profile(Some(ImageRole::Display)),
                         "Use as profile picture" }
+                    button { r#type: "button", id: "referenceViewBtn", class: "character-builder-btn character-builder-btn-secondary",
+                        disabled: chosen_src.is_none(),
+                        title: "Show the chosen try full size (or double-click a try)",
+                        onclick: move |_| if let Some(src) = chosen_src.clone() {
+                            ui.viewer.set(Some(crate::images::Viewer { title: "Reference try".into(), alt: "A try".into(), path: String::new(), src: Some(src) }));
+                        },
+                        "View" }
+                    button { r#type: "button", id: "referenceDeleteBtn", class: "character-builder-btn character-builder-btn-secondary",
+                        disabled: chosen().is_none(),
+                        title: "Delete the chosen try",
+                        onclick: delete_try,
+                        "Delete" }
                 }
             }
         }
