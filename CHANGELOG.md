@@ -4,6 +4,11 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Assistant**: an answer with a line in Japanese, Russian or other non-Latin script no longer crashes the step-by-step reader.
+- **update.bat**: an update that changes `update.bat` itself no longer runs pieces of the new file after the pull.
+
 ### 1.0.0, the first version
 
 - **Comic tabs**, left to right: Start (comics, page size, book details, export), Style Lab, Characters, Page, Edit, Lettering, Final proof. A short tour points at each part of the window.
