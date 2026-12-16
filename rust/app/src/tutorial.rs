@@ -181,13 +181,14 @@ pub fn Tutorial() -> Element {
         if let Some(i) = step() {
             let target = COMIC_TARGETS.get(i).copied().unwrap_or("");
             let tab = match i {
+                0 => "comicStartBtn",
                 2 => "comicStyleLabBtn",
-                3..=6 | 8 => "comicPageViewBtn",
-                7 => "comicLetteringPreviewBtn",
+                4..=7 | 10 => "comicPageViewBtn",
+                9 => "comicLetteringPreviewBtn",
                 _ => "",
             };
             document::eval(&format!(
-                "const tab = document.getElementById({tab:?}); if (tab?.getAttribute('aria-pressed') === 'false') tab.click(); window.__pwTourAt?.({target:?});"
+                "const tab = document.getElementById({tab:?}); if (tab?.getAttribute('aria-pressed') === 'false') {{ tab.click(); setTimeout(() => window.__pwTourAt?.({target:?}), 150); }} window.__pwTourAt?.({target:?});"
             ));
         }
     });
@@ -330,29 +331,36 @@ pub fn start_comic(mut ui: Ui) {
 }
 
 /// The Comic view's tour: (title, description) and what each step points at.
-const COMIC_STEPS: [(&str, &str); 10] = [
-    ("Start here", "Start lists your comics: make a new one, import a script, open one, or delete the open one with the bin beside Open. This comic renames it and adds finished pictures as pages. It also sets the page size of every page, the book details, export, the trash and this tour. The list over the pages switches comics."),
-    ("Pages", "These buttons add, duplicate, move and delete a page; the list under them opens one. Page Up and Page Down turn the page."),
-    ("Find the look", "Style Lab keeps test images and their workflow settings together. Choose a test and apply its setup when you are ready to render pages."),
-    ("Lay out the panels", "Page is where a page is made. Frames shows its panels, numbered in reading order: click one to select it and drag its edges to resize it; Add panel and the Split buttons are above. Art shows the picture made from it."),
-    ("Say what is on the page", "On the right: the page's format and layout, look, cast and chapter, then the chosen panel's shot and its words. Prompt sent, folded at the foot, shows what went to ComfyUI."),
-    ("The art", "Generate page sends the page to your ComfyUI and keeps the picture as a render. Under Prompt and run, Prose describes the page in words and Moss layout sends the panel boxes too. Start ▸ Generate all pages does every page that has no render yet."),
-    ("Every run is kept", "Each render of the page stays in this strip. Click one to look at it, and Compare puts two side by side."),
-    ("The lettering", "The Lettering tab puts the balloons, captions and SFX on the art for you to move and style; Draw as placed makes them part of the picture. Letter with model has an image model redraw them as comic lettering."),
-    ("Approve", "Approve page marks the open render as the one that goes in the book. The count over the pages list says how many pages are approved."),
-    ("Read it as a book", "Final proof shows every page in order. Drag pages to reorder them, fill in the book details, and export an EPUB, CBZ, PDF or image folder."),
+const COMIC_STEPS: [(&str, &str); 13] = [
+    ("Start here", "Start lists your comics. Make a new one, import a script, or open one. It also sets the page size and the book details, and holds the trash and this tour."),
+    ("Pages", "The open comic's pages. These buttons add, copy, move and delete a page. A tick means approved."),
+    ("1. Find the look", "Style Lab tries a ComfyUI workflow and a look on one test picture. When you like one, Use settings for comic makes every page draw that way."),
+    ("2. Make the cast", "Characters describes each character once and gives them an @ name. Write @june in a panel's shot and that panel is sent June's description."),
+    ("3. Lay out the panels", "Page shows the page. Click a panel to choose it; in Frames, drag its edges to resize it or add and split panels."),
+    ("4. Say what is in each panel", "On the right: the page's layout, look, scene and cast, then the chosen panel's shot and its words. Prompt sent shows what went to ComfyUI."),
+    ("5. Draw the art", "Generate page sends the page to ComfyUI. Panel by panel, in the same card, draws each panel on its own instead."),
+    ("Every picture is kept", "Each render of the page stays in this strip. Click one to look at it; Compare puts two side by side."),
+    ("6. Fix a part (optional)", "Edit changes part of a picture: select it, say what it should become, and keep the answer you like."),
+    ("7. Letter it", "Lettering puts the balloons, captions and sound effects on the art. Move them, then Draw as placed, or Letter with model."),
+    ("8. Approve", "Approve page marks the picture that goes in the book."),
+    ("9. Export the book", "Final proof shows every page in order. Fill in the book details and export a CBZ, EPUB, PDF or a folder of pictures."),
+    ("The Assistant", "Off until you turn it on. With a model running on your computer (LM Studio, Ollama), it writes scripts and works on the comic one step at a time, each on Go. The wiki's Your First Comic page makes a whole comic step by step."),
 ];
-const COMIC_TARGETS: [&str; 10] = [
+const COMIC_TARGETS: [&str; 13] = [
     "#comicStartBtn",
     ".comic-pages-head",
     "#comicStyleLabBtn",
+    "#comicCharactersBtn",
     "#comicCanvas",
     ".comic-inspector",
-    "#comicGenerateBtn",
+    // Panel by panel has no Generate page button: its Generate panel instead.
+    "#comicGenerateBtn, #comicGeneratePanelBtn",
     ".comic-renders",
+    "#comicEditViewBtn",
     "#comicLetteringPreviewBtn",
     "#comicApproveRender",
     "#comicFinalProofBtn",
+    "#assistantToggleBtn",
 ];
 
 /// Places the tour beside its target: the ring over the target, the card

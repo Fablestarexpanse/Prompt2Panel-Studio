@@ -4,6 +4,10 @@ The **Assistant** is a chat with a language model that runs on your own computer
 
 Prompt2Panel does not start a model server. Start one first, such as LM Studio or Ollama, and load a model in it.
 
+![The Assistant, step by step](images/assistant.png)
+
+**In short:** start LM Studio or Ollama with a model, tick **LLM assist**, pick a **Task**, and say what you want. In **Work on the comic, step by step** it proposes one step at a time; nothing runs until you press **Go**.
+
 ## Turning it on
 
 1. Press **Assistant** (top right in Comic), and tick **LLM assist** in its panel (or **Use a language model** in **☰ ▸ Settings…**). Off, Prompt2Panel contacts no model server at all.

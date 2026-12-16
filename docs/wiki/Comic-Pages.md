@@ -6,6 +6,8 @@ The tabs in order: start, import or set up a comic in **Start**, set its look in
 
 ## Start a comic
 
+![Start](images/start.png)
+
 Opening the Comic view lands on **Start**, the first tab. It lists your comics, each with how many pages it has: click one to open it, or use **New comic** or **Import script**. The bin beside **Open** on the open comic deletes it: a red warning asks first, saying how many pages go with it; the comic, with its pages and renders, goes to the trash, and **Start ▸ Trash** puts it back. The original comic has no bin and cannot be renamed or deleted. Existing libraries appear under **Original comic**. The active project is remembered when the app closes, and the picker over the pages switches comics from any tab.
 
 Start also holds, for the open comic:
@@ -16,9 +18,11 @@ Start also holds, for the open comic:
 - **Generate all pages**, **Export draft** and **Export approved**.
 - **Take the tour** and **Trash**.
 
-The first time the Comic view is shown, a short tour points at each part of it. **Start ▸ Take the tour** shows it again; so does **Restart tour** (Ctrl+Shift+T). The tour opens **Page** and changes nothing else.
+The first time the Comic view is shown, a short tour points at each part of it. **Start ▸ Take the tour** shows it again; so does **Restart tour** (Ctrl+Shift+T). The tour goes through the steps in order, opening Start, Style Lab, Page and Lettering as it points at them, and changes nothing else.
 
 ### Import a script
+
+![Import a script](images/import.png)
 
 In **Start** press **Import script…**, or press the import button (a page with a plus) beside **+** at the top of the Pages list, in any tab. Paste text, open a UTF-8 text or Markdown file, or load the example. The preview beside the box follows the text as you type, so check the page layouts, shot descriptions, and lettering there before you create the comic. **Put it in** chooses between **A new comic** and the comic that is open; with the Comic view open (also from the Assistant's **Review and import**) it starts on the open comic. A script's Page 1 does not clash with the comic's Page 1: beside each script page the list shows the name it will get, such as **→ Page 6 — The Discovery** at the end. For the open comic, each script page has its own list: a new page at the end, first, or after any page, or **Replace** onto one of the comic's pages, which keeps its name, renders, chapter and cast but loses its approval. A page with a `Place:` line (below) starts on that choice. If its Place line names a page the comic does not have, the list says so and the import waits for you to choose. Press **Add to comic**; pages named Page N are then renumbered by place, and the comic opens on the first page put in. **Blank page**, beside the list that picks the page to preview, writes an empty page at the end of the script with one panel to describe; it does not add anything to the comic.
 
@@ -58,6 +62,10 @@ If you already have finished pictures, choose **Add pictures as pages** under Th
 
 ## Style Lab
 
+![Style Lab](images/stylelab.png)
+
+**In short:** pick a **Workflow**, write a **Test subject** and a **Look**, press **Generate test** until you like one, then **Use settings for comic**.
+
 Open **Style Lab** to try a workflow before laying out a page. Pick one in its **Workflow** list: **Ideogram 4.6** or **Moss**, which come with the app (ComfyUI is asked for their models first, and a missing one is named), any model ComfyUI has from a family Prompt2Panel knows (Krea 2, MOSS, Qwen Image 2.1, Flux 3 Klein, Anima, H3 Image, FIBO 2), listed by family, or the workflow the **Generate** panel has. A model from the list becomes a plain text-to-image workflow with that family's text encoder, VAE, steps, CFG and page size, so **Add a LoRA** works on it as on Moss. **Other…** opens the Generate panel to load another; pick **Generate panel’s workflow** afterwards. Picking here does not change the Generate panel’s own workflow. The page list is hidden while Style Lab is open, because tests belong to the whole comic. **Workflow settings** scrolls beside the preview, with test history below the image. Set the test seed, what it does **After each test** (Fixed, Random, Incremental or Decremental), and the dimensions and edit the settings your workflow exposes, such as checkpoint, steps, CFG, denoise, sampler and scheduler. **Load options from ComfyUI** lists the choices for those settings. **Add a LoRA** shows every LoRA ComfyUI has as a card with its preview picture, grouped by folder, with a search box; the folder that fits the workflow's model (MOSS Image for a Moss setup) comes first. Pick where it goes in **Insert after**, click a card to add it. An added LoRA shows as its picture and name, with its strength, **Move up** and **Remove**. Adjacent compatible LoRAs on a single chain can be reordered.
 
 **Generate test** saves the image and its workflow settings in this comic’s test history. While it is being made, a box over the picture area says so, with the run's time, as on Page and Lettering; it goes when the picture comes or the run fails. Under a test, **Compare** shows it beside another test: **Side by side**, or **Slider**, one over the other with a line to drag across the picture. Click a test below to change the right side; **Stop comparing** goes back. The bin deletes the test; it goes to the comic's trash, and **Start ▸ Trash** puts it back.
@@ -69,6 +77,10 @@ The **Assistant** stays beside the comic as you move between tabs. Drag its bott
 Set the shared medium, linework, colors and gutters in **Style Lab**: write it in **Look** (what the test shows goes in **Test subject**, which stays out of the comic) and press **Use Look as comic style**. Every page uses it.
 
 ## Page
+
+![The Page tab](images/window.png)
+
+**In short:** pick a page, click each panel and check its shot, then press **Generate page** in the **Art** card. Every picture made joins the **Renders** strip.
 
 In the **Page** tab the right side shows the page's name, a **Look** line, and four closed sections, each with its current value beside its name: **Layout and format**, **Scene**, **Cast** and **Chapter**. **Look** shows the comic's style; pressing it opens **Style Lab**, the one place it is changed. Press one to open it; it stays open as you move between pages.
 
@@ -151,6 +163,8 @@ Choose **Moss layout** for a compact JSON prompt with one box per panel. Only a 
 
 ### Panel by panel
 
+![Drawing panel by panel](images/page-panels.png)
+
 Under **Art**, **Whole page** draws the page in one picture, as above; **Panel by panel** draws each panel on its own and puts it in its frame. Pick a panel with the numbered buttons (a green dot marks one that has art of its own) or click it on the page, then **Generate panel**: its prompt is that panel's shot, with the cast, the scene and the comic's look, and it says the picture is a single panel. It uses the same workflow as the page (the Style Lab settings when the comic has them). **All panels (N)** draws every panel in reading order, one run at a time, and stops at a run that fails.
 
 **Size**: **Panel shape** draws each panel at its frame's shape, about one megapixel (a 992 × 493 frame is drawn at 1456 × 720), and scales it into the frame; **Set size** sets the long side in pixels (256 to 2048) and the other side follows each frame's shape. Either way, a frame you resize is drawn at its new shape, and the size beside the buttons shows what the next run makes. **Fit**: **Fill** covers the frame and cuts off what sticks out; **Whole** shows all of it with white bars. **Zoom** and dragging the chosen panel on the page move the art inside its frame (the mouse wheel zooms too); **Reset** puts it back. The chosen panel shows handles on its corners and edges: drag them, or anywhere along a side, to resize its frame right there (Frames has the rest of the panel tools). **Fit to render** finds the panels the model drew in the render shown (by the blank gutters between them) and moves the page's frames onto them, so the words, lettering and panel art follow the picture; it only moves them when it finds as many panels as the page has (art that runs across a gutter joins two panels into one). A page with one frame, such as an imported picture, takes the panels it finds as its frames. **Reset panels** beside it puts the frames back where the page's layout first had them (Undo brings yours back); each panel keeps its words and art. **Snap on/off** beside Frames and Art: on, a dragged edge catches on the page margin, other panels' edges and a gutter away from them, and a pink line shows the line it caught on; off, it goes wherever you put it, across other panels too (Alt skips snapping for one drag). Press **Delete** (or the bin beside Reset) to throw away the chosen panel's art: it goes to the comic trash and the panel shows its other try, or nothing. Each try is kept under the panel's buttons; click one to put it in the frame. **Approve page** and the **Edit** tab use the page made from the panels: when the panels changed since **Make page**, they make it first, so what you approve and edit is what you see.
@@ -176,6 +190,10 @@ In **Page**, choose the green **Approve page** tile under **Generate page** for 
 The purple **Replace characters** tile, under **Generate page**, redraws chosen panels of the shown render with one or two other characters. Pick the panels, who is replaced and by whom, then **Generate swap**. The replacement needs a reference picture in the Characters tab; **With** lists each of its reference pictures by name, so you choose the outfit. **Use replacement cast** puts the new characters on the page's cast. This is early: results vary by page.
 
 ## Lettering
+
+![Lettering](images/lettering.png)
+
+**In short:** move the balloons where you want them, press **Draw as placed** (or **Letter with model**), then **Approve page**.
 
 Open **Lettering**, the tab after **Page**. Its right side lists **On this page**, every piece of lettering on the page; click one (in the list or on the picture) and only that piece opens below it to edit. **Draw as placed** and **Letter with model** sit side by side at the foot of the right side. A strip of tools appears beside the picture: **Speech**, **Shout** (a spiky balloon), **Thought**, **Caption** and **SFX**.
 
@@ -234,6 +252,10 @@ Under **Other model jobs**, **Model places it too** sends the unlettered art and
 **Lettering prompt sent**, folded on the right, is what **Letter with model** sends. Rewrite it there if you like: your words are kept with the page and sent instead, until **Use the made prompt**. If you restructure the layout after an art render, its edit uses the lettering saved with its original panel order.
 
 ## Final proof
+
+![Final proof](images/proof.png)
+
+**In short:** check every page has a tick, fill in **Book details**, choose a format and press **Export book**.
 
 **Final proof**, after **Lettering** in the top bar, shows every page of the comic at once, each with the picture an export would use: the approved or preferred render, or the newest one.
 

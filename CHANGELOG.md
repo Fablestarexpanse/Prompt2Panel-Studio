@@ -4,8 +4,14 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **Tour**: thirteen short steps in the order a comic is made, now with Characters, Edit and the Assistant; the Generate step also finds a page drawn panel by panel.
+- **Wiki**: a new page, *Your First Comic*, makes a two-page example comic step by step, and every guide page now opens with an annotated picture of its tab.
+
 ### Fixed
 
+- **Approve** on a page drawn panel by panel approves the lettered take you have open. Before, it approved the page made from the panels, which has no words, so the book had none on that page.
 - **Assistant**: an answer with a line in Japanese, Russian or other non-Latin script no longer crashes the step-by-step reader.
 - **update.bat**: an update that changes `update.bat` itself no longer runs pieces of the new file after the pull.
 
