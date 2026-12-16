@@ -11,6 +11,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Characters** opened from Style Lab showed a blank page: Style Lab's layout stayed on and hid it.
 - **Tour**: Next on the Characters, Edit and Final proof steps now opens that tab; before, Characters stayed blank until another tab was opened.
 - **Characters, Make a reference picture**: shown for a new character too (it is saved when Make tries is pressed); tries can be viewed full size and deleted; the picture's width and height can be set; a saved style can be used instead of the comic's.
 - **Style Lab**: the Test subject box is one line high again; it had grown to fill the column.

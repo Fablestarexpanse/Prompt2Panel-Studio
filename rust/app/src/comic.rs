@@ -4216,7 +4216,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
                     total_pages, shown_pages, approved_pages, batch, importing,
                 }
             }
-            section { class: if style_lab() { "comic-workspace in-style-lab" } else { "comic-workspace" }, aria_label: "Comic canvas",
+            section { class: if style_lab() && !*ui.comic_characters.read() { "comic-workspace in-style-lab" } else { "comic-workspace" }, aria_label: "Comic canvas",
                 ComicHeader {
                     store, style_lab, final_proof, edit_view, start_view,
                     current: current.clone(), show_render, image: image.clone(),
