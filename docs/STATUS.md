@@ -5,7 +5,7 @@ Where the project stands, for someone picking it up. Keep this file short and cu
 ## Where it is
 
 - Version **1.0.0** (owner, 2026-12-15), not yet released. It runs from source with `launch.bat` and is updated with `update.bat`.
-- Work is on branch `move`, pull request #1 into `main`.
+- Everything is on `main` (pull requests #1-#4). New work goes on a branch off `main`; GitHub deletes a branch once its pull request is merged.
 - **There is no updater** (owner's decision): the app never checks for, downloads or runs a new version.
 - **No exe installer** until the owner asks for one.
 
@@ -27,6 +27,10 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 
 ## Known problems
 
+- Assistant, step by step: notes a model writes before its answer in plain prose ("The user wants...", "Wait, ...") are now dropped by a word-based rule, checked on saved answers but not yet seen live. With "unload after every answer" on, the first answer after an art run waits for the model to load again (about 7 minutes for a 35B model in LM Studio).
+- Panel art: Krea 2 does not always follow an extreme expression in the shot (a "scream" came back calm, four tries of four).
+- Whole-page prompts (Prose and Moss) still ask for "low-detail background in the upper third" where balloons go; panel art no longer does. Not tested whether it does harm on a whole page.
+
 - `cargo audit` lists five warnings, none a vulnerability, all in crates the UI toolkit brings in (fxhash, paste and proc-macro-error unmaintained; glib and rand 0.7 unsound).
 - Status lights: only the toolbar lights were seen working; the panel wording, the Workflow bar and a lost run were not tried.
 
@@ -41,7 +45,7 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 
 ## Housekeeping
 
-- The GitHub wiki mirrors `docs/wiki/`. `docs/wiki/` is the source: after changing a page there, copy the folder into a clone of `Prompt2Panel-Studio.wiki.git` and push. The wiki has no first page yet.
+- The GitHub wiki mirrors `docs/wiki/`. `docs/wiki/` is the source: after changing a page there, copy the folder into a clone of `Prompt2Panel-Studio.wiki.git` and push.
 - There is no CI.
 
 ## Working rules

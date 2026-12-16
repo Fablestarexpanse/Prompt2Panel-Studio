@@ -475,7 +475,32 @@ pub fn without_thinking(text: &str) -> String {
         }
     }
     out.push_str(rest);
-    out.trim().to_string()
+    without_notes(out.trim()).to_string()
+}
+
+/// The answer without the notes some models write first in plain prose
+/// when asked not to think ("The user wants…", "Wait, …"). A paragraph that
+/// speaks of "the user" or opens with "Wait"/"Hmm" starts the notes; the
+/// paragraphs after it that open like notes ("Let me", "I need", "So"…)
+/// go with them. A fence or a step line is never a note, and notes alone
+/// are kept rather than leaving nothing.
+fn without_notes(text: &str) -> &str {
+    let lower = |p: &str| p.trim_start().to_lowercase();
+    let starts = |p: &str| lower(p).contains("the user") || ["wait", "hmm"].iter().any(|w| lower(p).starts_with(w));
+    let goes_on = |p: &str| starts(p) || ["let me", "i need", "i should", "i'll", "i will", "so ", "but ", "actually", "okay", "ok,", "first,", "now,"]
+        .iter().any(|w| lower(p).starts_with(w));
+    let kept = |p: &str| p.contains("```") || p.lines().any(|line| line.trim_start().starts_with("Step:"));
+    let mut rest = text;
+    let mut first = true;
+    loop {
+        let (paragraph, after) = rest.split_once("\n\n").unwrap_or((rest, ""));
+        let note = if first { starts(paragraph) } else { goes_on(paragraph) };
+        if !note || kept(paragraph) || after.trim().is_empty() {
+            return if first { text } else { rest.trim_start() };
+        }
+        rest = after.trim_start_matches('\n');
+        first = false;
+    }
 }
 
 /// The script inside an answer: the fenced block that holds an `Issue:`
@@ -838,6 +863,24 @@ mod tests {
         // The chat template opened it; only the end came in the answer.
         assert_eq!(without_thinking("Let me look at panel 1...\n</think>\nPanel 1 is fine."), "Panel 1 is fine.");
         assert_eq!(without_thinking("A <think>x</think> B"), "A  B");
+    }
+
+    #[test]
+    fn notes_written_as_plain_prose_are_dropped() {
+        // With thinking off, a model may still write its notes first, with
+        // no tags: "The user wants…", "Wait, …", then the answer (2026-12-15).
+        let answer = "The user wants to redraw page 2 panel 3 and then check it. But first I need to know the shot.\n\n\
+            Wait, they said \"from its new shot\". I should take them at their word.\n\n\
+            Let me check what is on the page.\n\n\
+            Redrawing page 2 panel 3 from its current shot.\n\nStep: redraw page 2 panel 3";
+        assert_eq!(without_thinking(answer), "Redrawing page 2 panel 3 from its current shot.\n\nStep: redraw page 2 panel 3");
+        let script = "The user wants a one-page script.\n\n```text\nIssue: A\nPage 1\n```\n\nPanel 3 now screams.";
+        assert_eq!(without_thinking(script), "```text\nIssue: A\nPage 1\n```\n\nPanel 3 now screams.");
+        // A real answer is kept, even one that opens like a note.
+        assert_eq!(without_thinking("Let me redraw panel 3 first.\n\nStep: redraw page 2 panel 3"), "Let me redraw panel 3 first.\n\nStep: redraw page 2 panel 3");
+        assert_eq!(without_thinking("You asked for a scream.\n\nThe user wants it louder."), "You asked for a scream.\n\nThe user wants it louder.");
+        // Notes alone are kept rather than showing nothing.
+        assert_eq!(without_thinking("The user wants a scream."), "The user wants a scream.");
     }
 
     #[test]

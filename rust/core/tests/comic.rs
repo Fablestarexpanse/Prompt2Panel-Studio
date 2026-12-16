@@ -893,3 +893,15 @@ fn a_page_with_at_names_draws_only_the_people_named_with_at() {
     // Lettering still finds who speaks in an @-named shot.
     assert!(p2p_core::assistant::named_in(page.text(1), "Mira Hale"));
 }
+
+#[test]
+fn a_panel_drawn_alone_asks_for_no_space_for_balloons() {
+    // "Leave some simple, low-detail background in the upper third" made the
+    // art model draw a second picture as a strip across the top of a panel,
+    // on three seeds out of three; without it, one picture (2026-12-16).
+    let mut page = Page::new("Page 1", tiers("test", &[1]));
+    page.set_text(0, "Extreme close-up of a frozen face behind a cracked visor.".into());
+    page.edit_lettering(0, |rows| rows.push(Lettering { kind: LetteringKind::Balloon, text: "Don't touch it.".into(), ..Lettering::default() }));
+    let prompt = page.panel_prompt(0, "ink comic", &[]);
+    assert!(prompt.contains("frozen face") && !prompt.contains("upper third"), "{prompt}");
+}
