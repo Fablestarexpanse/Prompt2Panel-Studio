@@ -1,27 +1,27 @@
 {
-  "name": "promptwaffle",
-  "version": "2.1.0",
+  "name": "prompt2panel",
+  "version": "1.0.0",
   "private": true,
-  "description": "Build AI image prompts and comic pages from reusable pieces (Rust desktop app)",
+  "description": "Make comic pages with ComfyUI: script, panels, art, lettering and the finished book (Rust desktop app)",
   "scripts": {
     "test": "cargo test --manifest-path rust/Cargo.toml && node --test rust/app/tests/comic-lettering.cjs"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Fablestarexpanse/PromptWaffle.git"
+    "url": "git+https://github.com/Fablestarexpanse/Prompt2Panel-Studio.git"
   },
   "keywords": [
-    "prompt",
+    "comic",
+    "comfyui",
     "ai",
-    "snippets",
     "desktop",
     "rust"
   ],
-  "author": "PromptWaffle Team",
+  "author": "Prompt2Panel Team",
   "license": "MIT",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/Fablestarexpanse/PromptWaffle/issues"
+    "url": "https://github.com/Fablestarexpanse/Prompt2Panel-Studio/issues"
   },
-  "homepage": "https://github.com/Fablestarexpanse/PromptWaffle#readme"
+  "homepage": "https://github.com/Fablestarexpanse/Prompt2Panel-Studio#readme"
 }

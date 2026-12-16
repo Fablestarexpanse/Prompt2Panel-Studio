@@ -7,15 +7,16 @@ fn data() -> tempfile::TempDir {
     let d = tempfile::tempdir().unwrap();
     let p = d.path();
     fs::create_dir_all(p.join("snippets/characters/images")).unwrap();
-    fs::create_dir_all(p.join("snippets/boards/images")).unwrap();
+    fs::create_dir_all(p.join("comics/pages")).unwrap();
+    fs::create_dir_all(p.join("style-library/comics/styles/1-0")).unwrap();
     fs::create_dir_all(p.join("boards")).unwrap();
-    fs::create_dir_all(p.join("wildcards")).unwrap();
     fs::write(p.join("snippets/a.json"), r#"{"text":"a"}"#).unwrap();
     fs::write(p.join("snippets/characters/Ann.json"), "{}").unwrap();
     fs::write(p.join("snippets/characters/images/ann_1.png"), [1, 2, 3]).unwrap();
-    fs::write(p.join("snippets/boards/images/b.png"), [4]).unwrap();
+    fs::write(p.join("comics/comic.json"), "{}").unwrap();
+    fs::write(p.join("comics/pages/Page 1.json"), "{}").unwrap();
+    fs::write(p.join("style-library/comics/styles/1-0/style.json"), "{}").unwrap();
     fs::write(p.join("boards/app-state.json"), "{}").unwrap();
-    fs::write(p.join("wildcards/colors.txt"), "red\nblue").unwrap();
     fs::write(p.join("stray.txt"), "not backed up").unwrap();
     d
 }
@@ -32,36 +33,31 @@ fn file_name_is_the_utc_date() {
     // 2025-12-24T02:15:05Z
     assert_eq!(
         backup::file_name(1_766_542_505_000),
-        "PromptWaffle_Backup_20251224.zip"
+        "Prompt2Panel_Backup_20251224.zip"
     );
 }
 
 #[test]
-fn export_holds_the_four_folders_and_a_manifest() {
+fn export_holds_the_comic_folders_and_a_manifest() {
     let d = data();
     let out = d.path().join("out.zip");
     backup::export(d.path(), &out, 1_766_542_505_000, "9.9.9").unwrap();
     let mut n = names(&out);
     assert_eq!(n.pop().unwrap(), "export_manifest.json");
+    assert!(n.contains(&"snippets/".to_string()));
     assert!(n.contains(&"snippets/characters/".to_string()));
     assert!(n.contains(&"snippets/characters/images/ann_1.png".to_string()));
-    assert!(n.contains(&"wildcards/colors.txt".to_string()));
-    assert!(!n
-        .iter()
-        .any(|x| x.contains("stray") || x.contains("out.zip")));
+    assert!(n.contains(&"comics/pages/Page 1.json".to_string()));
+    assert!(n.contains(&"style-library/comics/styles/1-0/style.json".to_string()));
+    // Boards, loose snippets and strays stay out.
+    assert!(!n.iter().any(|x| x.contains("stray") || x.contains("out.zip") || x.starts_with("boards") || x == "snippets/a.json"));
     // Parents before children.
     let dir = n.iter().position(|x| x == "snippets/characters/").unwrap();
-    let file = n
-        .iter()
-        .position(|x| x == "snippets/characters/Ann.json")
-        .unwrap();
-    assert!(dir < file);
-    // The manifest lists only folders that exist (no profiles here).
+    let file = n.iter().position(|x| x == "snippets/characters/Ann.json").unwrap();
+    assert!(n.iter().position(|x| x == "snippets/").unwrap() < dir && dir < file);
+    // The manifest lists only folders that exist (no Style Lab here).
     let m = backup::manifest(d.path(), 1_766_542_505_000, "9.9.9");
-    assert_eq!(
-        m["folders"],
-        serde_json::json!(["snippets", "boards", "wildcards"])
-    );
+    assert_eq!(m["folders"], serde_json::json!(["comics", "style-library", "snippets/characters"]));
     assert_eq!(m["exportDate"], "2025-12-24T02:15:05.000Z");
     assert_eq!(m["appVersion"], "9.9.9");
 }
@@ -114,26 +110,15 @@ fn export_keeps_imported_pictures_and_leaves_generated_ones() {
 }
 
 #[test]
-fn verify_counts_like_electron() {
+fn verify_counts_comics_pages_characters_and_styles() {
     let d = data();
     let out = d.path().join("out.zip");
     backup::export(d.path(), &out, 0, "x").unwrap();
     let v = backup::verify(&out);
     assert!(v.valid(), "{:?}", v.issues);
     assert!(v.warnings.is_empty());
-    let got: Vec<u64> = [
-        "snippets",
-        "boards",
-        "characters",
-        "characterImages",
-        "boardImages",
-        "profiles",
-        "wildcards",
-    ]
-    .iter()
-    .map(|k| v.count(k))
-    .collect();
-    assert_eq!(got, [2, 1, 1, 1, 1, 0, 1]);
+    let got: Vec<u64> = ["comics", "pages", "characters", "characterImages", "styles"].iter().map(|k| v.count(k)).collect();
+    assert_eq!(got, [1, 1, 1, 1, 1]);
 }
 
 #[test]
@@ -141,7 +126,7 @@ fn verify_reports_bad_json_missing_folders_and_no_manifest() {
     let d = tempfile::tempdir().unwrap();
     let out = d.path().join("bad.zip");
     let mut z = zip::ZipWriter::new(fs::File::create(&out).unwrap());
-    z.start_file("snippets/x.json", zip::write::SimpleFileOptions::default())
+    z.start_file("snippets/characters/x.json", zip::write::SimpleFileOptions::default())
         .unwrap();
     z.write_all(b"{nope").unwrap();
     z.finish().unwrap();
@@ -149,8 +134,8 @@ fn verify_reports_bad_json_missing_folders_and_no_manifest() {
     assert_eq!(
         v.issues,
         [
-            "Invalid JSON: snippets/x.json",
-            "Missing required folder: boards"
+            "Invalid JSON: snippets/characters/x.json",
+            "Missing required folder: comics"
         ]
     );
     assert_eq!(
@@ -169,47 +154,42 @@ fn import_backs_up_then_writes_over_and_refuses_paths_outside() {
     let out = d.path().join("out.zip");
     backup::export(d.path(), &out, 0, "x").unwrap();
     // Change the data after the export; the import brings the old text back.
-    fs::write(d.path().join("snippets/a.json"), r#"{"text":"changed"}"#).unwrap();
-    fs::write(d.path().join("snippets/new.json"), "{}").unwrap();
-    // A hostile backup entry is left out.
+    fs::write(d.path().join("comics/pages/Page 1.json"), r#"{"changed":1}"#).unwrap();
+    fs::write(d.path().join("comics/pages/Page 2.json"), "{}").unwrap();
+    // A hostile backup entry is left out, and so are a PromptWaffle
+    // backup's boards and loose snippets.
     let evil = d.path().join("evil.zip");
     {
         let mut z = zip::ZipWriter::new(fs::File::create(&evil).unwrap());
         let o = zip::write::SimpleFileOptions::default();
-        z.start_file("snippets/ok.json", o).unwrap();
+        z.start_file("snippets/characters/ok.json", o).unwrap();
         z.write_all(b"{}").unwrap();
         z.start_file("../escape.txt", o).unwrap();
         z.write_all(b"x").unwrap();
-        z.start_file("snippets/../../escape2.txt", o).unwrap();
+        z.start_file("comics/../../escape2.txt", o).unwrap();
         z.write_all(b"x").unwrap();
         z.start_file("other/x.txt", o).unwrap();
         z.write_all(b"x").unwrap();
+        z.start_file("boards/b.json", o).unwrap();
+        z.write_all(b"{}").unwrap();
+        z.start_file("snippets/s.json", o).unwrap();
+        z.write_all(b"{}").unwrap();
         z.finish().unwrap();
     }
     let r = backup::import(d.path(), &out, 42).unwrap();
     assert_eq!(r.backup, d.path().join("backup_before_import_42"));
-    assert!(r.skipped.is_empty());
-    assert_eq!(
-        fs::read_to_string(d.path().join("snippets/a.json")).unwrap(),
-        r#"{"text":"a"}"#
-    );
-    assert!(
-        d.path().join("snippets/new.json").exists(),
-        "files not in the backup stay"
-    );
-    assert_eq!(
-        fs::read_to_string(r.backup.join("snippets/a.json")).unwrap(),
-        r#"{"text":"changed"}"#
-    );
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert_eq!(fs::read_to_string(d.path().join("comics/pages/Page 1.json")).unwrap(), "{}");
+    assert!(d.path().join("comics/pages/Page 2.json").exists(), "files not in the backup stay");
+    assert_eq!(fs::read_to_string(r.backup.join("comics/pages/Page 1.json")).unwrap(), r#"{"changed":1}"#);
     assert!(!d.path().join("export_manifest.json").exists());
     let r = backup::import(d.path(), &evil, 43).unwrap();
     assert_eq!(r.files, 1);
-    assert_eq!(
-        r.skipped,
-        ["../escape.txt", "snippets/../../escape2.txt", "other/x.txt"]
-    );
+    assert_eq!(r.skipped, ["../escape.txt", "comics/../../escape2.txt", "other/x.txt", "boards/b.json", "snippets/s.json"]);
     assert!(!d.path().parent().unwrap().join("escape.txt").exists());
     assert!(!d.path().join("other").exists());
+    assert!(!d.path().join("boards/b.json").exists());
+    assert!(d.path().join("snippets/characters/ok.json").exists());
 }
 
 #[test]
@@ -228,7 +208,7 @@ fn backup_holds_comfyui_and_assistant_folders() {
         assert!(n.contains(&f.to_string()), "{f} missing from {n:?}");
     }
     let m = backup::manifest(p, 0, "x");
-    assert_eq!(m["folders"], serde_json::json!(["snippets", "boards", "wildcards", "comfyui", "assistant"]));
+    assert_eq!(m["folders"], serde_json::json!(["comics", "style-library", "snippets/characters", "comfyui", "assistant"]));
     let fresh = tempfile::tempdir().unwrap();
     let r = backup::import(fresh.path(), &out, 1).unwrap();
     assert!(r.skipped.is_empty(), "{:?}", r.skipped);
@@ -255,5 +235,5 @@ fn only_the_newest_safety_copies_are_kept() {
         assert!(d.path().join(format!("backup_before_import_{ms}")).exists());
     }
     assert!(d.path().join("backup_before_import_notanumber").exists(), "only folders the app named are touched");
-    assert!(d.path().join("snippets/a.json").exists());
+    assert!(d.path().join("comics/comic.json").exists());
 }

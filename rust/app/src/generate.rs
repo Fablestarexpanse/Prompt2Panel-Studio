@@ -1,7 +1,6 @@
-//! The Generate panel: queue the board's prompt in ComfyUI through its HTTP
-//! API and show the pictures that come back (pw_core::comfy has the rules).
-//! The workflow is the one ComfyUI last ran, taken from its history, so a
-//! workflow built in ComfyUI's editor needs no export.
+//! Runs in ComfyUI through its HTTP API, and the Generate panel: the
+//! workflow comic pages fall back to, lettering's edit workflow, and the
+//! pictures that come back (pw_core::comfy has the rules).
 
 use crate::icons::Icon;
 use crate::ui::Ui;
@@ -27,7 +26,7 @@ pub(crate) struct StepWatch {
 
 impl StepWatch {
     pub fn start(address: &str) -> Self {
-        let client = format!("promptwaffle-{:016x}", std::collections::hash_map::RandomState::new().build_hasher().finish());
+        let client = format!("prompt2panel-{:016x}", std::collections::hash_map::RandomState::new().build_hasher().finish());
         let (steps, stop) = (Arc::new(Mutex::new(None)), Arc::new(AtomicBool::new(false)));
         let base = address.trim().trim_end_matches('/');
         if let Some(rest) = base.strip_prefix("http://") {
@@ -62,7 +61,9 @@ fn watch_steps(host: &str, url: &str, steps: &Mutex<Option<(u64, u64)>>, stop: &
             Ok(tungstenite::Message::Text(text)) => {
                 let Ok(note) = serde_json::from_str::<Value>(text.as_str()) else { continue };
                 if note["type"] == "progress" {
-                    if let (Some(value), Some(max)) = (note["data"]["value"].as_u64(), note["data"]["max"].as_u64()) {
+                    // Steps only: a prompt-writing node (Ideogram 4.6's
+                    // MagicPrompt) counts tokens against 8192, shown as "83/8192".
+                    if let (Some(value), Some(max @ 1..=1000)) = (note["data"]["value"].as_u64(), note["data"]["max"].as_u64()) {
                         *steps.lock().unwrap_or_else(|e| e.into_inner()) = Some((value, max));
                     }
                 }
@@ -300,8 +301,8 @@ fn upload_page(address: &str, file: &std::path::Path, mime: &str, filename: &str
 
 /// Put a picture in ComfyUI's input folder; the name a LoadImage node takes.
 pub(crate) fn upload_bytes(address: &str, image: Vec<u8>, mime: &str, filename: &str) -> Result<String, String> {
-    let boundary = format!("promptwaffle-{:016x}", random_seed());
-    let folder = "promptwaffle/comics";
+    let boundary = format!("prompt2panel-{:016x}", random_seed());
+    let folder = "prompt2panel/comics";
     let mut body = format!(
         "--{boundary}\r\nContent-Disposition: form-data; name=\"type\"\r\n\r\ninput\r\n\
          --{boundary}\r\nContent-Disposition: form-data; name=\"subfolder\"\r\n\r\n{folder}\r\n\
@@ -357,6 +358,9 @@ fn fetch_shot(address: &str, image: &comfy::Image, prompt: &str, seed: u64) -> O
     })
 }
 
+/// How the Moss-layout warning starts, so a new workflow can take it away.
+const MOSS_WARNING: &str = "Moss layout is for a Moss model, and this workflow does not seem to load one: another model would draw the layout's text as a picture.";
+
 fn say(mut ui: Ui, status: impl Into<String>, failed: bool) {
     let mut g = ui.gen.write();
     g.status = crate::ui::plain_error(status.into());
@@ -380,37 +384,6 @@ fn save_settings(mut ui: Ui) {
     if let Err(e) = saved {
         ui.toast("error", format!("Could not save the Generate settings: {e}"));
     }
-}
-
-fn set_board_dimension(ui: Ui, width: bool, value: &str) {
-    let Some(value) = value.trim().parse::<u32>().ok().filter(|size| {
-        (comfy::CanvasSize::MIN..=comfy::CanvasSize::MAX).contains(size)
-    }) else {
-        return say(ui, "Enter a whole image dimension between 16 and 16384 pixels.", true);
-    };
-    let current = {
-        let g = ui.gen.peek();
-        g.settings.board_size.or_else(|| g.workflow.as_ref().and_then(comfy::canvas_size))
-    };
-    let Some(mut size) = current else { return };
-    if width {
-        size.width = value;
-    } else {
-        size.height = value;
-    }
-    set_board_size(ui, Some(size));
-}
-
-fn set_board_size(mut ui: Ui, size: Option<comfy::CanvasSize>) {
-    let Some(size) = size else {
-        return say(ui, "This preset is outside the supported image size range for the current aspect ratio.", true);
-    };
-    let mut g = ui.gen.write();
-    let Some(default_size) = g.workflow.as_ref().and_then(comfy::canvas_size) else { return };
-    g.settings.board_size = (size != default_size).then_some(size);
-    drop(g);
-    save_settings(ui);
-    say(ui, format!("Next board render size: {} × {} px.", size.width, size.height), false);
 }
 
 pub(crate) fn set_seed(mut ui: Ui, value: &str) {
@@ -486,7 +459,7 @@ pub(crate) fn paid_nodes_in(address: &str, workflow: &Map<String, Value>) -> Res
 /// Why a workflow with paid nodes was not taken (`taken`) or not sent.
 fn paid_refusal(paid: &[String], taken: bool) -> String {
     format!(
-        "{}: it uses {}, which {} run on a paid online service and can cost money. PromptWaffle only runs workflows that work on your own computer. Replace {} in ComfyUI, then try again.",
+        "{}: it uses {}, which {} run on a paid online service and can cost money. Prompt2Panel only runs workflows that work on your own computer. Replace {} in ComfyUI, then try again.",
         if taken { "This workflow was not taken" } else { "Nothing was sent" },
         paid.join(", "),
         if paid.len() == 1 { "is a partner node that would" } else { "are partner nodes that would" },
@@ -552,10 +525,14 @@ fn adopt(mut ui: Ui, workflow: serde_json::Map<String, Value>, name: Option<Stri
         let mut g = ui.gen.write();
         g.workflow = Some(workflow);
         g.moss_warned = false;
+        // The Moss warning was about the workflow being replaced.
+        if g.status.starts_with(MOSS_WARNING) {
+            g.status.clear();
+            g.failed = false;
+        }
         g.settings.workflow_name = name;
         // A new workflow has its own nodes: the old choice may not fit.
         g.settings.target = None;
-        g.settings.board_size = None;
     }
     save_settings(ui);
     say(ui, format!("Workflow loaded: {nodes} nodes."), false);
@@ -731,7 +708,7 @@ fn character_swap_workflow(swap: &SwapRun) -> LetteringWorkflow {
     for id in ["1", "2", "3", "5", "10", "11", "18", "55"] {
         nodes.insert(id.into(), recipe[id].clone());
     }
-    nodes["18"]["inputs"]["filename_prefix"] = json!("promptwaffle_character_swap");
+    nodes["18"]["inputs"]["filename_prefix"] = json!("prompt2panel_character_swap");
     for i in 0..swap.references.len() {
         let input = (201 + 2 * i).to_string();
         nodes.insert(input.clone(), json!({"class_type":"LoadImage","inputs":{"image":""}}));
@@ -928,11 +905,7 @@ pub(crate) fn use_open_workflow(mut ui: Ui, purpose: WorkflowUse) {
     });
 }
 
-/// Queue the active board's prompt through the shared Generate workflow.
-fn generate_board(ui: Ui) {
-    queue_prompt(ui, || crate::board::compiled_text(ui), "The board has no prompt yet. Add a snippet to it first.", None);
-}
-
+/// Queue a Style Lab test with its own setup.
 pub(crate) fn generate_style_test(ui: Ui, data: std::path::PathBuf, page: String, prompt: String, setup: comfy::StyleSetup) {
     queue_prompt(ui, || prompt, "Enter a prompt for the style test.", Some(ComicRun {
         data, page, output: Output::Art, art_pass: None, input_render: None, negative_prompt: None, swap: None, style_test: Some(setup), panel: None,
@@ -1107,7 +1080,7 @@ pub(crate) fn remove_text(ui: Ui, data: std::path::PathBuf, page: String, render
 }
 
 pub(crate) fn clean_comic_art(ui: Ui, data: std::path::PathBuf, page: String, render: String, art_pass: Option<ArtPass>) {
-    let prompt = "Restore an unlettered comic art plate. Remove every speech balloon, thought bubble, caption box, floating text, and lettered sound effect, including their outlines and tails. Reconstruct the illustration behind each removed item using the neighboring art. Remove readable lettering from signs and screens while retaining their shapes, lighting and pictograms. Keep the panel borders, gutters, exact framing, character faces and poses, palette and all other artwork in place. Do not add any writing, balloons, borders or panels.";
+    let prompt = "Restore an unlettered comic art plate. Remove every speech balloon, thought bubble, caption box, floating text, and lettered sound effect, including their outlines and tails. Reconstruct the illustration behind each removed item using the neighboring art. Remove readable lettering from signs and screens while retaining their shapes, lighting and pictograms. Keep every object and prop exactly where it is, including cups, mugs, tools and anything a character holds: words printed on an object are not a balloon, so the object stays. Steam, smoke and motion lines are art, not text. If the picture has no lettering, change nothing. Keep the panel borders, gutters, exact framing, character faces and poses, palette and all other artwork in place. Do not add any writing, balloons, borders or panels.";
     queue_prompt(ui, || prompt.into(), "Choose a comic art render to clean.", Some(ComicRun {
         data, page, output: Output::CleanArt, art_pass, input_render: Some(render), negative_prompt: None, swap: None, style_test: None, panel: None,
     }));
@@ -1245,9 +1218,9 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
         let (Some(workflow), Some(target)) = (g.workflow.as_ref(), g.target()) else {
             if g.workflow.is_some() {
                 ui.gen.write().open = true;
-                return say(ui, "PromptWaffle could not tell which text box of this workflow is the prompt. Choose it under Prompt goes to in the Generate panel.", true);
+                return say(ui, "Prompt2Panel could not tell which text box of this workflow is the prompt. Choose it under Prompt goes to in the Generate panel.", true);
             }
-            return say(ui, "Choose a workflow first. The ones that come with PromptWaffle, at the top of the Generate panel, are the quickest start; or use the one open in Workflow, or the one ComfyUI last ran.", true);
+            return say(ui, "Choose a workflow first. The ones that come with Prompt2Panel, at the top of the Generate panel, are the quickest start; or use the one open in Workflow, or the one ComfyUI last ran.", true);
         };
         (workflow, target, None, g.workflow_label())
     };
@@ -1260,7 +1233,12 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
     if comic.as_ref().is_some_and(|run| run.output == Output::Moss && run.input_render.is_none()) && !comfy::loads_moss(workflow) && !g.moss_warned {
         ui.gen.write().moss_warned = true;
         ui.gen.write().batch = None;
-        return say(ui, "Moss layout is for a Moss model, and this workflow does not seem to load one: another model would draw the layout's text as a picture. Switch the page to Prose, or load the Moss workflow in the Generate panel. Press Generate again to send it anyway.", true);
+        let way_out = if custom.is_some() {
+            "This comic renders with its Style Lab setup, whatever the Generate panel shows: switch the page to Prose, or press Stop Style Lab setup beside Workflow to use the Generate panel's choice."
+        } else {
+            "Switch the page to Prose, or load the Moss workflow in the Generate panel."
+        };
+        return say(ui, format!("{MOSS_WARNING} {way_out} Press Generate again to send it anyway."), true);
     }
     let seed = style_test.as_ref().map_or(g.settings.seed, |setup| setup.seed);
     let Some(mut prepared) = comfy::prepare(workflow, &target, &prompt, Some(seed)) else {
@@ -1279,20 +1257,20 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
                 return say(ui, "The Style Lab workflow cannot use this page's dimensions. Apply a workflow with editable dimensions.", true);
             }
             // The run goes on: the picture is still usable, at the workflow's size.
-            ui.toast("info", format!("Page size not applied: this workflow has no image size PromptWaffle can set, so the picture comes out at the workflow's own size, not the page's {width:.0} × {height:.0}. Lettering placed by hand may not line up."));
+            ui.toast("info", format!("Page size not applied: this workflow has no image size Prompt2Panel can set, so the picture comes out at the workflow's own size, not the page's {width:.0} × {height:.0}. Lettering placed by hand may not line up."));
+        }
+    }
+    // A Style Lab test is drawn at the comic's page size, so it shows how a
+    // page will look (it ran at the Generate panel's size before).
+    if let Some(run) = comic.as_ref().filter(|run| run.style_test.is_some()) {
+        if let Some(page) = pw_core::comic::pages(&run.data).into_iter().find(|p| p.id() == run.page) {
+            let _ = comfy::put_canvas_size(&mut prepared, comfy::CanvasSize { width: page.layout.width as u32, height: page.layout.height as u32 });
         }
     }
     if let Some((_, (width, height))) = comic.as_ref().and_then(|run| run.panel) {
         if comfy::put_canvas_size(&mut prepared, comfy::CanvasSize { width, height }).is_none() {
             ui.gen.write().batch = None;
-            return say(ui, "This workflow has no image size PromptWaffle can set, so it cannot draw a panel at the panel's size. Use a workflow with an Empty Latent Image (or set one in Style Lab).", true);
-        }
-    }
-    if comic.is_none() {
-        if let Some(size) = g.settings.board_size {
-            if comfy::put_canvas_size(&mut prepared, size).is_none() {
-                return say(ui, "This workflow no longer has an editable image size. Reload it from ComfyUI.", true);
-            }
+            return say(ui, "This workflow has no image size Prompt2Panel can set, so it cannot draw a panel at the panel's size. Use a workflow with an Empty Latent Image (or set one in Style Lab).", true);
         }
     }
     // This run has its seed; the field moves on to the next run's.
@@ -1597,10 +1575,7 @@ pub fn GeneratePanel() -> Element {
         }
     });
     let g = ui.gen.read().clone();
-    let on_board = !*ui.comic_view.read() && !*ui.workflow_view.read();
-    // On the Prompts board the panel stays, unless the Assistant has the
-    // right side (opening Generate closes it, as before).
-    if !g.open && !(on_board && !ui.assistant.read().open) {
+    if !g.open {
         return rsx! {};
     }
     let model_list = models.read().clone().unwrap_or_default();
@@ -1616,24 +1591,17 @@ pub fn GeneratePanel() -> Element {
     let targets = g.workflow.as_ref().map(comfy::targets).unwrap_or_default();
     let chosen = g.target();
     let busy = g.busy();
-    let comic = *ui.comic_view.read();
     let nodes = g.workflow.as_ref().map_or(0, Map::len);
-    let size = (!comic || *ui.comic_style_lab.read()).then(|| {
-        let default = comfy::canvas_size(g.workflow.as_ref()?)?;
-        Some(g.settings.board_size.unwrap_or(default))
-    }).flatten();
     rsx! {
         aside { id: "generatePanel", class: "generate-panel", aria_label: "Generate with ComfyUI",
             div { class: "generate-head",
                 h3 { "Generate" }
-                if !on_board {
-                    button {
-                        class: "generate-close",
-                        title: "Hide the Generate panel",
-                        aria_label: "Hide the Generate panel",
-                        onclick: move |_| ui.gen.write().open = false,
-                        Icon { name: "x" }
-                    }
+                button {
+                    class: "generate-close",
+                    title: "Hide the Generate panel",
+                    aria_label: "Hide the Generate panel",
+                    onclick: move |_| ui.gen.write().open = false,
+                    Icon { name: "x" }
                 }
             }
             label { class: "generate-field",
@@ -1708,7 +1676,7 @@ pub fn GeneratePanel() -> Element {
             }
             if nodes == 0 {
                 p { class: "generate-note",
-                    "Pick one that comes with PromptWaffle, a model ComfyUI has, a saved style, the one open in the Workflow view, or the one ComfyUI last ran."
+                    "Pick one that comes with Prompt2Panel, a model ComfyUI has, a saved style, the one open in the Workflow view, or the one ComfyUI last ran."
                 }
             }
             if !targets.is_empty() {
@@ -1765,58 +1733,7 @@ pub fn GeneratePanel() -> Element {
                     }
                 }
             }
-            if let Some(size) = size {
-                div { class: "generate-seed", role: "group", aria_label: "Next render dimensions",
-                    label { class: "generate-field",
-                        span { "Width (px)" }
-                        input {
-                            id: "generateWidth", r#type: "number", min: "16", max: "16384", step: "1",
-                            value: "{size.width}", disabled: busy,
-                            onchange: move |e| set_board_dimension(ui, true, &e.value()),
-                        }
-                    }
-                    label { class: "generate-field",
-                        span { "Height (px)" }
-                        input {
-                            id: "generateHeight", r#type: "number", min: "16", max: "16384", step: "1",
-                            value: "{size.height}", disabled: busy,
-                            onchange: move |e| set_board_dimension(ui, false, &e.value()),
-                        }
-                    }
-                }
-                BoardSizePresets { size, busy }
-                if g.settings.board_size.is_some() {
-                    button {
-                        id: "generateResetDimensions", class: "generate-btn", disabled: busy,
-                        onclick: move |_| {
-                            ui.gen.write().settings.board_size = None;
-                            save_settings(ui);
-                            say(ui, "Using the workflow's image size.", false);
-                        },
-                        "Reset to workflow size"
-                    }
-                }
-            }
-            if comic || *ui.workflow_view.read() {
-                LetteringSettings {}
-            }
-            // As Style Lab: every setting the workflow has, and its LoRAs.
-            if on_board {
-                if let Some(nodes) = g.workflow.clone() {
-                    crate::style_workflow::WorkflowEditor {
-                        value: comfy::StyleSetup { nodes, target: g.settings.target.clone(), name: g.workflow_label(), seed: g.settings.seed, seed_mode: g.settings.seed_mode },
-                        busy,
-                        basics_elsewhere: true,
-                        on_change: move |setup: comfy::StyleSetup| {
-                            let data = ui.data.peek().clone();
-                            if let Err(e) = comfy::save_workflow(&data, &setup.nodes) {
-                                return say(ui, format!("Could not save the workflow: {e}"), true);
-                            }
-                            ui.gen.write().workflow = Some(setup.nodes);
-                        },
-                    }
-                }
-            }
+            LetteringSettings {}
             // The run button and what it says stay at the panel's foot while
             // the settings above scroll (sticky, in style.css).
             div { class: "generate-run",
@@ -1824,15 +1741,6 @@ pub fn GeneratePanel() -> Element {
                     button { id: "generateCancelBtn", class: "generate-btn", onclick: move |_| cancel(ui),
                         Icon { name: "square" }
                         " Cancel"
-                    }
-                } else if !comic {
-                    button {
-                        id: "generateBtn",
-                        class: "generate-btn primary",
-                        disabled: nodes == 0 || busy,
-                        onclick: move |_| generate_board(ui),
-                        Icon { name: "play" }
-                        " Generate"
                     }
                 }
                 p {
@@ -1866,13 +1774,6 @@ pub fn GeneratePanel() -> Element {
                             AssignShotImage { shot: shot.clone() }
                             button {
                                 class: "generate-shot-act",
-                                title: "Add this picture to the board as a reference image",
-                                onclick: { let shot = shot.clone(); move |_| as_reference(ui, &shot) },
-                                Icon { name: "image" }
-                                "Reference"
-                            }
-                            button {
-                                class: "generate-shot-act",
                                 title: "Start a new character with this picture",
                                 onclick: { let shot = shot.clone(); move |_| as_character(ui, &shot) },
                                 Icon { name: "user-plus" }
@@ -1880,24 +1781,10 @@ pub fn GeneratePanel() -> Element {
                             }
                             button {
                                 class: "generate-shot-act",
-                                title: "Save the prompt that made this picture as one snippet",
-                                onclick: { let shot = shot.clone(); move |_| {
-                                    ui.modal.set(crate::ui::Modal::NewSnippet {
-                                        folder: String::new(),
-                                        text: shot.prompt.clone(),
-                                        tags: String::new(),
-                                        compiled: true,
-                                    });
-                                } },
-                                Icon { name: "file-plus" }
-                                "Snippet"
-                            }
-                            button {
-                                class: "generate-shot-act",
                                 title: "Copy the prompt that made this picture",
                                 aria_label: "Copy the prompt that made this picture",
                                 onclick: move |_| {
-                                    if crate::board::write_clipboard(&shot.prompt) {
+                                    if crate::ui::write_clipboard(&shot.prompt) {
                                         ui.toast("success", "Prompt copied");
                                     }
                                 },
@@ -1926,59 +1813,6 @@ pub fn GeneratePanel() -> Element {
                                 "Remove"
                             }
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-#[component]
-fn BoardSizePresets(size: comfy::CanvasSize, busy: bool) -> Element {
-    use comfy::CanvasSize;
-
-    let ui = use_context::<Ui>();
-    let selected_aspect = size.preset_aspect();
-    let selected_mp = size.preset_megapixels();
-    let ratio = selected_aspect.unwrap_or((size.width, size.height));
-    rsx! {
-        div { class: "generate-size-presets",
-            div { class: "generate-aspect-presets", role: "group", aria_label: "Aspect ratio presets",
-                for (x, y) in CanvasSize::ASPECT_PRESETS {
-                    {
-                        let label = format!("{x}:{y}");
-                        let longest = f64::from(x.max(y));
-                        let width = 16.0 * f64::from(x) / longest;
-                        let height = 16.0 * f64::from(y) / longest;
-                        rsx! {
-                            button {
-                                key: "{label}", class: "generate-ratio-btn", r#type: "button",
-                                aria_pressed: "{selected_aspect == Some((x, y))}",
-                                disabled: busy,
-                                onclick: move |_| set_board_size(ui, CanvasSize::for_preset((x, y), selected_mp.unwrap_or(1))),
-                                span { class: "generate-ratio-icon", aria_hidden: "true",
-                                    span { style: "width: {width}px; height: {height}px;" }
-                                }
-                                "{label}"
-                            }
-                        }
-                    }
-                }
-            }
-            label { class: "generate-field generate-megapixels",
-                span { "Megapixels" }
-                select {
-                    id: "generateMegapixels", disabled: busy,
-                    onchange: move |e| {
-                        if let Ok(mp) = e.value().parse() {
-                            set_board_size(ui, CanvasSize::for_preset(ratio, mp));
-                        }
-                    },
-                    if selected_mp.is_none() {
-                        option { value: "", selected: true, disabled: true, "Custom" }
-                    }
-                    for mp in CanvasSize::MEGAPIXEL_PRESETS {
-                        option { value: "{mp}", selected: selected_mp == Some(mp), "{mp} MP" }
                     }
                 }
             }
@@ -2067,25 +1901,6 @@ fn shot_bytes(shot: &Shot) -> Option<Vec<u8>> {
     base64::Engine::decode(&base64::engine::general_purpose::STANDARD, b64).ok()
 }
 
-/// Put a generated picture on the open board as a reference image.
-fn as_reference(mut ui: Ui, shot: &Shot) {
-    // add_image copies from a file: the picture goes through a temp one.
-    let dir = std::env::temp_dir().join("promptwaffle-shots");
-    let file = dir.join(std::path::Path::new(&shot.name).file_name().unwrap_or("picture.png".as_ref()));
-    let wrote = shot_bytes(shot)
-        .ok_or_else(|| "the picture could not be read".to_string())
-        .and_then(|b| {
-            std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&file, b)).map_err(|e| e.to_string())
-        });
-    match wrote {
-        Ok(()) => {
-            crate::images::add_files(ui, vec![file.clone()]);
-            let _ = std::fs::remove_file(&file);
-        }
-        Err(e) => ui.toast("error", format!("Could not add the picture: {e}")),
-    }
-}
-
 /// Open Character Builder with a generated picture as a reference image.
 fn as_character(mut ui: Ui, shot: &Shot) {
     match shot_bytes(shot) {
@@ -2109,7 +1924,7 @@ fn AssignShotImage(shot: Shot) -> Element {
     let selected_id = selected();
     let mut records = Vec::new();
     if visible {
-        ui.tree.read();
+        ui.characters_rev.read();
         let data = ui.data.read();
         let projects = pw_core::comic_projects::list(&data);
         for character in characters::load(&data) {
@@ -2129,6 +1944,7 @@ fn AssignShotImage(shot: Shot) -> Element {
     // reference pictures (by its name), or be a new one while fewer than four.
     let references = target.as_ref().map(|c| c.references()).unwrap_or_default();
     let free = target.as_ref().and_then(|c| characters::REFERENCE_SLOTS.into_iter().find(|&n| c.get(&format!("imagePath{n}")).is_empty()));
+    let free_name = free.map(|n| format!("New: Reference picture {}", n - 1)).unwrap_or_default();
     let save_words = match (active_role, &target) {
         (ImageRole::Display, Some(c)) if !c.display_image_path().is_empty() => "Replace profile picture".to_string(),
         (ImageRole::Display, _) => "Save profile picture".to_string(),
@@ -2175,7 +1991,7 @@ fn AssignShotImage(shot: Shot) -> Element {
                                 option { key: "{r.slot}", value: "ref-{r.slot}", selected: active_role == ImageRole::Reference(r.slot), "In place of {r.name}" }
                             }
                             if let Some(n) = free {
-                                option { value: "ref-{n}", selected: active_role == ImageRole::Reference(n), "New reference picture" }
+                                option { value: "ref-{n}", selected: active_role == ImageRole::Reference(n), "{free_name}" }
                             }
                         }
                     }
@@ -2198,16 +2014,15 @@ fn AssignShotImage(shot: Shot) -> Element {
     }
 }
 
-/// The Prompts / Comic / Workflow switch at the start of the toolbar.
+/// The Comic / Workflow switch on the rail.
 #[component]
 pub fn ViewSwitch() -> Element {
     let mut ui = use_context::<Ui>();
     let workflow = *ui.workflow_view.read();
     let comic = *ui.comic_view.read();
     let mut show = move |comic: bool, workflow: bool| {
-        // Coming to the Comic view from elsewhere lands on its Start tab,
-        // without the Generate panel: on the board it shows whatever its
-        // open flag says, so a flag set there followed him into Comic.
+        // Coming back from the Workflow view lands on the Start tab,
+        // without the Generate panel.
         if comic && !*ui.comic_view.peek() {
             ui.comic_start.set(true);
             ui.gen.write().open = false;
@@ -2222,16 +2037,6 @@ pub fn ViewSwitch() -> Element {
     };
     rsx! {
         div { class: "view-switch", role: "group", aria_label: "View",
-            button {
-                id: "viewPromptsBtn",
-                class: if workflow || comic { "view-switch-btn" } else { "view-switch-btn active" },
-                title: "The prompt board",
-                aria_pressed: "{!workflow && !comic}",
-                onclick: move |_| show(false, false),
-                Icon { name: "layout" }
-                " "
-                span { "Prompts" }
-            }
             button {
                 id: "viewComicBtn",
                 class: if comic { "view-switch-btn active" } else { "view-switch-btn" },
@@ -2254,53 +2059,6 @@ pub fn ViewSwitch() -> Element {
             }
         }
     }
-}
-
-/// Keep the PromptWaffle Prompt node in ComfyUI current: whenever the
-/// board's prompt changes (and each time the Workflow view opens), its
-/// sections are posted to the node pack, which redraws the node. Nothing
-/// is said when that fails: ComfyUI may be off or the pack not installed.
-fn use_prompt_feed(ui: Ui) {
-    // One sender thread, so posts arrive in order; it sends only the newest.
-    let tx = use_hook(|| {
-        let (tx, rx) = std::sync::mpsc::channel::<(String, Value)>();
-        std::thread::spawn(move || {
-            // Sent again every few seconds: a ComfyUI started (or
-            // restarted) after the last change has nothing until then.
-            let mut last = None::<(String, Value)>;
-            loop {
-                match rx.recv_timeout(Duration::from_secs(5)) {
-                    Ok(next) => last = Some(next),
-                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
-                    Err(_) => break,
-                }
-                while let Ok(newer) = rx.try_recv() {
-                    last = Some(newer);
-                }
-                if let Some((address, feed)) = &last {
-                    let _ = post_json(address, "/promptwaffle/prompt", feed);
-                }
-            }
-        });
-        tx
-    });
-    let mut sent = use_signal(|| None::<(String, Value, bool)>);
-    use_effect(move || {
-        let boards = ui.boards.read();
-        let parts = boards
-            .get(&ui.active_board_id.read())
-            .map(|b| boards.compiled(b))
-            .unwrap_or_default();
-        let now = (
-            ui.gen.read().settings.address.clone(),
-            comfy::feed(&parts),
-            *ui.workflow_view.read(),
-        );
-        if sent.peek().as_ref() != Some(&now) {
-            let _ = tx.send((now.0.clone(), now.1.clone()));
-            sent.set(Some(now));
-        }
-    });
 }
 
 /// The native webview that shows ComfyUI, with the context it was built
@@ -2359,8 +2117,8 @@ fn open_editor(address: &str) -> Result<Editor, String> {
     Ok((view, context))
 }
 
-/// ComfyUI's own editor, in the board's place. It is opened the first time
-/// the Workflow view shows and then kept, hidden, while the board shows,
+/// ComfyUI's own editor, in the comic's place. It is opened the first time
+/// the Workflow view shows and then kept, hidden, while the comic shows,
 /// so the editor keeps its state across switches.
 #[component]
 pub fn WorkflowFrame() -> Element {
@@ -2397,7 +2155,7 @@ pub fn WorkflowFrame() -> Element {
     }));
 
     // The page reports where the host element is whenever that changes
-    // (zero size while the board shows); the editor follows it.
+    // (zero size while the comic shows); the editor follows it.
     let e = editor.clone();
     use_hook(move || {
         spawn(async move {
@@ -2429,7 +2187,6 @@ pub fn WorkflowFrame() -> Element {
         });
     });
 
-    use_prompt_feed(ui);
     let e = editor.clone();
     rsx! {
         div { id: "workflowFrame", class: "workflow-frame", hidden: !showing,

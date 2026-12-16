@@ -162,7 +162,7 @@ pub fn SettingsModal() -> Element {
                             }
                             {state(g.online, false)}
                         }
-                        p { class: "settings-note", "Workflow, prompt target, seed and size stay in the Generate panel." }
+                        p { class: "settings-note", "Each comic draws with its own Style Lab settings (Use settings for comic)." }
                     }
                     section {
                         h4 { "Assistant" }
@@ -180,7 +180,7 @@ pub fn SettingsModal() -> Element {
                             }
                         }
                         if on {
-                            p { class: "settings-note", "The Assistant talks to a model server that is already running, such as LM Studio or Ollama. PromptWaffle does not start one. Your words and the page or prompt you work on go only to the server you choose." }
+                            p { class: "settings-note", "The Assistant talks to a model server that is already running, such as LM Studio or Ollama. Prompt2Panel does not start one. Your words and the page or prompt you work on go only to the server you choose." }
                             for (name, address, added) in a.settings.server_list() {
                                 {server_block(ui, &a, name, address, added)}
                             }
@@ -235,7 +235,7 @@ pub fn SettingsModal() -> Element {
                                     button {
                                         id: "settingsAssistantKeySave", class: "generate-btn",
                                         disabled: key_draft.read().trim().is_empty(),
-                                        title: "Kept in this computer's credential store, not in PromptWaffle's data folder, and sent to this server only",
+                                        title: "Kept in this computer's credential store, not in Prompt2Panel's data folder, and sent to this server only",
                                         onclick: move |_| {
                                             let key = key_draft.peek().clone();
                                             if crate::assistant::save_key(ui, &key) {
@@ -256,8 +256,8 @@ pub fn SettingsModal() -> Element {
                                 button { id: "settingsAssistantUnloadNow", class: "generate-btn", onclick: move |_| crate::assistant::unload_now(ui), "Unload now" }
                             }
                             div { class: "settings-row",
-                                span { "Tasks" }
-                                button { id: "settingsAssistantTasks", class: "generate-btn", title: "Each text file in this folder is a task: edit them or add your own", onclick: move |_| crate::assistant::open_tasks_folder(ui), "Open tasks folder" }
+                                span { "Script rules" }
+                                button { id: "settingsAssistantTasks", class: "generate-btn", title: "A comic-script.md put in this folder replaces the built-in script rules", onclick: move |_| crate::assistant::open_tasks_folder(ui), "Open script rules folder" }
                             }
                             if !said.is_empty() {
                                 p { class: if failed { "settings-note failed" } else { "settings-note" }, role: "status", "{said}" }
@@ -318,12 +318,11 @@ pub fn SettingsModal() -> Element {
                                 "Releases page"
                             }
                         }
-                        p { class: "settings-note", "PromptWaffle does not look for updates or install them. To update, close it and run update.bat in its folder. The releases page says what is new. Your library is kept." }
+                        p { class: "settings-note", "Prompt2Panel does not look for updates or install them. To update, close it and run update.bat in its folder. The releases page says what is new. Your library is kept." }
                     }
                     section {
                         h4 { "Help" }
                         div { class: "settings-buttons",
-                            button { id: "settingsTour", class: "generate-btn", onclick: move |_| { close(); ui.comic_view.set(false); ui.workflow_view.set(false); crate::tutorial::start(ui); }, "Take the tour" }
                             button { id: "settingsComicTour", class: "generate-btn", onclick: move |_| { close(); ui.workflow_view.set(false); ui.comic_view.set(true); crate::tutorial::start_comic(ui); }, "Comic tour" }
                             button { id: "settingsShortcuts", class: "generate-btn", onclick: move |_| ui.modal.set(Modal::Shortcuts), "Keyboard shortcuts" }
                         }

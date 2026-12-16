@@ -36,7 +36,7 @@ impl Model {
 }
 
 /// What a Krea 2 Fix keeps from the picture under the selection, through a
-/// Krea 2 control file and PromptWaffle's own ComfyUI node (comfyui-node/).
+/// Krea 2 control file and Prompt2Panel's own ComfyUI node (comfyui-node/).
 #[derive(Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Guide {
@@ -159,6 +159,9 @@ fn remove_instruction(words: &str) -> String {
     format!("Remove {what} and show the background behind it. Keep everything else unchanged, same comic art style.")
 }
 
+/// Which person the instruction is about, when nothing more is known.
+const SWAP_WHO: &str = "The person to replace is the one image 1 is centred on;";
+
 /// How every Replace with character instruction starts; a prompt that
 /// starts so is a kept one (a Redo), used as it is.
 const SWAP_LEAD: &str = "Replace the person in image 1 with ";
@@ -185,7 +188,7 @@ fn swap_instruction(name: &str, keep_clothes: bool, extra: &str) -> String {
         ("who they are and what they wear: the face, hair, skin, body type, clothes and accessories", "")
     };
     let extra = if extra.is_empty() { String::new() } else { format!(" Also: {extra}.") };
-    format!("{SWAP_LEAD}{name}, the character shown in image 2. Image 1 decides how they are drawn: keep its pose exactly (body position, gestures, hands, legs), its head angle, where the eyes look, and its facial expression (the same mouth, smile or frown, eyebrows and how open the eyes are), at the same size, place and camera angle. From image 2 take {takes}, and their colours.{clothes} Do not copy image 2's pose, expression, head angle or where it looks; its calm reference views are not the expression to draw. Image 2 may show the character several times (a character sheet): draw them once. Draw them in image 1's comic art style, with its line work, colouring and lighting. Keep everything else in image 1 unchanged.{extra}")
+    format!("{SWAP_LEAD}{name}, the character shown in image 2. {SWAP_WHO} anyone else in image 1 stays exactly as they are. Image 1 decides how they are drawn: keep its pose exactly (body position, gestures, hands, legs), its head angle, where the eyes look, and its facial expression (the same mouth, smile or frown, eyebrows and how open the eyes are), at the same size, place and camera angle. From image 2 take {takes}, and their colours.{clothes} Do not copy image 2's pose, expression, head angle or where it looks; its calm reference views are not the expression to draw. Image 2 may show the character several times (a character sheet): draw them once. Draw them in image 1's comic art style, with its line work, colouring and lighting. Keep everything else in image 1 unchanged.{extra}")
 }
 
 /// Live's strength to start with, in percent: enough to turn a rough
@@ -1237,8 +1240,16 @@ fn plan(edit: EditState, kind: Kind, one: bool) -> Result<Run, String> {
         None => prompt,
     };
     let file = edit.file.peek().clone();
+    // Comic style is the comic's Style Lab setup. Only a redraw with it
+    // (Fix, Live, Extend) needs one; Replace with character, Remove and
+    // Detail use their own models and run without it.
+    let redraws_with_mine = *edit.model.peek() == Model::Mine && matches!(kind, Kind::Fix | Kind::Live(_) | Kind::Extend(_));
     let mine = if *edit.mine.peek() == comfy::COMIC_STYLE_ID {
-        Some(comic_style(&target)?)
+        match comic_style(&target) {
+            Ok(workflow) => Some(workflow),
+            Err(why) if redraws_with_mine => return Err(why),
+            Err(_) => None,
+        }
     } else {
         edit.workflows.peek().iter().find(|w| w.id == *edit.mine.peek()).cloned()
     };
@@ -1341,18 +1352,27 @@ struct Prepared {
     sel: String,
     image: Vec<u8>,
     mask: Vec<u8>,
+    /// Where the selection is in the picture sent ("on the left of"), for
+    /// a model that takes no mask; empty when it fills the middle.
+    side: String,
 }
 
-async fn prepare(kind: Kind) -> Result<Prepared, String> {
+async fn prepare(run: &Run) -> Result<Prepared, String> {
+    let kind = run.kind;
     let mut ask = document::eval(r#"
-        const [detail, region, extend, grow] = await dioxus.recv();
+        const [detail, region, extend, grow, tight] = await dioxus.recv();
         const layer = document.getElementById("comicEditLayer");
-        try { dioxus.send(layer.editPrepare(detail, region, extend, grow)); } catch (e) { dioxus.send({error: e.message || String(e)}); }
+        try { dioxus.send(layer.editPrepare(detail, region, extend, grow, tight)); } catch (e) { dioxus.send({error: e.message || String(e)}); }
     "#);
+    // An instruction model (Ideogram, FIBO) gets no mask: only the picture
+    // says where to work. It gets the selection's own box, not a roomy
+    // square: in a square of a tall page it saw the whole page in grey
+    // bars, changed someone else and left the selected person as he was.
+    let tight = run.mine.is_none() && matches!(run.model, Model::Ideogram | Model::Fibo);
     // A new person seldom fits the old one's outline: Replace with
     // character gets room round it (a share of the page's longer side).
     let grow = if kind == Kind::Character { 0.025 } else { 0.0 };
-    let _ = ask.send((kind == Kind::Detail, kind.live(), kind.extend(), grow));
+    let _ = ask.send((kind == Kind::Detail, kind.live(), kind.extend(), grow, tight));
     let prepared: Value = ask.recv().await.map_err(|e| e.to_string())?;
     if let Some(why) = prepared["error"].as_str() {
         return Err(why.to_string());
@@ -1363,7 +1383,8 @@ async fn prepare(kind: Kind) -> Result<Prepared, String> {
         job_done(&job);
         return Err("The page could not be read from the screen. Try again.".into());
     };
-    Ok(Prepared { job, place: [p(0), p(1), p(2), p(3)], sel: prepared["sel"].as_str().unwrap_or_default().to_string(), image, mask })
+    let side = prepared["side"].as_str().unwrap_or_default().to_string();
+    Ok(Prepared { job, place: [p(0), p(1), p(2), p(3)], sel: prepared["sel"].as_str().unwrap_or_default().to_string(), image, mask, side })
 }
 
 /// Let the canvas drop a run's working pictures.
@@ -1374,14 +1395,14 @@ fn job_done(job: &str) {
 
 /// Run a Fix and put each answer in the results strip as it comes; how many came.
 async fn fix(address: String, run: &Run, mut edit: EditState) -> Result<usize, String> {
-    let ready = prepare(run.kind).await?;
+    let ready = prepare(run).await?;
     let try_run = { let mut seq = edit.run_seq.write(); *seq += 1; *seq };
     edit.pending.set(Some((try_run, run.answers, ready.place)));
     edit.status.set(Some(("Checking ComfyUI for the models…".into(), false)));
     let mut done = 0;
     // However the run ends, the canvas lets go of its working pictures.
     let outcome = async {
-        let workflow = build_graph(&address, run, ready.image.clone(), ready.mask.clone(), edit).await?;
+        let workflow = build_graph(&address, run, ready.image.clone(), ready.mask.clone(), &ready.side, edit).await?;
         answers(&address, run, &ready, try_run, workflow, &mut done, edit).await
     }.await;
     edit.pending.set(None);
@@ -1411,7 +1432,7 @@ fn redraw_words(prompt: &str, kind: Kind) -> String {
 
 /// The graph to queue for a run, with the square, its mask, the reference
 /// and the words in it; the seed is set per answer.
-async fn build_graph(address: &str, run: &Run, image: Vec<u8>, mask: Vec<u8>, mut edit: EditState) -> Result<Value, String> {
+async fn build_graph(address: &str, run: &Run, image: Vec<u8>, mask: Vec<u8>, side: &str, mut edit: EditState) -> Result<Value, String> {
     let (model, prompt, kind) = (run.model, run.prompt.as_str(), run.kind);
     if let Some(wf) = &run.mine {
         return mine_workflow(address, wf, (image, mask), run.reference.as_ref().map(|r| r.png.clone()), &mine_words(prompt, kind), run.strength).await;
@@ -1421,7 +1442,7 @@ async fn build_graph(address: &str, run: &Run, image: Vec<u8>, mask: Vec<u8>, mu
         Model::Fibo => serde_json::from_str(FIBO_EDIT).map_err(|e| e.to_string())?,
         _ => { let (a, f) = (address.to_string(), run.file.clone()); blocking(move || crate::edit_models::graph(&a, &f)).await? }
     };
-    let Value::Object(graph) = graph else { return Err(format!("PromptWaffle's own workflow for {} could not be read.", run.name())) };
+    let Value::Object(graph) = graph else { return Err(format!("Prompt2Panel's own workflow for {} could not be read.", run.name())) };
     let (graph, missing, reached) = crate::generate::resolve_models(address.to_string(), graph).await;
     if !reached {
         return Err("ComfyUI did not answer. Is it running?".into());
@@ -1446,13 +1467,16 @@ async fn build_graph(address: &str, run: &Run, image: Vec<u8>, mask: Vec<u8>, mu
     } else {
         workflow["5"]["inputs"]["value"] = json!(match &run.reference {
             _ if kind == Kind::Remove => remove_instruction(prompt),
-            // Its prompt already says how to follow image 2.
+            // Its prompt already says how to follow image 2. With two people
+            // in the picture, "centred on" picked the wrong one: it is told
+            // where the selected one stands.
+            _ if kind == Kind::Character && !side.is_empty() => prompt.replacen(SWAP_WHO, &format!("The person to replace is the one {side} image 1;"), 1),
             _ if kind == Kind::Character => prompt.to_string(),
             // Ideogram follows a reference when the prompt names it as image 2.
             Some(_) => format!("{prompt}\n\nImage 2 is a reference: draw it with the same look as in image 2 (face, hair, clothes, colours and details), in image 1's style. Keep everything else in image 1 unchanged."),
             None => prompt.to_string(),
         });
-        workflow["18"]["inputs"]["filename_prefix"] = json!("promptwaffle/edit");
+        workflow["18"]["inputs"]["filename_prefix"] = json!("prompt2panel/edit");
     }
     edit.status.set(Some(("Sent to ComfyUI…".into(), false)));
     let a = address.to_string();
@@ -1703,14 +1727,14 @@ fn reference_from_character(mut edit: EditState, library: std::path::PathBuf, va
     }
 }
 
-/// What PromptWaffle's own guide nodes need, found in ComfyUI: the Krea 2
+/// What Prompt2Panel's own guide nodes need, found in ComfyUI: the Krea 2
 /// control file (in its loras folder) and, for Depth, the depth model; or
 /// why they are not there. Any control file with "control" and the guide's
 /// word in its name counts, so new ones work once they are there.
 fn guide_file(address: &str, guide: Guide) -> Result<(String, String), String> {
     let info = crate::generate::get_json(address, "/object_info/PromptWaffleKrea2Guide")?;
     let Some(files) = info["PromptWaffleKrea2Guide"]["input"]["required"]["control_file"][0].as_array() else {
-        return Err("Guides need PromptWaffle's own ComfyUI nodes: run install-comfyui-node.bat, then restart ComfyUI.".into());
+        return Err("Guides need Prompt2Panel's own ComfyUI nodes: run install-comfyui-node.bat, then restart ComfyUI.".into());
     };
     let names = |list: &Value| list.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>();
     let mut depth_model = String::new();
@@ -1731,7 +1755,7 @@ fn guide_file(address: &str, guide: Guide) -> Result<(String, String), String> {
     Ok((file, depth_model))
 }
 
-/// Make the control picture from the crop (node 7) and put PromptWaffle's
+/// Make the control picture from the crop (node 7) and put Prompt2Panel's
 /// Krea 2 Guide node between the model and the sampler.
 fn add_guide(workflow: &mut Value, guide: Guide, strength: f64, (file, depth_model): &(String, String)) {
     let depth = guide == Guide::Depth;
@@ -2119,6 +2143,11 @@ pub fn EditCanvas(plan: ReadSignal<EditPlan>, edit: EditState, target: Target) -
     let mut selection = edit.selection;
     let mut shots = edit.shots;
     use_effect(move || shots.set(plan().panels.iter().map(|p| p.shot.clone()).collect()));
+    // Leaving Edit drops the selection; a message about it goes too.
+    use_drop(move || {
+        let mut status = edit.status;
+        let _ = status.try_write().map(|mut said| *said = None);
+    });
     // A new take: its own layers and its own unkept answers.
     use_hook(move || {
         let mut edit = edit;
@@ -2417,6 +2446,13 @@ pub fn EditFix(edit: EditState) -> Element {
     let reference_src = use_memo(move || reference.read().as_ref().map(|r| data_url(&r.png)));
     let busy = (edit.busy)();
     let status = (edit.status)();
+    // A refusal is said under the buttons; bring it on screen, or the
+    // press looks like it did nothing.
+    use_effect(move || {
+        if edit.status.read().as_ref().is_some_and(|(_, failed)| *failed) {
+            let _ = document::eval("requestAnimationFrame(() => document.querySelector('.comic-edit-status.failed')?.scrollIntoView({block: 'nearest'}))");
+        }
+    });
     let krea = model() == Model::Krea;
     let mut file = edit.file;
     let installed = edit.installed;
@@ -2699,7 +2735,7 @@ pub fn EditFix(edit: EditState) -> Element {
                             }
                         }
                         if guides {
-                            label { title: "Keep the shape of what is there while it is redrawn: Depth keeps shapes and distances, Lines keeps outlines. Needs PromptWaffle's ComfyUI nodes and a Krea 2 control file.",
+                            label { title: "Keep the shape of what is there while it is redrawn: Depth keeps shapes and distances, Lines keeps outlines. Needs Prompt2Panel's ComfyUI nodes and a Krea 2 control file.",
                                 "Guide"
                                 select { id: "editGuide", class: "comic-input",
                                     onchange: move |e| guide.set(match e.value().as_str() { "depth" => Guide::Depth, "lines" => Guide::Lines, _ => Guide::Off }),

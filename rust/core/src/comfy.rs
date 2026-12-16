@@ -1,5 +1,5 @@
 //! Generating through ComfyUI's HTTP API: the workflow (API format, the
-//! node map ComfyUI itself queues), where the board's prompt goes in it,
+//! node map ComfyUI itself queues), where the panel's prompt goes in it,
 //! and what a finished run produced. No network here; the app does that.
 
 use crate::store::Store;
@@ -34,21 +34,9 @@ const ENCODER_INPUTS: [&str; 5] = ["text_g", "text_l", "clip_l", "clip_g", "t5xx
 /// ComfyUI drops every output that depends on a node it finds out of range.
 const SEED_LIMIT: u64 = 1 << 32;
 
-/// The class of PromptWaffle's own ComfyUI node (comfyui-node/promptwaffle).
+/// The class of Prompt2Panel's own prompt node (comfyui-node/promptwaffle):
+/// the bundled comic workflows take their prompt in it.
 pub const PROMPT_NODE: &str = "PromptWafflePrompt";
-
-/// What that node's pack is sent (`POST /promptwaffle/prompt`) when the
-/// board changes: the prompt and its parts with their card colours, from
-/// `Boards::compiled`.
-pub fn feed(parts: &[(String, String, bool)]) -> Value {
-    json!({
-        "text": crate::board::compiled_text(parts),
-        "sections": parts
-            .iter()
-            .map(|(text, color, joined)| json!({"text": text, "color": color, "joined": joined}))
-            .collect::<Vec<_>>(),
-    })
-}
 
 /// A text input of a workflow node the prompt can be written to.
 #[derive(Debug, Clone, PartialEq)]
@@ -67,7 +55,6 @@ pub struct Settings {
     pub target: Option<(String, String)>,
     /// Display name supplied by the editor that exported the current graph.
     pub workflow_name: Option<String>,
-    pub board_size: Option<CanvasSize>,
     /// The seed the next run is sent with.
     pub seed: u64,
     /// What happens to `seed` once a run is sent.
@@ -147,7 +134,6 @@ impl Default for Settings {
             address: DEFAULT_ADDRESS.into(),
             target: None,
             workflow_name: None,
-            board_size: None,
             seed: 0,
             seed_mode: SeedMode::Random,
         }
@@ -170,9 +156,6 @@ impl Settings {
                 .zip(text("targetInput"))
                 .map(|(n, i)| (n.to_string(), i.to_string())),
             workflow_name: text("workflowName").map(str::to_owned),
-            board_size: m.get("boardSize").cloned()
-                .and_then(|value| serde_json::from_value::<CanvasSize>(value).ok())
-                .filter(|size| size.valid()),
             seed: m.get("seed").and_then(Value::as_u64).unwrap_or(0) % SEED_LIMIT,
             // "newSeed": false is the older file's way of saying Hold.
             seed_mode: text("seedMode").and_then(SeedMode::from_name).unwrap_or(
@@ -191,7 +174,6 @@ impl Settings {
                 "targetNode": node,
                 "targetInput": input,
                 "workflowName": self.workflow_name,
-                "boardSize": self.board_size,
                 "seed": self.seed,
                 "seedMode": self.seed_mode.name(),
             }),
@@ -511,7 +493,7 @@ pub fn save_lettering_workflow(data: &Path, workflow: &LetteringWorkflow) -> std
 }
 
 /// One of the user's own ComfyUI workflows that Comic Edit can run, taken
-/// from ComfyUI's last run. PromptWaffle finds its parts by node: the
+/// from ComfyUI's last run. Prompt2Panel finds its parts by node: the
 /// picture (a Load Image, told from a reference one by what it feeds), the
 /// mask (a Load Image Mask, or the
 /// picture's own transparency when its MASK output is used), the prompt
@@ -879,7 +861,7 @@ fn negative_nodes(workflow: &Map<String, Value>) -> std::collections::HashSet<&s
 /// not feed a negative prompt. None rather than a guess at the negative.
 pub fn default_target(workflow: &Map<String, Value>) -> Option<Target> {
     let all = targets(workflow);
-    // PromptWaffle's own node is there to take the prompt.
+    // Prompt2Panel's own node is there to take the prompt.
     if let Some(own) = all.iter().find(|t| workflow[&t.node]["class_type"] == PROMPT_NODE) {
         return Some(own.clone());
     }

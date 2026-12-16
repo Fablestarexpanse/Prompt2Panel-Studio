@@ -60,149 +60,6 @@
   --transition-normal: 0.25s ease;
 }
 
-.sidebar-logo {
-  /* Removed fixed height and borders for cleaner look */
-  height: auto;
-  flex-shrink: 0;
-  padding: 1rem;
-  margin: 0;
-  text-align: center;
-  border: none;
-  background-color: transparent;
-  z-index: 2;
-}
-
-.sidebar-logo img {
-  max-width: 80px;
-  height: auto;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.sidebar-logo img:hover {
-  transform: scale(1.05);
-  filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.5));
-}
-
-.sidebar-header {
-  height: 48px;
-  padding: 0.25rem 0.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.header-tools-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  flex-wrap: nowrap;
-  width: 100%;
-  overflow-x: visible;
-  /* remove scrolling */
-}
-
-.search-container {
-  height: 48px;
-  /* Adjust as needed */
-  flex-shrink: 0;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-panel);
-  position: relative;
-  z-index: 2;
-}
-
-#foldersContainer {
-  flex: 1 1 0%;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 10px 10px 20px 10px;
-  z-index: 1;
-  margin: 0;
-}
-
-.root-drop-zone {
-  flex-shrink: 0;
-  height: 40px;
-  margin: 8px 12px;
-  border: 2px dashed var(--border-medium);
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(47, 52, 62, 0.3);
-  transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
-  cursor: pointer;
-  opacity: 0.8;
-  z-index: 2;
-}
-
-.root-drop-zone:hover {
-  border-color: var(--accent-primary);
-  background: rgba(99, 102, 241, 0.15);
-  opacity: 1;
-  box-shadow:
-    0 0 0 1px var(--accent-primary),
-    0 0 12px rgba(99, 102, 241, 0.3);
-}
-
-.root-drop-zone.drag-over {
-  border-color: var(--accent-success);
-  background: rgba(16, 185, 129, 0.1);
-  transform: scale(1.02);
-  opacity: 1;
-}
-
-.root-drop-content {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  font-weight: 500;
-}
-
-.root-drop-zone:hover .root-drop-content {
-  color: var(--accent-primary);
-}
-
-.root-drop-zone.drag-over .root-drop-content {
-  color: var(--accent-success);
-}
-
-.root-drop-content svg {
-  width: 14px;
-  height: 14px;
-}
-
-
-.sidebar-logo {
-  background: transparent !important;
-}
-
-.sidebar-header {
-  background: transparent !important;
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.search-container {
-  background: transparent !important;
-  padding: 1rem;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-#foldersContainer {
-  background: none !important;
-  padding: 1rem;
-}
-
-
 body {
   font-family:
     'Inter',
@@ -231,114 +88,6 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-
-.sidebar-logo {
-  flex-shrink: 0;
-  padding: 1.5rem 1rem 1rem;
-  margin: 0;
-  text-align: center;
-  border-bottom: 1px solid var(--border-subtle);
-  background-color: transparent !important;
-  /* Override previous fix */
-  border-radius: 0;
-}
-
-.sidebar-logo img {
-  max-width: 140px;
-  height: auto;
-  margin-bottom: 0.5rem;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
-}
-
-.sidebar-logo .tagline {
-  margin: 0.25rem 0;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  font-style: normal;
-  font-weight: 500;
-}
-
-.sidebar-logo .version {
-  margin: 0 0 1rem 0;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  font-family: monospace;
-  background: rgba(255, 255, 255, 0.05);
-  display: inline-block;
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.sidebar-header .vr {
-  width: 1px;
-  height: 24px;
-  background-color: var(--bg-active);
-  margin: 0 4px;
-  align-self: center;
-}
-
-.search-container input {
-  width: 100%;
-  background: var(--bg-input);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  padding: 10px 36px 10px 12px;
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  outline: none;
-  box-sizing: border-box;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.search-container input:focus {
-  border-color: var(--border-focus);
-  background: var(--bg-active);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
-}
-
-.search-container input::placeholder {
-  color: var(--text-muted);
-}
-
-.search-clear-btn {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 50%;
-  line-height: 1;
-  display: block;
-  z-index: 2;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.search-clear-btn:hover {
-  color: var(--text-primary);
-  background: var(--bg-hover);
-}
-
-.search-clear-btn.visible {
-  display: block;
-}
-
-.search-clear-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.sidebar-header h2 {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #ffffff;
 }
 
 .action-button {
@@ -372,85 +121,7 @@ body {
   vertical-align: middle;
 }
 
-.dropdown {
-  position: relative;
-  display: inline-block;
-}
-
-.dropdown-content {
-  display: none;
-  position: fixed;
-  background-color: var(--bg-panel);
-  min-width: 200px;
-  box-shadow: var(--shadow-lg);
-  z-index: 1000;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  max-width: calc(100vw - 20px);
-  margin-top: 4px;
-  padding: 4px;
-}
-
 /* Ensure dropdown doesn't go off-screen */
-.dropdown-content.position-left {
-  transform: translateX(-100%);
-}
-
-.dropdown-content a {
-  color: var(--text-primary);
-  padding: 8px 12px;
-  text-decoration: none;
-  display: block;
-  font-size: 0.9rem;
-  border-radius: var(--radius-sm);
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.dropdown-content a:hover {
-  background-color: var(--bg-hover);
-}
-
-.dropdown-content a.active {
-  background-color: var(--accent-primary);
-  color: var(--text-on-accent);
-}
-
-.tree-toggle {
-  width: 16px;
-  text-align: center;
-  margin-right: 4px;
-  color: var(--text-muted);
-}
-
-.tree-name {
-  flex-grow: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.snippet-item {
-  padding: 8px 12px;
-  /* Increased padding */
-  margin: 2px 0;
-  cursor: grab;
-  border-radius: var(--radius-md);
-  background: transparent;
-  border: 1px solid transparent;
-  transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: relative;
-}
-
-.snippet-item:hover {
-  background-color: var(--bg-hover);
-  border-color: var(--border-subtle);
-  cursor: grab;
-}
 
 /* Character snippet styling */
 .character-snippet {
@@ -485,80 +156,6 @@ body {
 }
 
 /* Character snippet text styling */
-.character-snippet .snippet-text {
-  font-weight: 600;
-  color: var(--text-primary);
-  font-size: 14px;
-}
-
-.character-snippet .snippet-tags {
-  font-size: 12px;
-  opacity: 0.8;
-  color: var(--text-secondary);
-  font-style: italic;
-}
-
-.snippet-content {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.snippet-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.tag {
-  background-color: var(--bg-active);
-  color: var(--text-secondary);
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.75rem;
-}
-
-.inline-edit-input {
-  width: 100%;
-  background-color: var(--bg-active);
-  border: 1px solid var(--border-focus);
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: inherit;
-  padding: 3px 7px;
-  border-radius: 4px;
-  outline: none;
-  box-sizing: border-box;
-}
-
-.sidebar-buttons {
-  padding: 0.75rem 1rem;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-panel);
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.sidebar-buttons button {
-  padding: 0.4rem 0.6rem;
-  background: var(--bg-input);
-  color: var(--text-on-accent);
-  border: 1px solid var(--border-medium);
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 500;
-  transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
-}
-
-.sidebar-buttons button:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-medium);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
 
 .main-content {
   flex: 1;
@@ -572,105 +169,7 @@ body {
   transition: margin-left 0.3s ease;
 }
 
-.board-header {
-  background: var(--bg-panel);
-  border-bottom: 1px solid var(--border-subtle);
-  padding: 1rem 1.5rem;
-  position: relative;
-  box-shadow: var(--shadow-sm);
-}
-
-
-.header-container {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-}
-
-.board-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 140px;
-  flex: 0 0 auto;
-  padding: 0.5rem 0.75rem;
-  /* Removed heavy background/border for cleaner look */
-  background: transparent;
-  border-right: 1px solid var(--border-subtle);
-  /* Subtle divider instead */
-  border-radius: 0;
-  border: none;
-  /* Reset border */
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
-  margin-right: 0.5rem;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  position: relative;
-}
-
-.board-section:last-child {
-  border-right: none;
-}
-
-.board-section:hover {
-  /* Subtle highlight on hover instead of heavy box */
-  background: rgba(255, 255, 255, 0.02);
-}
-
 /* Make Reference Images section take up more space */
-.reference-images-section {
-  flex: 1;
-  min-width: 200px;
-}
-
-.section-label {
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 0.2rem;
-  padding-bottom: 0.2rem;
-  border-bottom: 1px solid var(--border-subtle);
-  text-align: left;
-}
-
-.section-controls {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-  justify-content: flex-start;
-  flex-wrap: nowrap;
-}
-
-.control-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  min-width: auto;
-  flex: 0 0 auto;
-  justify-content: flex-start;
-  padding: 0.2rem;
-  border-radius: var(--radius-sm);
-  transition: background-color 0.2s ease;
-}
-
-.control-group:hover {
-  background: var(--bg-hover);
-}
-
-.control-description {
-  font-size: 0.6rem;
-  color: var(--text-muted);
-  text-align: center;
-  line-height: 1.1;
-  max-width: 110px;
-  font-weight: 400;
-  white-space: normal;
-}
 
 .control-btn {
   display: flex;
@@ -742,109 +241,8 @@ body {
 }
 
 /* Board Select Dropdown Styling */
-.board-select {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.6rem;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  color: var(--text-primary);
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
-  white-space: nowrap;
-  min-width: 100px;
-  justify-content: flex-start;
-  font-family: inherit;
-  height: 32px;
-  box-sizing: border-box;
-  margin: 0;
-  line-height: 1;
-  padding-top: 0.4rem;
-  padding-bottom: 0.4rem;
-}
-
-.board-select:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-medium);
-  color: var(--text-primary);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
-}
-
-.board-select:focus {
-  outline: none;
-  border-color: var(--border-focus);
-  background: var(--bg-hover);
-  color: var(--text-primary);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
-}
-
-.board-select option {
-  background: var(--bg-panel);
-  color: var(--text-primary);
-  padding: 8px;
-}
 
 /* Ensure board select dropdown matches control button styling exactly */
-.board-select {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-  background-size: 16px;
-  padding-right: 32px;
-  vertical-align: top;
-  position: relative;
-  top: 0;
-}
-
-.board-tags-display {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  margin-left: auto;
-  padding-left: 1rem;
-}
-
-.board-tags-label {
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-  font-weight: 500;
-  margin-right: 6px;
-  white-space: nowrap;
-}
-
-.board-tags-display .board-tag {
-  background: rgba(245, 158, 11, 0.15);
-  color: var(--accent-warning);
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  font-size: 0.8rem;
-  font-weight: 600;
-  border: 1px solid rgba(245, 158, 11, 0.3);
-  cursor: pointer;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  white-space: nowrap;
-  user-select: none;
-  box-shadow: var(--shadow-sm);
-}
-
-.board-tags-display .board-tag:hover {
-  background: rgba(245, 158, 11, 0.25);
-  border-color: rgba(245, 158, 11, 0.5);
-  color: var(--accent-warning);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
-}
 
 .board-container {
   flex: 1;
@@ -861,454 +259,26 @@ body {
 }
 
 /* Ensure the prompt board takes full height */
-.prompt-board {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.prompt-board {
-  flex: 1;
-  min-width: 0;
-}
-
-.prompt-board {
-  width: 100%;
-  height: 100%;
-  background: var(--bg-app);
-  border: 2px dashed var(--border-medium);
-  border-radius: var(--radius-md);
-  position: relative;
-  overflow: auto;
-  min-height: 350px;
-  padding: 0.75rem;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
 
 /* Board name display on canvas */
-.board-name-display {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 100;
-  pointer-events: none;
-  user-select: none;
-}
-
-.board-name-content {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(34, 38, 46, 0.95);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border-medium);
-  border-radius: 8px;
-  padding: 8px 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.board-name-content i {
-  width: 16px;
-  height: 16px;
-  color: var(--accent-primary);
-}
-
-.board-name-text {
-  color: var(--text-primary);
-  font-weight: 600;
-}
 
 /* Reference Images Container */
-.reference-images-container {
-  padding: 0.6rem;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  min-height: 140px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  flex: 1;
-}
-
-.reference-images-container:empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.reference-images-container:empty::before {
-  content: 'No reference images added yet. Click "Images" above to add images.';
-  color: var(--text-muted);
-  font-style: italic;
-  font-size: 0.8rem;
-  text-align: center;
-  max-width: 250px;
-  line-height: 1.3;
-}
-
-.reference-images-container:not(:empty)::before {
-  content: 'Reference Images';
-  color: var(--text-secondary);
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 0.25rem;
-}
-
-.reference-images-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  align-items: flex-start;
-  justify-content: flex-start;
-}
-
-.board-placeholder {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: var(--text-muted);
-  font-size: 1rem;
-  text-align: center;
-  pointer-events: none;
-}
-
-.board-card {
-  position: absolute;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  border: 1px solid var(--border-medium);
-  display: flex;
-  flex-direction: column;
-  transition:
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
-  min-width: 220px;
-  /* Ensure minimum width to prevent icon overflow (matches JS resize limit) */
-  min-height: 140px;
-  /* Ensure minimum height for proper layout (matches JS resize limit) */
-  overflow: hidden;
-  /* Ensure content stays within boundaries */
-  box-sizing: border-box;
-  background: var(--bg-panel);
-  /* Optimize for smooth dragging */
-  will-change: transform;
-}
 
 /* Disable transitions during drag for smooth performance */
-.board-card.dragging {
-  transition: none !important;
-  z-index: 1000;
-  cursor: grabbing !important;
-  user-select: none;
-  pointer-events: none;
-  /* Force GPU acceleration and prevent layout shifts */
-  will-change: transform;
-  /* Disable all animations and transitions */
-  animation: none !important;
-  /* Optimize rendering */
-  backface-visibility: hidden;
-  perspective: 1000px;
-  transform-style: preserve-3d;
-}
-
-.board-card.dragging * {
-  pointer-events: none;
-  user-select: none;
-  /* Disable transitions on all child elements too */
-  transition: none !important;
-  animation: none !important;
-}
 
 /* Disable transitions during resize for smooth performance */
-.board-card.resizing {
-  transition: none !important;
-  z-index: 1000;
-  cursor: nwse-resize !important;
-  user-select: none;
-  /* Force GPU acceleration */
-  will-change: width, height;
-  /* Disable all animations and transitions */
-  animation: none !important;
-  /* Optimize rendering */
-  backface-visibility: hidden;
-}
-
-.board-card.resizing * {
-  /* Disable transitions on all child elements too */
-  transition: none !important;
-  animation: none !important;
-}
-
-.board-card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-  z-index: 10;
-}
-
-.board-card.locked {
-  background: var(--bg-panel);
-  border-color: var(--accent-primary);
-}
-
-.board-card .card-header {
-  padding: 6px 10px;
-  font-weight: 600;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-  font-size: 0.85rem;
-  color: var(--text-primary);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  line-height: 1.2;
-}
-
-.board-card .card-header .tag-item {
-  background: rgba(255, 255, 255, 0.15);
-  padding: 2px 6px;
-  border-radius: 3px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-primary);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    transform 0.1s ease;
-  user-select: none;
-}
-
-.board-card .card-header .tag-item:hover {
-  background: rgba(255, 255, 255, 0.25);
-  transform: translateY(-1px);
-  color: var(--text-on-accent);
-}
-
-.board-card .card-header .tag-separator {
-  color: var(--text-secondary);
-  font-weight: normal;
-  margin: 0 2px;
-}
-
-.board-card .card-content {
-  padding: 6px 10px;
-  flex-grow: 1;
-  overflow: auto;
-  font-size: 13px;
-  word-wrap: break-word;
-  line-height: 1.4;
-}
-
-.board-card .card-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding: 6px 10px;
-  gap: 4px;
-  overflow: hidden;
-  /* Prevent icons from overflowing */
-  flex-shrink: 0;
-  /* Prevent actions from shrinking */
-  min-height: 28px;
-  /* Ensure minimum height for buttons */
-  box-sizing: border-box;
-  /* Include padding in width calculations */
-}
-
-.resize-handle {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 16px;
-  height: 16px;
-  background-image: url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 12 12' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 1L1 11' stroke='%23B9BBBE' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M6 1L1 6' stroke='%23B9BBBE' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M11 6L6 11' stroke='%23B9BBBE' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E%0A");
-  background-repeat: no-repeat;
-  background-position: bottom right;
-  cursor: se-resize;
-  opacity: 0.6;
-  z-index: 999;
-  /* Ensure resize handle doesn't interfere with actions */
-  pointer-events: auto;
-}
 
 /* Make sure resize handle doesn't overlap actions on small cards */
-.board-card.min-width .resize-handle {
-  bottom: 2px;
-  right: 2px;
-  width: 14px;
-  height: 14px;
-}
-
-.resize-handle:hover {
-  opacity: 1;
-}
-
-.board-card.locked .resize-handle {
-  display: none;
-}
 
 /* Docked to the bottom of the window: the live prompt stays in view while
    cards move on the board above it. */
-.compiled-prompt {
-  padding: 0.75rem 1.5rem;
-  border-top: 1px solid var(--border-medium);
-  background: var(--bg-panel);
-  position: sticky;
-  bottom: 0;
-  z-index: 200;
-  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.25);
-}
-
-.compiled-prompt-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.4rem;
-}
-
-.compiled-prompt h3 {
-  margin: 0;
-  color: var(--text-primary);
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.expand-button {
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  padding: 6px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  height: 32px;
-  margin: 0;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.expand-button:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-medium);
-  color: var(--text-primary);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
-}
-
-.expand-button svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-}
-
-.compiled-prompt-buttons {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.compiled-prompt-buttons button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  height: 36px;
-  margin-top: 0;
-}
-
-.compiled-prompt-buttons button svg {
-  width: 16px;
-  height: 16px;
-}
 
 /* The one primary action of the window. indigo-600 keeps white text above
    4.5:1 (the lighter --accent-primary is 4.47:1). */
-.compiled-prompt-buttons .dock-primary {
-  margin-left: auto;
-  padding: 0.5rem 1.25rem;
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: var(--text-on-accent);
-  font-weight: 600;
-}
-
-.compiled-prompt-buttons .dock-primary:hover {
-  background: #4338ca;
-  border-color: #4338ca;
-}
 
 /* Expanded state */
-.compiled-prompt.expanded {
-  position: fixed;
-  top: 60px;
-  /* Leave space at top for the shrink button to be visible */
-  left: 320px;
-  /* Account for default sidebar width */
-  right: 0;
-  bottom: 0;
-  z-index: 999;
-  padding: 2rem;
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-  display: flex;
-  flex-direction: column;
-}
 
 /* Adjust position when sidebar is expanded */
-.sidebar.sidebar-expanded ~ .main-content .compiled-prompt.expanded {
-  left: 480px;
-  /* Account for expanded sidebar width */
-}
-
-.compiled-prompt.expanded .compiled-prompt-output {
-  flex: 1;
-  height: auto;
-  min-height: 200px;
-  max-height: none;
-}
-
-.compiled-prompt.expanded .compiled-prompt-header {
-  margin-bottom: 1rem;
-}
-
-.compiled-prompt.expanded .compiled-prompt-buttons {
-  margin-top: 1rem;
-  justify-content: flex-start;
-}
-
-.compiled-prompt textarea {
-  width: 100%;
-  height: 100px;
-  margin-bottom: 0.5rem;
-  resize: vertical;
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  padding: 0.75rem;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 0.85rem;
-  line-height: 1.4;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.compiled-prompt textarea:focus {
-  outline: none;
-  border-color: var(--border-focus);
-  background: var(--bg-active);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
-}
 
 button {
   margin-top: 0.5rem;
@@ -1423,87 +393,8 @@ button:hover {
 }
 
 /* Folder selector with new folder button */
-.folder-selector-container {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 15px;
-}
-
-.folder-selector-container select {
-  flex: 1;
-  margin-bottom: 0;
-}
-
-.small-button {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  padding: 8px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 36px;
-  height: 36px;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.small-button:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-medium);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
-}
-
-.small-button svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-}
-
-.small-button.secondary {
-  background: var(--bg-panel);
-  border-color: var(--border-subtle);
-  color: var(--text-primary);
-}
-
-.small-button.secondary:hover {
-  background: var(--bg-input);
-  border-color: var(--border-medium);
-  color: var(--text-on-accent);
-}
 
 /* Inline folder creation */
-.inline-folder-creation {
-  margin-bottom: 15px;
-  padding: 12px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-}
-
-.inline-folder-creation label {
-  margin-top: 0;
-  margin-bottom: 8px;
-  color: var(--text-primary);
-  font-size: 0.85rem;
-}
-
-.inline-folder-input-container {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.inline-folder-input-container input {
-  flex: 1;
-  margin-bottom: 0;
-  font-size: 0.9rem;
-  padding: 6px 10px;
-}
 
 textarea {
   width: 100%;
@@ -1562,261 +453,13 @@ select {
   background-color: var(--text-muted);
 }
 
-.card-color-picker {
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  background-color: transparent;
-}
-
-.card-color-picker::-webkit-color-swatch {
-  border-radius: 50%;
-  border: 1px solid #4f545c;
-}
-
-.card-color-picker::-moz-color-swatch {
-  border-radius: 50%;
-  border: 1px solid var(--border-subtle);
-}
-
-.board-card .card-actions button {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  padding: 4px;
-  border-radius: 3px;
-  cursor: pointer;
-  line-height: 1;
-  transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
-  min-width: 24px;
-  /* Ensure minimum clickable area */
-  min-height: 24px;
-  flex-shrink: 0;
-  /* Prevent buttons from shrinking too much */
-  overflow: hidden;
-  /* Hide any content that might overflow */
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.board-card .card-actions button:hover {
-  background: var(--bg-input);
-  border-color: var(--border-medium);
-  color: var(--text-on-accent);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.board-card .card-actions button svg {
-  width: 14px;
-  height: 14px;
-  stroke: currentColor;
-  stroke-width: 2;
-  vertical-align: middle;
-}
-
 /* Better containment for card actions at minimum size */
-.board-card .card-actions {
-  /* Ensure actions wrap if needed on very narrow cards */
-  flex-wrap: wrap;
-}
 
 /* When card is at minimum width, center the actions */
-.board-card.min-width .card-actions {
-  justify-content: center;
-  gap: 3px;
-}
-
-.board-card.min-width .card-actions button {
-  min-width: 22px;
-  min-height: 22px;
-  padding: 3px;
-}
-
-.board-card.min-width .card-actions button svg {
-  width: 13px;
-  height: 13px;
-}
-
-.compiled-prompt-output {
-  width: 100%;
-  height: 120px;
-  margin-bottom: 0.5rem;
-  resize: vertical;
-  overflow-y: auto;
-  background: var(--bg-active);
-  border: 1px solid var(--border-subtle);
-  border-radius: 4px;
-  color: var(--text-primary);
-  padding: 0.75rem;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  box-sizing: border-box;
-}
-
-.compiled-prompt-output:focus {
-  outline: none;
-  border-color: var(--border-focus);
-}
-
-.compiled-prompt-output span {
-  padding: 0.1em 0.3em;
-  border-radius: 3px;
-  display: inline;
-  line-height: 1.6;
-}
-
-#deleteDropZone.drag-over {
-  background-color: var(--accent-danger);
-  color: var(--text-on-accent);
-}
-
-.header-tool.drag-over {
-  background-color: rgba(218, 55, 60, 0.2);
-  border-radius: 8px;
-  padding: 4px;
-  margin: -4px;
-}
-
-.header-tool.drag-over .header-tool-label {
-  color: var(--accent-danger);
-  font-weight: bold;
-}
-
-.header-tool {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  margin: 0;
-  padding: 0;
-  position: relative;
-}
-
-.header-tool-label {
-  display: none;
-}
-
-.header-tool:hover .header-tool-label {
-  display: flex;
-  position: absolute;
-  left: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  background: var(--bg-panel);
-  color: var(--text-on-accent);
-  padding: 2px 8px;
-  border-radius: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  white-space: nowrap;
-  z-index: 10;
-  margin-left: 8px;
-  font-size: 0.75rem;
-}
-
-.folder-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-  position: relative;
-  padding: 2px 0;
-}
-
-.folder-header-left {
-  display: flex;
-  align-items: center;
-  flex-grow: 1;
-  overflow: hidden;
-}
-
-.folder-header .folder-icon {
-  margin-right: 6px;
-  color: #96989d;
-  width: 18px;
-  height: 18px;
-}
-
-.folder-header-left .collapse-icon {
-  width: 20px;
-  height: 20px;
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.folder-header-left span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.folder-actions {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  margin-left: 8px;
-  gap: 1px;
-  /* much tighter spacing between buttons */
-  justify-content: flex-end;
-  padding-right: 12px;
-  /* keep space from sidebar edge */
-}
-
-.folder-actions button {
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  padding: 0;
-  border-radius: 4px;
-  cursor: pointer;
-  line-height: 1;
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-}
-
-.folder-actions button svg {
-  width: 14px;
-  height: 14px;
-  vertical-align: middle;
-}
-
-.folder .folder-content {
-  padding-left: 22px;
-  /* This creates the indentation */
-}
-
-.folder.collapsed .folder-content {
-  display: none;
-  /* Hide children when collapsed */
-}
 
 /* Make sure the hover effect covers the whole folder item */
 .folder {
   padding: 2px 0;
-}
-
-.folder-header:hover {
-  background-color: #36393f;
-}
-
-.folder-header.drag-over {
-  background-color: var(--bg-active);
-  outline: 1px dashed var(--accent-primary);
 }
 
 /* Context Menu */
@@ -1863,97 +506,10 @@ select {
 }
 
 /* Text Selection Toolbar */
-.text-selection-toolbar {
-  position: fixed;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 8px;
-  box-shadow: var(--shadow-lg);
-  z-index: 1000;
-  display: none;
-  gap: 8px;
-}
-
-.text-selection-toolbar button {
-  background: #36393f;
-  border: 1px solid var(--bg-active);
-  color: var(--text-primary);
-  padding: 6px 12px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 12px;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.text-selection-toolbar button:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-focus);
-  color: var(--text-on-accent);
-}
-
-.text-selection-toolbar button svg {
-  width: 14px;
-  height: 14px;
-  stroke: currentColor;
-}
 
 /* Allow text selection in card content */
-.board-card .card-content {
-  user-select: text !important;
-  -webkit-user-select: text !important;
-  -moz-user-select: text !important;
-  -ms-user-select: text !important;
-  cursor: text !important;
-  position: relative;
-  pointer-events: auto !important;
-}
-
-.board-card .card-content:hover {
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.board-card .card-content * {
-  user-select: text !important;
-  -webkit-user-select: text !important;
-  -moz-user-select: text !important;
-  -ms-user-select: text !important;
-}
-
-.board-card .card-content::selection {
-  background: var(--accent-primary);
-  color: white;
-}
 
 /* Make header clearly draggable */
-.board-card .card-header {
-  cursor: move;
-  user-select: none;
-  position: relative;
-}
-
-.board-card .card-header::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(255, 255, 255, 0.05);
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.board-card .card-header:hover::after {
-  opacity: 1;
-}
-
-.board-card .card-header:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-}
 
 /* Toast Notifications */
 .toast {
@@ -1982,352 +538,15 @@ select {
   transform: translateX(0);
 }
 
-.toast-success {
-  border-color: var(--accent-success);
-  background: linear-gradient(
-    135deg,
-    rgba(16, 185, 129, 0.1),
-    rgba(16, 185, 129, 0.2)
-  );
-  color: var(--text-primary);
-  border-left: 4px solid var(--accent-success);
-}
-
-.toast-error {
-  border-color: var(--accent-danger);
-  background: linear-gradient(
-    135deg,
-    rgba(239, 68, 68, 0.1),
-    rgba(239, 68, 68, 0.2)
-  );
-  color: var(--text-primary);
-  border-left: 4px solid var(--accent-danger);
-}
-
-.toast-info {
-  border-color: var(--accent-info);
-  background: linear-gradient(
-    135deg,
-    rgba(59, 130, 246, 0.1),
-    rgba(59, 130, 246, 0.2)
-  );
-  color: var(--text-primary);
-  border-left: 4px solid var(--accent-info);
-}
-
 /* Color Picker Modal */
-.color-picker-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(4px);
-  display: none;
-  justify-content: center;
-  align-items: center;
-  z-index: 2000;
-}
-
-.color-picker-content {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-lg);
-  padding: 1.5rem;
-  min-width: 320px;
-  max-width: 400px;
-  box-shadow: var(--shadow-lg);
-}
-
-.color-picker-content h3 {
-  margin: 0 0 1rem 0;
-  color: #ffffff;
-  font-size: 1.1rem;
-  text-align: center;
-}
-
-.color-picker-wheel {
-  position: relative;
-  width: 240px;
-  height: 240px;
-  margin: 0 auto 1rem auto;
-  border-radius: 50%;
-  background: conic-gradient(
-    hsl(0, 100%, 50%),
-    hsl(30, 100%, 50%),
-    hsl(60, 100%, 50%),
-    hsl(90, 100%, 50%),
-    hsl(120, 100%, 50%),
-    hsl(150, 100%, 50%),
-    hsl(180, 100%, 50%),
-    hsl(210, 100%, 50%),
-    hsl(240, 100%, 50%),
-    hsl(270, 100%, 50%),
-    hsl(300, 100%, 50%),
-    hsl(330, 100%, 50%),
-    hsl(360, 100%, 50%)
-  );
-  cursor: crosshair;
-}
-
-.color-picker-wheel::before {
-  content: '';
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  right: 20px;
-  bottom: 20px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 1) 0%,
-    rgba(255, 255, 255, 0) 70%
-  );
-}
-
-.color-picker-wheel::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(0, 0, 0, 0) 0%,
-    rgba(0, 0, 0, 1) 100%
-  );
-}
-
-.color-picker-pointer {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border: 2px solid #ffffff;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 10;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
-}
-
-.color-picker-preview {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.color-preview-box {
-  width: 60px;
-  height: 40px;
-  border: 2px solid #202225;
-  border-radius: 4px;
-  background: #ff0000;
-}
-
-.color-hex-input {
-  flex: 1;
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 8px 10px;
-  color: var(--text-primary);
-  font-family: monospace;
-  font-size: 0.9rem;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.color-hex-input:focus {
-  border-color: var(--border-focus);
-  outline: none;
-  background: var(--bg-active);
-}
-
-.color-picker-buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-.color-picker-buttons button {
-  padding: 8px 16px;
-  border: none;
-  border-radius: var(--radius-sm);
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.color-picker-buttons .cancel-btn {
-  background: var(--bg-active);
-  /* Primary text in the base rule too, not only the late override (critique 8 F5). */
-  color: var(--text-primary);
-}
-
-.color-picker-buttons .cancel-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.color-picker-buttons .apply-btn {
-  background: var(--accent-primary);
-  color: var(--text-on-accent);
-}
-
-.color-picker-buttons .apply-btn:hover {
-  background: var(--accent-hover);
-}
 
 /* Preset Colors Section */
-.preset-colors-section {
-  margin-bottom: 20px;
-}
-
-.preset-colors-section h4 {
-  margin: 0 0 12px 0;
-  color: var(--text-primary);
-  font-size: 0.9em;
-  font-weight: 500;
-}
-
-.preset-colors-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.preset-color {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-  padding: 8px;
-  border-radius: 6px;
-  transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
-  border: 2px solid transparent;
-}
-
-.preset-color:hover {
-  background: rgba(88, 101, 242, 0.1);
-  border-color: var(--accent-primary);
-}
-
-.preset-color.selected {
-  background: rgba(88, 101, 242, 0.2);
-  border-color: var(--accent-primary);
-}
-
-.preset-color-swatch {
-  width: 32px;
-  height: 32px;
-  border-radius: 4px;
-  border: 1px solid var(--bg-active);
-  transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
-}
-
-.preset-color:hover .preset-color-swatch {
-  transform: scale(1.1);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-}
-
-.preset-color span {
-  font-size: 0.7em;
-  color: var(--text-secondary);
-  text-align: center;
-  line-height: 1.2;
-}
 
 /* Custom Color Section */
-.custom-color-section {
-  margin-bottom: 20px;
-}
-
-.custom-color-section h4 {
-  margin: 0 0 12px 0;
-  color: var(--text-primary);
-  font-size: 0.9em;
-  font-weight: 500;
-}
 
 /* Reset Button */
-.color-picker-buttons .reset-btn {
-  background: var(--bg-active);
-  color: var(--text-primary);
-  border: 1px solid #555;
-  padding: 8px 16px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.85em;
-  transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
-}
-
-.color-picker-buttons .reset-btn:hover {
-  background: #555;
-  border-color: #666;
-}
 
 /* Reference Image Styles */
-.board-images-container {
-  margin: 1rem 0;
-  background: #36393f;
-  border: 1px solid #202225;
-  border-radius: 8px;
-  padding: 1rem;
-}
-
-.board-images-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-.board-images-header h4 {
-  margin: 0;
-  color: #ffffff;
-  font-size: 1rem;
-  font-weight: 500;
-}
-
-.toggle-images-btn {
-  background: #4f545c;
-  border: none;
-  color: var(--text-primary);
-  padding: 6px 10px;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.toggle-images-btn:hover {
-  background: #5d6269;
-}
-
-.toggle-images-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.board-images-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 1rem;
-  margin-top: 1rem;
-}
 
 /* Image Viewer Modal */
 .image-viewer-overlay {
@@ -2415,415 +634,30 @@ select {
 }
 
 /* Image Preview Tooltip */
-.image-preview-tooltip {
-  position: fixed;
-  background: #36393f;
-  border: 1px solid #202225;
-  border-radius: 8px;
-  padding: 16px;
-  z-index: 2000;
-  pointer-events: none;
-  max-width: 95vw;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
 
 /* Horizontal preview layout (multiple thumbnails) */
-.preview-images.horizontal-preview {
-  display: flex;
-  flex-direction: row;
-  gap: 16px;
-  align-items: center;
-  overflow-x: auto;
-  max-width: 100%;
-  padding-bottom: 8px;
-}
-
-.preview-images.horizontal-preview::-webkit-scrollbar {
-  height: 4px;
-}
-
-.preview-images.horizontal-preview::-webkit-scrollbar-track {
-  background: #202225;
-  border-radius: 2px;
-}
-
-.preview-images.horizontal-preview::-webkit-scrollbar-thumb {
-  background: #4f545c;
-  border-radius: 2px;
-}
-
-.preview-images.horizontal-preview::-webkit-scrollbar-thumb:hover {
-  background: #5d6269;
-}
-
-.preview-image-wrapper {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.image-preview-tooltip .preview-thumbnail {
-  width: 300px !important;
-  height: 300px !important;
-  object-fit: cover !important;
-  border-radius: 8px !important;
-  border: 3px solid #202225 !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
-  background: #2f3136 !important;
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease,
-    border-color 0.3s ease !important;
-  cursor: pointer !important;
-}
-
-.image-preview-tooltip .preview-thumbnail:hover {
-  transform: scale(1.3) !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
-  border-color: #7289da !important;
-  z-index: 100 !important;
-  position: relative !important;
-}
-
-.preview-image-info.horizontal-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 6px;
-}
-
-.preview-count-info {
-  font-size: 0.8rem;
-  color: #7289da;
-  font-weight: 500;
-  text-align: center;
-}
 
 /* Legacy single image preview styles (kept for backward compatibility) */
-.preview-images.primary-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.preview-main-image {
-  max-width: 200px;
-  max-height: 200px;
-  object-fit: contain;
-  border-radius: 6px;
-  border: 1px solid #202225;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  background: #2f3136;
-}
-
-.preview-image-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.preview-filename {
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 200px;
-}
-
-.preview-meta {
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-}
-
-.preview-count {
-  font-size: 0.7rem;
-  color: #7289da;
-  font-weight: 500;
-}
 
 /* Legacy multi-image preview layout */
-.preview-images:not(.primary-preview):not(.horizontal-preview) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.preview-images:not(.primary-preview):not(.horizontal-preview) img {
-  width: 60px;
-  height: 60px;
-  object-fit: cover;
-  border-radius: 4px;
-  border: 1px solid #202225;
-}
-
-.more-images {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 60px;
-  height: 60px;
-  background: #2f3136;
-  border: 1px solid #202225;
-  border-radius: 4px;
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-  text-align: center;
-}
 
 /* Board Image Indicator */
-.board-image-indicator {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 8px;
-  color: #7289da;
-  font-size: 0.8rem;
-}
-
-.board-image-indicator svg {
-  width: 14px;
-  height: 14px;
-}
 
 /* Enhanced Reference Image Thumbnails */
-.board-card {
-  position: absolute;
-  width: 280px;
-  min-height: 120px;
-  /* Use background-image with transparency to let inline background-color show through */
-  background-image: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.1),
-    rgba(0, 0, 0, 0.2)
-  );
-  border-radius: 12px;
-  padding: 12px;
-  cursor: grab;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-  color: white;
-  display: flex;
-  flex-direction: column;
-  user-select: none;
-  transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  transition-property: var(--pw-tprops);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.board-card:hover {
-  transform: translateY(-2px) scale(1.01);
-  box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
-  z-index: 10;
-}
-
-.reference-image-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s ease;
-}
-
-.reference-image-thumb:hover img {
-  transform: scale(1.05);
-}
 
 /* Controls Overlay */
-.controls-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  box-sizing: border-box;
-}
-
-.reference-image-thumb:hover .controls-overlay {
-  opacity: 1;
-}
-
-.controls-overlay button {
-  position: absolute;
-  background: rgba(79, 84, 92, 0.8);
-  border: none;
-  color: white;
-  border-radius: var(--radius-sm);
-  padding: 0.3rem;
-  cursor: pointer;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  min-height: 28px;
-}
-
-.controls-overlay button:hover {
-  background: rgba(79, 84, 92, 1);
-}
-
-.controls-overlay button svg {
-  width: 14px;
-  height: 14px;
-}
 
 /* Position expand button at top-left */
-.controls-overlay button:first-child {
-  top: 0.3rem;
-  left: 0.3rem;
-}
 
 /* Position remove button at bottom-left */
-.controls-overlay button:last-child {
-  bottom: 0.3rem;
-  left: 0.3rem;
-}
-
-.controls-overlay .remove-btn:hover {
-  background: rgba(220, 53, 69, 0.8) !important;
-}
 
 /* Add Image Button Styling */
-#addImageBtn {
-  background: var(--accent-primary);
-  border: none;
-  color: var(--text-on-accent);
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
-}
-
-#addImageBtn:hover {
-  background: #4752c4;
-}
-
-#addImageBtn svg {
-  width: 16px;
-  height: 16px;
-}
 
 /* Board Modal Image Upload Section */
-.board-images-section {
-  margin: 1rem 0;
-}
-
-.board-images-upload-area {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
-}
-
-.add-board-image-btn {
-  background: var(--accent-primary);
-  border: none;
-  color: #ffffff;
-  padding: 8px 12px;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
-}
-
-.add-board-image-btn:hover {
-  background: #4752c4;
-}
-
-.add-board-image-btn.disabled {
-  background: #72767d;
-  cursor: not-allowed;
-}
-
-.add-board-image-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.image-count-display {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.board-images-preview {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-  gap: 0.5rem;
-  max-height: 200px;
-  overflow-y: auto;
-}
-
-.board-image-preview {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: var(--bg-input);
-  border-radius: var(--radius-sm);
-  padding: 4px;
-  border: 1px solid var(--border-subtle);
-}
-
-.board-image-preview img {
-  width: 70px;
-  height: 70px;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-}
-
-.board-image-preview .image-name {
-  font-size: 0.7rem;
-  color: var(--text-primary);
-  margin-top: 2px;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.board-image-preview .remove-btn {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  background: #dc3545;
-  border: none;
-  color: white;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  cursor: pointer;
-  font-size: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-
-.board-image-preview .remove-btn:hover {
-  background: #c82333;
-}
 
 /* Responsive Design for Images */
 @media (max-width: 768px) {
-  .board-images-grid {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 0.5rem;
-  }
+  
 
   .image-viewer-content {
     max-width: 95vw;
@@ -2835,99 +669,26 @@ select {
     max-height: 60vh;
   }
 
-  .preview-thumbnail {
-    width: 180px;
-    height: 180px;
-  }
+  
 
-  .preview-thumbnail:hover {
-    transform: scale(1.15);
-  }
+  
 
-  .preview-images.horizontal-preview {
-    gap: 12px;
-  }
+  
 
-  .preview-count-info {
-    font-size: 0.7rem;
-  }
+  
 
-  .image-preview-tooltip {
-    max-width: 90vw;
-  }
+  
 
-  .preview-main-image {
-    max-width: 150px;
-    max-height: 150px;
-  }
+  
 
-  .preview-filename {
-    font-size: 0.7rem;
-    max-width: 150px;
-  }
+  
 
-  .preview-images:not(.primary-preview):not(.horizontal-preview) img {
-    width: 50px;
-    height: 50px;
-  }
+  
 
-  .more-images {
-    width: 50px;
-    height: 50px;
-    font-size: 0.6rem;
-  }
-}
-
-@media (max-width: 400px) {
-  .header-tool-label {
-    display: none;
-  }
+  
 }
 
 /* Sidebar expand/collapse button styles */
-.sidebar-expand-btn {
-  position: absolute;
-  right: -8px;
-  top: 50%;
-  transform: translateY(-50%) rotate(0deg);
-  z-index: 100;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  padding: 6px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  height: 32px;
-  margin: 0;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.sidebar-expand-btn:hover {
-  background: #4f545c;
-  border-color: #5d6269;
-  color: #ffffff;
-  transform: translateY(-50%) rotate(0deg) translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.sidebar.sidebar-expanded .sidebar-expand-btn {
-  transform: translateY(-50%) rotate(180deg);
-}
-
-.sidebar.sidebar-expanded .sidebar-expand-btn:hover {
-  transform: translateY(-50%) rotate(180deg) translateY(-1px);
-}
-
-.sidebar-expand-btn i[data-feather] {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-}
 
 .sidebar {
   /* Sticky, not relative: the page scrolls when the main column is taller
@@ -2942,380 +703,26 @@ select {
   transition: width 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.sidebar.sidebar-expanded {
-  width: 480px;
-}
-
 /* Ensure foldersContainer fills width */
-#foldersContainer {
-  width: 100%;
-}
-
-.current-board-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--bg-panel);
-  color: var(--text-primary);
-  padding: 10px 18px 8px 18px;
-  font-size: 1.1em;
-  border-bottom: 1px solid var(--border-subtle);
-  min-height: 38px;
-  z-index: 1000;
-}
-
-.current-board-label {
-  font-weight: 500;
-  margin-right: 6px;
-  color: #b3b3b3;
-}
-
-.current-board-icon {
-  display: inline-flex;
-  align-items: center;
-  margin-right: 6px;
-  color: #f7c873;
-  font-size: 1.2em;
-}
-
-.current-board-name {
-  font-weight: bold;
-  font-size: 1.2em;
-  color: #f7c873;
-  margin-right: 10px;
-}
-
-.current-board-tags {
-  margin-left: 8px;
-}
-
-.current-board-tags .board-tag {
-  background: #444;
-  color: #f7c873;
-  border-radius: 4px;
-  padding: 2px 8px;
-  margin-right: 4px;
-  font-size: 0.95em;
-  display: inline-block;
-}
 
 /* Image thumbnail controls */
-.reference-image-thumb {
-  position: relative;
-  cursor: pointer;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.reference-image-thumb:hover {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.reference-image-thumb .controls-overlay {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  z-index: 10;
-}
-
-.reference-image-thumb .controls-overlay button {
-  background: var(--bg-active);
-  border: none;
-  border-radius: 4px;
-  color: var(--text-primary);
-  padding: 4px;
-  cursor: pointer;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
-  opacity: 0.8;
-}
-
-.reference-image-thumb .controls-overlay button:hover {
-  background: var(--accent-primary);
-  color: white;
-  opacity: 1;
-  transform: scale(1.1);
-}
-
-.reference-image-thumb .controls-overlay button.remove-btn:hover {
-  background: #ed4245;
-}
-
-.reference-image-thumb .controls-overlay button svg {
-  width: 12px;
-  height: 12px;
-  stroke-width: 2.5;
-}
 
 /* Live Preview Container */
-.live-preview-container {
-  margin-top: 0.75rem;
-  padding: 0.75rem;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  min-height: 110px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.live-preview-container:empty {
-  display: none;
-}
-
-.live-preview-container:not(:empty)::before {
-  content: 'Live Preview';
-  color: #99aab5;
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 0.5rem;
-}
 
 /* Live Preview Thumbnail Controls */
-.live-preview-thumb .controls-overlay {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  z-index: 10;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.live-preview-thumb:hover .controls-overlay {
-  opacity: 1;
-}
-
-.live-preview-thumb .controls-overlay button {
-  background: var(--bg-active);
-  border: none;
-  border-radius: 4px;
-  color: var(--text-primary);
-  padding: 4px;
-  cursor: pointer;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: 0.2s ease;
-  transition-property: var(--pw-tprops);
-  opacity: 0.8;
-}
-
-.live-preview-thumb .controls-overlay button:hover {
-  background: var(--accent-primary);
-  color: white;
-  opacity: 1;
-  transform: scale(1.1);
-}
 
 /* Removed remove button styles since we no longer have a stop monitoring button */
 
-.live-preview-thumb .controls-overlay button svg {
-  width: 12px;
-  height: 12px;
-  stroke-width: 2.5;
-}
-
 /* Live Image Preview Styles */
-#liveImagePreviewContainer {
-  border-top: 1px solid #333;
-  margin-top: 16px;
-}
-
-.live-preview-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.live-preview-header h4 {
-  margin: 0;
-  color: #f7c873;
-  font-size: 1.1em;
-  font-weight: 600;
-}
-
-#setFolderBtn {
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  padding: 8px 12px;
-  cursor: pointer;
-  font-size: 0.9em;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  margin-left: 8px;
-}
-
-#setFolderBtn:hover {
-  background: var(--accent-primary);
-  border-color: var(--accent-primary);
-  color: white;
-}
-
-#setFolderBtn.monitoring {
-  background: #57f287;
-  border-color: #57f287;
-  color: white;
-}
-
-#setFolderBtn.monitoring:hover {
-  background: #3ba55c;
-  border-color: #3ba55c;
-}
-
-#setFolderBtn svg {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2;
-}
 
 /* Legacy control styles - kept for backward compatibility */
-.new-board-control,
-.clear-board-control,
-.add-image-control,
-.folder-monitor-control,
-.snippet-colors-control,
-.background-color-control {
-  display: none;
-  /* Hide old controls since we're using new layout */
-}
 
 /* Special states for toggle buttons */
 /* A view toggle, not an action: pressed state in the neutral palette. The
    old solid green was the loudest thing on screen at 1.5:1 contrast. */
-#toggleSnippetColorsBtn.active {
-  background: var(--bg-active);
-  border-color: var(--border-focus);
-  color: var(--text-primary);
-}
-
-#toggleSnippetColorsBtn.active:hover {
-  background: var(--bg-hover);
-}
-
-#setFolderBtn.monitoring {
-  background: #57f287;
-  border-color: #57f287;
-  color: white;
-}
-
-#setFolderBtn.monitoring:hover {
-  background: #3ba55c;
-  border-color: #3ba55c;
-}
 
 /* Background Color Control */
 /* Background color button now uses .control-btn class */
-
-.live-image-preview {
-  background: #23272e;
-  border: 1px solid #333;
-  border-radius: 8px;
-  min-height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  position: relative;
-}
-
-.live-preview-placeholder {
-  text-align: center;
-  color: var(--text-secondary);
-  padding: 20px;
-}
-
-.live-preview-placeholder svg {
-  width: 48px;
-  height: 48px;
-  stroke-width: 1.5;
-  margin-bottom: 12px;
-  opacity: 0.6;
-}
-
-.live-preview-placeholder p {
-  margin: 8px 0 0 0;
-  font-size: 1em;
-}
-
-.live-preview-subtitle {
-  font-size: 0.85em !important;
-  opacity: 0.7;
-}
-
-.live-preview-image {
-  max-width: 100%;
-  max-height: 300px;
-  object-fit: contain;
-  border-radius: 4px;
-}
-
-.live-preview-info {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
-  right: 8px;
-  background: rgba(0, 0, 0, 0.8);
-  color: white;
-  padding: 6px 8px;
-  border-radius: 4px;
-  font-size: 0.8em;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.live-preview-filename {
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 1;
-}
-
-.live-preview-time {
-  color: var(--text-secondary);
-  font-size: 0.9em;
-  margin-left: 8px;
-}
-
-.live-preview-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
-  font-size: 0.9em;
-}
-
-.live-preview-loading svg {
-  width: 16px;
-  height: 16px;
-  margin-right: 8px;
-  animation: spin 1s linear infinite;
-}
 
 @keyframes spin {
   from {
@@ -3328,77 +735,6 @@ select {
 }
 
 /* Update Modal Styles */
-.close-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  padding: 8px;
-  border-radius: var(--radius-sm);
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.close-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.close-btn svg {
-  width: 18px;
-  height: 18px;
-}
-
-.current-version,
-.primary-btn,
-.secondary-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  border-radius: var(--radius-sm);
-  border: none;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  min-width: 120px;
-  justify-content: center;
-}
-
-.primary-btn {
-  background: var(--accent-success);
-  color: var(--text-on-accent);
-}
-
-.primary-btn:hover {
-  background: #3ba55c;
-  transform: translateY(-1px);
-}
-
-.secondary-btn {
-  background: var(--bg-active);
-  color: var(--text-secondary);
-}
-
-.secondary-btn:hover {
-  background: var(--bg-hover);
-  transform: translateY(-1px);
-}
-
-.primary-btn svg,
-.secondary-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-@media (max-width: 768px) {
-  .primary-btn,
-  .secondary-btn {
-    width: 100%;
-  }
-}
 
 /* Tutorial Styles */
 .tutorial-overlay {
@@ -3479,21 +815,6 @@ select {
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-
-.tutorial-image {
-  text-align: center;
-  background: var(--bg-app);
-  border-radius: var(--radius-md);
-  padding: 20px;
-  border: 1px solid var(--border-subtle);
-}
-
-.tutorial-image img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 4px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
 }
 
 .tutorial-text {
@@ -3622,669 +943,49 @@ select {
   }
 }
 
-
 /* Collapsed: a small tab holding only the expand button, so it no longer
    runs the board's full height or sits over the docked prompt. */
-
 
 @media (max-width: 768px) {
   .board-layout {
     flex-direction: column;
   }
 
-
 }
 
 /* PromptKit Modal Styles */
-.promptkit-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(4px);
-  display: none;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  font-family: inherit;
-}
-
-.promptkit-modal-content {
-  background: var(--bg-panel);
-  border-radius: var(--radius-lg);
-  padding: 24px;
-  max-width: 1200px;
-  width: 95%;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: var(--shadow-lg);
-  display: grid;
-  border: 1px solid var(--border-medium);
-  grid-template-columns: 380px 1fr;
-  /* Rows size to their content and the box scrolls. A 1fr middle row was
-     squeezed to fit max-height and its columns spilled over the buttons. */
-  grid-template-rows: auto auto auto;
-  gap: 20px;
-  grid-template-areas:
-    'header header'
-    'left right'
-    'actions actions';
-  align-items: start;
-}
-
-.promptkit-header {
-  grid-area: header;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  border-bottom: 1px solid var(--border-subtle);
-  padding-bottom: 16px;
-  margin-bottom: 8px;
-}
-
-.promptkit-header h2 {
-  color: var(--text-primary);
-  margin: 0;
-  font-size: 24px;
-  font-weight: 600;
-}
 
 /* Left Column */
-.promptkit-left {
-  grid-area: left;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 0;
-}
 
 /* Right Column */
-.promptkit-right {
-  grid-area: right;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 0;
-}
 
 /* Section Styles */
-.promptkit-section {
-  background: var(--bg-panel);
-  border-radius: var(--radius-md);
-  padding: 16px;
-  border: 1px solid var(--border-subtle);
-}
-
-.promptkit-profile-creator.promptkit-section {
-  border: none;
-  border-top: none;
-  border-bottom: none;
-  border-left: none;
-  border-right: none;
-}
-
-.promptkit-section h3 {
-  color: var(--text-primary);
-  margin: 0 0 12px 0;
-  font-size: 16px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.promptkit-section h3::before {
-  content: '';
-  width: 4px;
-  height: 16px;
-  background: var(--accent-primary);
-  border-radius: 2px;
-}
 
 /* Defaults Profile */
-.promptkit-defaults select {
-  width: 100%;
-  padding: 10px 12px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: 14px;
-  transition: border-color 0.2s;
-}
-
-.promptkit-defaults select:focus {
-  outline: none;
-  border-color: var(--border-focus);
-}
 
 /* Generated Prompt */
-.promptkit-output {
-  flex: 1;
-  min-height: 120px;
-  display: flex;
-  flex-direction: column;
-}
-
-.promptkit-prompt-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.promptkit-section-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.promptkit-section-group label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.promptkit-output textarea {
-  width: 100%;
-  min-height: 80px;
-  padding: 12px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: 14px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  resize: vertical;
-  transition: border-color 0.2s;
-  box-sizing: border-box;
-}
-
-.promptkit-output textarea:last-child {
-  min-height: 120px;
-  background: var(--bg-app);
-  border-color: var(--border-medium);
-  font-weight: 600;
-}
-
-.promptkit-output textarea:focus {
-  outline: none;
-  border-color: var(--border-focus);
-}
 
 /* Save Options */
-.promptkit-save-options {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  overflow: hidden;
-  max-width: 100%;
-}
-
-.promptkit-save-options input,
-.promptkit-save-options select {
-  width: 100%;
-  padding: 10px 12px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: 14px;
-  transition: border-color 0.2s;
-  box-sizing: border-box;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.promptkit-save-options input:focus,
-.promptkit-save-options select:focus {
-  outline: none;
-  border-color: var(--border-focus);
-}
-
-.promptkit-save-options label {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  margin-bottom: 4px;
-  display: block;
-}
 
 /* Action Buttons */
-.promptkit-actions {
-  grid-area: actions;
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.promptkit-btn {
-  padding: 10px 20px;
-  border: none;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  min-width: 80px;
-}
-
-.promptkit-btn-primary {
-  background: var(--accent-primary);
-  color: var(--text-on-accent);
-}
-
-.promptkit-btn-primary:hover {
-  background: var(--accent-hover);
-}
-
-.promptkit-btn-secondary {
-  background: var(--bg-active);
-  color: var(--text-secondary);
-}
-
-.promptkit-btn-secondary:hover {
-  background: var(--bg-hover);
-}
-
-.promptkit-btn-danger {
-  background: var(--accent-danger);
-  color: var(--text-on-accent);
-}
-
-.promptkit-btn-danger:hover {
-  background: #c82333;
-}
 
 /* Save Modal */
-.promptkit-save-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(4px);
-  display: none;
-  justify-content: center;
-  align-items: center;
-  z-index: 1100;
-}
-
-.promptkit-save-content {
-  background: var(--bg-panel);
-  border-radius: var(--radius-lg);
-  padding: 24px;
-  width: 90%;
-  max-width: 500px;
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--border-medium);
-}
-
-.promptkit-save-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.promptkit-save-header h3 {
-  color: var(--text-primary);
-  margin: 0;
-  font-size: 20px;
-}
-
-.promptkit-save-close {
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  font-size: 20px;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: var(--radius-sm);
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.promptkit-save-close:hover {
-  color: var(--text-primary);
-  background: var(--bg-hover);
-}
 
 /* Wildcard Categories - Improved Design */
-.promptkit-wildcard-categories {
-  max-height: 400px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-right: 4px;
-  /* Space for scrollbar */
-}
-
-.promptkit-wildcard-category {
-  background: var(--bg-input);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  overflow: visible;
-  /* Allow content to be visible for proper scrolling */
-}
-
-.promptkit-wildcard-category-header {
-  background: var(--bg-panel);
-  padding: 8px 12px;
-  color: var(--text-primary);
-  font-weight: 600;
-  font-size: 14px;
-  border-bottom: 1px solid var(--border-subtle);
-  cursor: pointer;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.promptkit-wildcard-category-header:hover {
-  background: var(--bg-hover);
-}
-
-.promptkit-wildcard-category-header .header-content {
-  flex: 1;
-  cursor: pointer;
-}
-
-.promptkit-wildcard-category-header .category-randomize-btn {
-  background: var(--accent-warning);
-  color: var(--text-on-accent);
-  border: none;
-  border-radius: var(--radius-sm);
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  flex-shrink: 0;
-  margin-left: 12px;
-}
-
-.promptkit-wildcard-category-header .category-randomize-btn:hover {
-  background: #e55a2b;
-  transform: scale(1.1);
-  box-shadow: var(--shadow-sm);
-}
-
-.promptkit-wildcard-category-header .category-randomize-btn:active {
-  transform: scale(0.95);
-}
-
-.promptkit-wildcard-category-header .category-randomize-btn i {
-  font-size: 14px;
-}
-
-.promptkit-wildcard-category-header::after {
-  content: '▼';
-  font-size: 12px;
-  color: var(--text-secondary);
-  transition: transform 0.2s;
-}
-
-.promptkit-wildcard-category.expanded
-  .promptkit-wildcard-category-header::after {
-  transform: rotate(180deg);
-}
-
-.promptkit-wildcard-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 20px;
-  padding: 20px;
-  max-height: 400px;
-  background: var(--bg-input);
-  align-items: start;
-  justify-items: stretch;
-}
-
-.promptkit-wildcard-item {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  cursor: pointer;
-  min-height: 36px;
-  position: relative;
-  width: 100%;
-  box-sizing: border-box;
-  max-width: 100%;
-}
-
-.promptkit-wildcard-item:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-focus);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
-}
-
-.wildcard-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow: hidden;
-  flex: 1;
-  min-width: 0;
-}
-
-.wildcard-name {
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  white-space: normal;
-  overflow: visible;
-}
-
-.wildcard-count {
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 400;
-}
-
-.wildcard-section-selector {
-  background: var(--bg-input);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 4px 6px;
-  font-size: 11px;
-  cursor: pointer;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  flex-shrink: 0;
-  width: 60px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.wildcard-section-selector:focus {
-  outline: none;
-  border-color: var(--border-focus);
-}
-
-.wildcard-section-selector:hover {
-  border-color: var(--border-focus);
-  background: var(--bg-hover);
-}
-
-.dice-button {
-  background: var(--accent-primary);
-  color: var(--text-on-accent);
-  border: none;
-  border-radius: var(--radius-sm);
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  flex-shrink: 0;
-  position: relative;
-}
-
-.dice-button:hover {
-  background: var(--accent-hover);
-  transform: scale(1.1);
-  box-shadow: var(--shadow-sm);
-}
-
-.dice-button:active {
-  transform: scale(0.95);
-}
-
-.dice-button i {
-  font-size: 16px;
-}
 
 /* Wildcard Lock Button */
-.wildcard-lock-btn {
-  background: var(--bg-active);
-  color: var(--text-secondary);
-  border: none;
-  border-radius: var(--radius-sm);
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-  flex-shrink: 0;
-  margin-left: 0;
-}
-
-.wildcard-lock-btn:hover {
-  background: var(--bg-hover);
-  transform: scale(1.1);
-  box-shadow: var(--shadow-sm);
-}
-
-.wildcard-lock-btn:active {
-  transform: scale(0.95);
-}
-
-.wildcard-lock-btn.locked {
-  background: var(--accent-danger);
-  color: var(--text-on-accent);
-}
-
-.wildcard-lock-btn.locked:hover {
-  background: #c82333;
-  box-shadow: var(--shadow-sm);
-}
-
-.wildcard-lock-btn i {
-  font-size: 16px;
-}
 
 /* Wildcard Controls Row */
-.wildcard-controls-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  justify-content: flex-end;
-  flex-wrap: nowrap;
-  flex-shrink: 0;
-}
 
 /* Adjust individual button margins since they're now in a flex container */
-.wildcard-section-selector {
-  margin: 0;
-}
 
 /* Category Collapse/Expand Animation */
-.promptkit-wildcard-grid {
-  max-height: 0;
-  overflow: hidden;
-  transition: all 0.3s ease-out;
-  padding: 0 16px;
-  opacity: 0;
-}
-
-.promptkit-wildcard-category.expanded .promptkit-wildcard-grid {
-  max-height: 400px;
-  padding: 8px;
-  transition: all 0.3s ease-in;
-  overflow-y: auto !important;
-  overflow-x: hidden;
-  opacity: 1;
-}
 
 /* Improved Scrollbar Styling */
-.promptkit-wildcard-categories::-webkit-scrollbar,
-.promptkit-wildcard-grid::-webkit-scrollbar {
-  width: 8px;
-}
-
-.promptkit-wildcard-categories::-webkit-scrollbar-track,
-.promptkit-wildcard-grid::-webkit-scrollbar-track {
-  background: var(--bg-input);
-  border-radius: 4px;
-}
-
-.promptkit-wildcard-categories::-webkit-scrollbar-thumb,
-.promptkit-wildcard-grid::-webkit-scrollbar-thumb {
-  background: var(--bg-active);
-  border-radius: 4px;
-}
-
-.promptkit-wildcard-categories::-webkit-scrollbar-thumb:hover,
-.promptkit-wildcard-grid::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
-}
 
 /* Ensure scrolling works in expanded categories */
-.promptkit-wildcard-category.expanded .promptkit-wildcard-grid {
-  scrollbar-width: thin;
-  scrollbar-color: #555 #2a2a2a;
-}
 
 /* Profile Creator Styles */
-.promptkit-profile-creator {
-  margin-top: 16px;
-  border: none;
-  border-top: none;
-  border-bottom: none;
-}
-
-.profile-creator-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  border: none;
-  border-top: none;
-  border-bottom: none;
-}
 
 .form-group {
   display: flex;
@@ -4329,79 +1030,9 @@ select {
   overflow: hidden;
 }
 
-.profile-creator-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 16px;
-  border-top: none;
-}
-
-.profile-creator-actions .promptkit-btn {
-  flex: 1;
-  padding: 10px 16px;
-  font-size: 14px;
-}
-
 /* Responsive Design */
-@media (max-width: 768px) {
-  .promptkit-modal-content {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'header'
-      'left'
-      'right'
-      'actions';
-    width: 98%;
-    padding: 16px;
-  }
-
-  .promptkit-wildcard-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 10px;
-    padding: 12px;
-  }
-
-  .promptkit-wildcard-item {
-    min-height: 50px;
-    padding: 10px;
-  }
-
-  .wildcard-name {
-    font-size: 13px;
-  }
-
-  .dice-button {
-    width: 32px;
-    height: 32px;
-  }
-
-  .dice-button i {
-    font-size: 14px;
-  }
-}
 
 /* Profile Selection Section - Constrain width for better layout */
-.promptkit-profiles {
-  max-width: 350px;
-  min-width: 300px;
-}
-
-.promptkit-profiles select {
-  width: 100%;
-  padding: 10px 12px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: 14px;
-  transition: border-color 0.2s;
-  box-sizing: border-box;
-}
-
-.promptkit-profiles select:focus {
-  outline: none;
-  border-color: var(--border-focus);
-}
 
 /* =================================
    CHARACTER BUILDER STYLES
@@ -4455,28 +1086,6 @@ select {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-}
-
-.character-builder-header .close-btn {
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  font-size: 24px;
-  cursor: pointer;
-  padding: 0;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  transition: var(--transition-fast);
-  transition-property: var(--pw-tprops);
-}
-
-.character-builder-header .close-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
 }
 
 /* Character Builder Body */
@@ -4815,17 +1424,6 @@ select {
   background: #c82333;
 }
 
-#updateCharacterImageBtn {
-  background: var(--accent-success);
-  color: var(--text-on-accent);
-  border-color: var(--accent-success);
-}
-
-#updateCharacterImageBtn:hover {
-  background: #218838;
-  border-color: #1e7e34;
-}
-
 .form-group input::placeholder {
   color: var(--text-muted);
 }
@@ -4913,13 +1511,6 @@ select {
   flex-shrink: 0;
 }
 
-.image-controls {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
 .main-actions {
   display: flex;
   gap: 8px;
@@ -4969,20 +1560,6 @@ select {
   font-weight: 600;
 }
 
-.preview-actions {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
-  flex-wrap: wrap;
-}
-
-.preview-actions .character-builder-btn {
-  flex: 1;
-  min-width: 0;
-  font-size: 10px;
-  padding: 4px 8px;
-}
-
 /* Responsive Design */
 @media (max-width: 768px) {
   .character-builder-modal-content {
@@ -5012,95 +1589,16 @@ select {
 }
 
 /* --- Redesign: compact sidebar brand row and app menu button --- */
-.sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 14px 12px 16px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.sidebar-brand img {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-}
-
-.sidebar-brand-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-  line-height: 1.2;
-}
-
-.sidebar-brand-name {
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--text-primary);
-}
-
-.sidebar-brand .version {
-  margin: 0;
-  padding: 0;
-  background: none;
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.sidebar-brand-menu {
-  margin: 0;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text-secondary);
-}
-
-.sidebar-brand-menu:hover {
-  transform: none;
-  box-shadow: none;
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.sidebar-brand-menu svg {
-  width: 18px;
-  height: 18px;
-}
 
 /* Reference Images shows only when the board has some (or an active
    character); the Images button stays in the toolbar. */
-.reference-images-section:not(:has(.reference-images-grid)) {
-  display: none;
-}
 
 /* Open: the hide button sits in the header beside the lock (at the panel's
    foot it was under the docked prompt). */
 
-
 /* Snippets are focusable (Enter adds to the board): show where focus is. */
-.snippet-item:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: -2px;
-}
 
 /* --- Redesign: Wildcard Studio Clear All, set apart and quiet --- */
-#promptKitClearBtn {
-  margin-right: auto;
-  background: transparent;
-  border: 1px solid transparent;
-  color: #f87171;
-}
-
-#promptKitClearBtn:hover {
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.4);
-}
 
 /* --- Redesign: Character Builder at a readable size, actions pinned --- */
 .character-builder-right {
@@ -5112,24 +1610,23 @@ select {
   min-height: 0;
 }
 
-.character-builder-modal .form-group {
+.character-builder-inline .form-group {
   margin-bottom: 8px;
 }
 
-.character-builder-modal .form-group label {
+.character-builder-inline .form-group label {
   font-size: 13px;
   margin-bottom: 4px;
 }
 
-.character-builder-modal .form-group input,
-.character-builder-modal .form-group select {
+.character-builder-inline .form-group input,
+.character-builder-inline .form-group select {
   font-size: 14px;
   padding: 6px 10px;
   min-height: 32px;
 }
 
-.character-builder-btn,
-.preview-actions .character-builder-btn {
+.character-builder-btn{
   font-size: 13px;
   padding: 8px 14px;
   min-height: 32px;
@@ -5170,31 +1667,6 @@ select {
 }
 
 /* --- Redesign: harden pass --- */
-.sidebar .search-container {
-  position: relative; /* the clear button sits inside the box */
-}
-
-.search-empty {
-  padding: 16px 12px;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.search-empty p {
-  margin: 0 0 8px;
-}
-
-.search-empty-clear {
-  margin: 0;
-  padding: 6px 12px;
-  font-size: 13px;
-}
-
-.folder-header-left:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
-}
 
 .character-builder-btn:disabled {
   opacity: 0.45;
@@ -5211,144 +1683,40 @@ button, input, select, textarea {
 }
 
 /* The expand control lives in the brand row now, not over the folder list. */
-.sidebar-brand .sidebar-expand-btn {
-  position: static;
-  transform: none;
-  min-width: 0;
-  z-index: auto;
-}
-.sidebar-brand .sidebar-expand-btn:hover {
-  transform: none;
-}
-.sidebar.sidebar-expanded .sidebar-brand .sidebar-expand-btn svg {
-  transform: rotate(180deg);
-}
 
 /* Toolbar: one row at desktop widths. Group names stay for screen readers
    only; the groups are separated by space, not captions. */
-.board-header {
-  padding: 0.75rem 1.5rem;
-}
-.header-container {
-  align-items: center;
-  gap: 0.5rem 1.5rem;
-}
-.board-section {
-  padding: 0;
-  min-width: 0;
-}
-.board-section .section-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.section-controls {
-  gap: 0.5rem;
-}
-.control-group {
-  padding: 0;
-  /* A group can hold two buttons (Generate and Assistant): side by side,
-     not stacked, so the toolbar stays one button high. */
-  flex-direction: row;
-  gap: 0.5rem;
-}
-.control-btn,
-.board-header .control-btn {
+
+.control-btn{
   min-width: 0;
   height: 36px;
   margin: 0;
   padding: 0 0.75rem;
 }
-.sidebar.sidebar-expanded .sidebar-brand .sidebar-expand-btn,
-.sidebar.sidebar-expanded .sidebar-brand .sidebar-expand-btn:hover {
-  transform: none;
-}
 
 /* Add image is an ordinary toolbar action, not a second primary. */
-.board-header #addImageBtn {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  padding: 0 0.75rem;
-  border-radius: var(--radius-md);
-}
-.board-header #addImageBtn:hover {
-  background: var(--bg-hover);
-}
 
 /* Typeset: the section picker shows its whole word, and studio form labels
    read at the app's label size. */
-.wildcard-section-selector {
-  width: auto;
-  min-width: 72px;
-  font-size: 12px;
-}
-.promptkit-profile-creator .form-group label {
-  font-size: 12px;
-}
-
 
 /* ---- Quieter: Wildcard Studio ---- */
 
 /* Section headings stand on weight alone; no accent stripe beside them. */
-.promptkit-section h3::before {
-  display: none;
-}
 
 /* Randomize controls are frequent and repeated per row, so they are quiet
    ghost buttons; the studio's one filled action is Save. */
-.promptkit-wildcard-category-header .category-randomize-btn,
-.dice-button {
-  background: transparent;
-  color: var(--text-secondary);
-  border: 1px solid var(--border-subtle);
-}
-.promptkit-wildcard-category-header .category-randomize-btn:hover,
-.dice-button:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-  transform: none;
-  box-shadow: none;
-}
 
 /* Drawn chevron instead of a text glyph. */
-.promptkit-wildcard-category-header::after {
-  content: '';
-  width: 7px;
-  height: 7px;
-  margin: 0 4px 4px 10px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(45deg);
-  flex-shrink: 0;
-}
-.promptkit-wildcard-category.expanded .promptkit-wildcard-category-header::after {
-  transform: rotate(-135deg);
-  margin-bottom: -4px;
-}
 
 /* ---- Colorize: contrast ---- */
 
 /* Card colours stay as stored in board data; a dark overlay brings white
    card text to at least 4.5:1 on the light ones (green was 1.9:1). */
-.board-card {
-  background-image: linear-gradient(rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0.38));
-}
 
 /* Placeholders and the root drop hint at readable contrast. */
 input::placeholder,
 textarea::placeholder,
-.search-container input::placeholder,
 .form-group input::placeholder {
-  color: var(--text-secondary);
-}
-.root-drop-content {
   color: var(--text-secondary);
 }
 
@@ -5359,13 +1727,6 @@ textarea::placeholder,
 .toast {
   background-color: var(--bg-panel);
   transition: opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.toast-success,
-.toast-error,
-.toast-info,
-.toast-warning {
-  background-color: var(--bg-panel);
-  border-left-width: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5391,50 +1752,22 @@ textarea::placeholder,
 }
 
 /* The grey text bullet before each snippet carried nothing. */
-.snippet-item .snippet-indicator:not(.character-indicator) {
-  display: none !important;
-}
 
 /* Folder row actions appear on hover or keyboard focus, so a list of
    folders is not a wall of 4 icons each. */
-.folder-header .folder-actions {
-  opacity: 0;
-  transition: opacity 0.12s ease-out;
-}
-.folder-header:hover .folder-actions,
-.folder-header:focus-within .folder-actions {
-  opacity: 1;
-}
-@media (hover: none) {
-  .folder-header .folder-actions {
-    opacity: 1;
-  }
-}
 
 /* What survives of the old force-visibility block (all !important, now
    removed): these blocks size to their content. */
-.sidebar-top,
-.sidebar-header,
-.search-container {
-  display: block;
-  height: auto;
-  min-height: 40px;
-}
 
 /* ---- Pass 2 residuals ---- */
 
 /* The folder list was 352px inside a 320px sidebar (100% width plus
    padding), clipping row edges and the last folder action. */
-#foldersContainer {
-  box-sizing: border-box;
-}
 
 /* One primary fill, in the AA-safe deep indigo (white on #6366f1 is 4.47:1). */
 .control-btn.primary,
-.promptkit-btn-primary,
 .character-builder-btn-primary,
-.tutorial-btn.primary,
-.color-picker-buttons .apply-btn {
+.tutorial-btn.primary{
   background: var(--accent-hover);
   border-color: var(--accent-hover);
   color: var(--text-on-accent);
@@ -5442,7 +1775,7 @@ textarea::placeholder,
 
 /* Secondary buttons in dialogs read as enabled (were #9ca3af on #40444b,
    3.85:1); only real :disabled ones fade. */
-.promptkit-btn-secondary,
+
 .character-builder-btn.secondary,
 .character-builder-btn-secondary,
 .character-action-btn,
@@ -5452,29 +1785,8 @@ textarea::placeholder,
 
 /* Dock buttons match the toolbar: same face size and surface; the
    highlight toggle shows its pressed state like Card colors does. */
-.compiled-prompt-buttons button {
-  font-size: 0.85rem;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-}
-.compiled-prompt-buttons button:hover {
-  background: var(--bg-hover);
-}
-.compiled-prompt-buttons button[aria-pressed='true'] {
-  border-color: var(--accent-primary);
-  background: var(--bg-active);
-}
-.compiled-prompt-buttons .dock-primary {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: var(--text-on-accent);
-}
 
 /* Tag chip on a card: darker so it holds 4.5:1 on any card colour. */
-.board-card .card-header .tag-item {
-  background: rgba(0, 0, 0, 0.28);
-}
 
 /* Keyboard focus: the system's indigo ring, not the faint UA default. */
 :focus-visible {
@@ -5483,47 +1795,8 @@ textarea::placeholder,
 }
 
 /* Wildcard Studio: a close button, and the Save row stays in view. */
-.promptkit-header {
-  position: relative;
-}
-.promptkit-close {
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 32px;
-  height: 32px;
-  margin: 0;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-}
-.promptkit-close:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-.promptkit-close svg {
-  width: 18px;
-  height: 18px;
-}
-.promptkit-actions {
-  position: sticky;
-  bottom: -24px;
-  margin-bottom: -24px;
-  padding-bottom: 24px;
-  background: var(--bg-panel);
-  z-index: 2;
-}
 
 /* Card actions: 28px targets (were 24px). */
-.board-card .card-actions button {
-  min-width: 28px;
-  min-height: 28px;
-}
 
 /* Character Builder rows: Duplicate and Delete are ghost icon buttons, not
    filled ones on every row; Delete turns coral on hover. */
@@ -5554,29 +1827,6 @@ textarea::placeholder,
 }
 
 /* Wildcard Studio: Create New Profile folds away behind a ghost toggle. */
-.promptkit-disclosure {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0.25rem 0;
-  background: transparent;
-  border: none;
-  color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.promptkit-disclosure:hover {
-  color: var(--accent-primary);
-}
-.promptkit-disclosure svg {
-  width: 16px;
-  height: 16px;
-}
-.promptkit-disclosure[aria-expanded="true"] + .profile-creator-form {
-  margin-top: 0.75rem;
-}
 
 /* Keyboard Shortcuts dialog. */
 .shortcuts-list {
@@ -5610,127 +1860,11 @@ textarea::placeholder,
    label, a card/word count, the actions and Copy; the prompt below grows
    with its text from 2 to 6 lines and then scrolls. No resize grip, no
    fixed empty box. */
-.compiled-prompt {
-  padding: 0.625rem 1.5rem 0.875rem;
-  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.25);
-}
-.compiled-prompt-header {
-  gap: 1rem;
-  margin-bottom: 0.5rem;
-  min-height: 32px;
-}
-.compiled-prompt-title {
-  display: flex;
-  align-items: baseline;
-  gap: 0.625rem;
-  min-width: 0;
-}
-.compiled-prompt .compiled-prompt-title h3 {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-.compiled-prompt-meta {
-  font-size: 12px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.compiled-prompt .compiled-prompt-buttons {
-  flex-wrap: nowrap;
-  gap: 0.25rem;
-  margin: 0;
-}
-.compiled-prompt .compiled-prompt-buttons button {
-  height: 32px;
-  padding: 0 0.625rem;
-  gap: 0.375rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  border-radius: var(--radius-md);
-  white-space: nowrap;
-}
-.compiled-prompt .compiled-prompt-buttons .dock-btn {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text-secondary);
-}
-.compiled-prompt .compiled-prompt-buttons .dock-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-.compiled-prompt .compiled-prompt-buttons .dock-btn[aria-pressed='true'] {
-  background: var(--bg-active);
-  border-color: var(--accent-primary);
-  color: var(--text-primary);
-}
-.compiled-prompt .compiled-prompt-buttons .dock-icon {
-  width: 32px;
-  padding: 0;
-  justify-content: center;
-}
-.compiled-prompt .compiled-prompt-buttons .dock-primary {
-  margin-left: 0.5rem;
-  padding: 0 0.875rem;
-  font-weight: 600;
-}
-.compiled-prompt .compiled-prompt-buttons .dock-primary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.compiled-prompt .compiled-prompt-output {
-  height: auto;
-  min-height: calc(3em + 1.25rem);
-  max-height: calc(9em + 1.25rem);
-  margin: 0;
-  padding: 0.625rem 0.75rem;
-  resize: none;
-  background: var(--bg-input);
-  border-radius: var(--radius-md);
-  line-height: 1.5;
-}
-.compiled-prompt-output:focus-visible {
-  border-color: var(--accent-primary);
-}
-.compiled-prompt-empty {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: var(--text-secondary);
-}
+
 /* Expanded: the dock grows up from the bottom to fit the prompt, up to
    the toolbar, instead of a fixed panel holding one line. */
-.compiled-prompt.expanded {
-  top: auto;
-  max-height: calc(100vh - 80px);
-  padding: 16px 24px;
-}
-.compiled-prompt.expanded .compiled-prompt-output {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: none;
-  height: auto;
-  overflow-y: auto;
-}
-.compiled-prompt.expanded .compiled-prompt-buttons {
-  margin-top: 0;
-}
+
 /* Narrow windows: the secondary actions drop their words, keep their icons. */
-@media (max-width: 1100px) {
-  .compiled-prompt .compiled-prompt-buttons .dock-btn span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .compiled-prompt .compiled-prompt-buttons .dock-btn {
-    width: 32px;
-    padding: 0;
-    justify-content: center;
-  }
-}
 
 /* Toasts can be dismissed; errors stay until they are. */
 .notyf__toast .notyf__wrapper {
@@ -5816,181 +1950,40 @@ textarea::placeholder,
   flex: 1;
   min-height: 0;
 }
-.board-container .prompt-board {
-  box-sizing: border-box;
-  min-height: 160px;
-}
+
 /* "N cards out of view": bottom-left of the board, over its content. */
-.off-board-cue {
-  position: absolute;
-  left: 1.75rem;
-  bottom: 1.5rem;
-  z-index: 150;
-}
-.off-board-cue[hidden] {
-  display: none;
-}
-.off-board-cue button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  height: 32px;
-  padding: 0 0.75rem;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-full, 9999px);
-  color: var(--text-primary);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-}
-.off-board-cue button:hover {
-  background: var(--bg-hover);
-}
-.off-board-cue svg {
-  width: 14px;
-  height: 14px;
-}
 
 /* Dialogs pass (2026-12-05). One backdrop for every dialog: 70% black,
    no blur (DESIGN.md No-Glass rule). Character Builder used no blur and
    the others 4px, so they looked like different kinds of window. */
 .modal,
-.color-picker-modal,
 .image-viewer-overlay,
 .tutorial-backdrop,
-.promptkit-modal,
-.promptkit-save-modal,
 .character-builder-modal {
   backdrop-filter: none;
   background-color: rgba(0, 0, 0, 0.7);
 }
 /* Counts and descriptions a user reads: Text Fog, not Text Smoke
    (#6b7280 was 3.1:1 and 3.9:1). */
-.wildcard-count,
+
 .character-description {
   color: var(--text-secondary);
 }
 
 /* Wildcard Studio, dialogs pass. Title left-aligned with a one-line
    explainer; the close X stays at the right. */
-.promptkit-header {
-  justify-content: flex-start;
-  padding-right: 48px;
-}
-.promptkit-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.promptkit-header h2 {
-  font-size: 20px;
-}
-.promptkit-intro {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 13px;
-  line-height: 1.4;
-}
+
 /* One scroll container: the category list grows with the dialog. */
-.promptkit-wildcard-categories {
-  max-height: none;
-  overflow: visible;
-  padding-right: 0;
-}
+
 /* Unlocked reads as off (no fill); locked is the filled state. */
-.wildcard-lock-btn {
-  background: transparent;
-}
-.wildcard-lock-btn.locked {
-  background: var(--bg-active);
-  color: var(--text-primary);
-  box-shadow: inset 0 0 0 1px var(--accent-primary);
-}
+
 /* The prompt first; its three parts folded away. */
-.promptkit-output #promptKitPositiveOutput {
-  min-height: 140px;
-}
-.promptkit-parts {
-  margin-top: 12px;
-}
-.promptkit-parts summary {
-  cursor: pointer;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  padding: 4px 0;
-}
-.promptkit-parts summary:hover {
-  color: var(--text-primary);
-}
-.promptkit-parts[open] summary {
-  margin-bottom: 8px;
-}
+
 /* Pinned footer: save fields on one row, buttons below. */
-.promptkit-actions {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-}
-.promptkit-save-fields {
-  display: grid;
-  grid-template-columns: 2fr 2fr 1.5fr;
-  gap: 12px;
-}
-.promptkit-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.promptkit-field label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-.promptkit-field input,
-.promptkit-field select {
-  height: 36px;
-  padding: 0 10px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  font-size: 13px;
-  box-sizing: border-box;
-  width: 100%;
-}
-.promptkit-field input:focus,
-.promptkit-field select:focus {
-  outline: none;
-  border-color: var(--accent-primary);
-}
-.promptkit-field.invalid input {
-  border-color: var(--accent-danger);
-}
+
 .promptkit-field-error {
   color: #f87171;
   font-size: 12px;
-}
-.promptkit-action-buttons {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 12px;
-}
-.promptkit-action-buttons #promptKitClearBtn {
-  margin-right: auto;
-}
-.promptkit-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-@media (max-width: 1100px) {
-  .promptkit-save-fields {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 /* Character Builder, dialogs pass: one footer row. Clear on the left;
@@ -6030,13 +2023,7 @@ textarea::placeholder,
 .character-builder-btn-primary:hover {
   background: #4338ca;
 }
-.promptkit-wildcard-category-header .category-source {
-  display: block;
-  margin-top: 2px;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 400;
-}
+
 /* Selected library row is indigo: its text and icons go white. */
 .character-item.selected .character-description,
 .character-item.selected .character-actions .character-action-btn {
@@ -6045,19 +2032,7 @@ textarea::placeholder,
 /* Flatter studio and builder: a wildcard row is a row inside its category
    (divider, no box), and an image slot is a dashed drop area, not a card
    inside the editor card. */
-.promptkit-wildcard-grid .promptkit-wildcard-item {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  border-radius: 0;
-  border-top: 1px solid var(--border-subtle);
-}
-.promptkit-wildcard-grid .promptkit-wildcard-item:first-child {
-  border-top: none;
-}
-.promptkit-wildcard-category.expanded .promptkit-wildcard-grid {
-  background: transparent;
-}
+
 .character-image-sections .character-image-section {
   background: transparent;
   box-shadow: none;
@@ -6065,121 +2040,25 @@ textarea::placeholder,
 }
 /* Studio sections are groups, not boxes: a heading and space set them
    apart, so the category accordions are the only framed things. */
-.promptkit-left .promptkit-section,
-.promptkit-right .promptkit-section {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 0;
-}
-.promptkit-left,
-.promptkit-right {
-  gap: 24px;
-}
 
 /* Critique 5: keyboard board and menus. */
-.board-card:focus-visible {
-  outline: 2px solid var(--accent-primary, #6366f1);
-  outline-offset: 2px;
-}
+
 /* Place in the compiled prompt, so the order is visible. */
-.board-card .card-header .card-order {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  margin-right: 6px;
-  border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.45);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
+
 .context-menu-item:focus-visible,
 .context-menu-item:focus {
   outline: none;
   background-color: var(--bg-hover);
   box-shadow: inset 0 0 0 1px var(--accent-primary, #6366f1);
 }
-.snippet-dot {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: currentColor;
-}
-.snippet-item .snippet-more {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  margin-left: 4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  opacity: 0;
-}
-.snippet-item:hover .snippet-more,
-.snippet-item:focus-within .snippet-more,
-.snippet-item .snippet-more:focus-visible {
-  opacity: 1;
-}
-.snippet-item .snippet-more:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-.snippet-item .snippet-more svg {
-  width: 16px;
-  height: 16px;
-}
 
 /* Critique 5 consistency sweep. */
 /* F33: card actions are ghost buttons on the card's colour. */
-.board-card .card-actions button {
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  color: rgba(255, 255, 255, 0.8);
-  min-width: 28px;
-  min-height: 28px;
-}
-.board-card .card-actions button:hover {
-  background: rgba(0, 0, 0, 0.3);
-  color: #fff;
-  transform: none;
-  box-shadow: none;
-}
-.board-card .card-actions button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 1px;
-}
+
 /* F8: one toolbar size, face and fill. */
-#boardSelect {
-  height: 36px;
-  box-sizing: border-box;
-}
-#addImageBtn,
-#setFolderBtn {
-  font-size: 0.85rem;
-}
-#setFolderBtn:not(.monitoring) {
-  background: var(--bg-panel);
-}
+
 /* F41: a solid seam at rest; dashed only while something can drop. */
-.board-container .prompt-board {
-  border: 1px solid var(--border-subtle);
-}
-.board-container .prompt-board.drag-over-board {
-  border: 2px dashed var(--accent-primary);
-}
+
 /* F30: no white scrollbar corner. */
 ::-webkit-scrollbar-corner {
   background: transparent;
@@ -6191,133 +2070,25 @@ textarea::placeholder {
   opacity: 1;
 }
 /* Sidebar board rows: icon in place of the emoji. */
-.board-item .board-indicator svg {
-  width: 16px;
-  height: 16px;
-  color: var(--text-secondary);
-}
-.board-item:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: -2px;
-}
+
 /* View menu: the unchecked row keeps the check's space. */
-.menu-check-space {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-}
-#viewMenuBtn svg:last-child {
-  width: 14px;
-  height: 14px;
-  margin-left: 2px;
-}
 
 /* F5: the cue's arrow points where the hidden card is. */
-.off-board-cue svg {
-  transition: transform 0.15s ease-out;
-}
-.off-board-cue[data-dir="left"] button:first-child svg { transform: rotate(180deg); }
-.off-board-cue[data-dir="up"] button:first-child svg { transform: rotate(-90deg); }
-.off-board-cue[data-dir="down"] button:first-child svg { transform: rotate(90deg); }
-@media (prefers-reduced-motion: reduce) {
-  .off-board-cue svg { transition: none; }
-}
+
 /* F42: a click on a snippet row adds it; the row says so on hover. */
-.snippet-item .snippet-add-cue {
-  flex-shrink: 0;
-  display: none;
-  align-items: center;
-  gap: 2px;
-  margin-left: 6px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-primary);
-  background: var(--bg-active);
-}
+
 /* Critique 8 F34: the cue sits over the row's right end instead of taking
    room in it, so hovering never re-wraps the text. */
-.snippet-item .snippet-add-cue {
-  position: absolute;
-  right: 40px;
-  top: 50%;
-  transform: translateY(-50%);
-  margin: 0;
-  box-shadow: -8px 0 8px var(--bg-hover);
-}
-.snippet-item .snippet-add-cue svg {
-  width: 12px;
-  height: 12px;
-}
-.snippet-item:hover .snippet-add-cue,
-.snippet-item:focus-visible .snippet-add-cue {
-  display: inline-flex;
-}
 
 /* Critique 5 F10: sidebar tools say what they do (icon + word). */
-.header-tools-row .header-tool .action-button {
-  width: auto;
-  height: 32px;
-  padding: 0 6px;
-  gap: 4px;
-  display: inline-flex;
-  align-items: center;
-  font: 500 12px/1 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: var(--text-secondary);
-}
-.header-tools-row .header-tool .action-button:hover {
-  color: var(--text-primary);
-}
-.header-tools-row .header-tool-label,
-.header-tools-row .header-tool:hover .header-tool-label {
-  display: inline;
-  position: static;
-  transform: none;
-  background: none;
-  padding: 0;
-  box-shadow: none;
-  border: none;
-  color: inherit;
-  font: inherit;
-  white-space: nowrap;
-}
-.header-tools-row .header-tool {
-  width: auto;
-}
-.header-tools-row .header-tool .action-button svg {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-}
-.header-tools-row {
-  justify-content: flex-start;
-  gap: 2px;
-  padding: 0 8px;
-  box-sizing: border-box;
-}
+
 /* Critique 5 F18: the Studio's title stays put and the prompt column
    stays in view while the category list scrolls. */
-.promptkit-modal-content > .promptkit-header {
-  position: sticky;
-  top: -24px;
-  z-index: 3;
-  background: var(--bg-panel);
-  margin-top: -24px;
-  padding-top: 24px;
-}
-.promptkit-right {
-  position: sticky;
-  top: 72px;
-  align-self: start;
-}
-.promptkit-profiles .promptkit-profile-creator {
-  margin-top: 8px;
-}
+
 /* Critique 5 F20: Character Builder editor is two flat columns, fields on
    the left, the prompt preview and images on the right; no box inside the
    panel. */
-.character-builder-modal .character-editor {
+.character-builder-inline .character-editor {
   background: transparent;
   border: none;
   padding: 4px 4px 4px 0;
@@ -6374,55 +2145,18 @@ textarea::placeholder {
   height: 24px;
 }
 /* Critique 5 F34: folder delete is set apart from the create actions. */
-.folder-actions .folder-actions-gap {
-  display: inline-block;
-  width: 1px;
-  height: 16px;
-  margin: 0 6px;
-  background: var(--border-medium);
-}
-.folder-actions .folder-delete:hover {
-  color: var(--accent-danger);
-  background: rgba(239, 68, 68, 0.12);
-}
+
 /* Hidden folder actions took the row's width, cutting short names like
    "PromptKit". They now sit over the row's right end only when shown. */
-.folder-header {
-  position: relative;
-  min-height: 36px;
-  box-sizing: border-box;
-}
-.folder-header .folder-actions {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: var(--bg-hover);
-  border-radius: 6px;
-  padding: 0 2px;
-  pointer-events: none;
-}
-.folder-header:hover .folder-actions,
-.folder-header:focus-within .folder-actions {
-  pointer-events: auto;
-}
-
 
 /* F14: the empty-board hint is read, so Text Fog. */
-.board-placeholder {
-  color: var(--text-secondary);
-}
-/* F37: the lock toggle names itself; indigo border while locked. */
 
+/* F37: the lock toggle names itself; indigo border while locked. */
 
 /* The fold chevron sits at the header's right end, after Lock fields. */
 
-
 /* Critique 6 F4: "Fit cards to view" sits beside the out-of-view count. */
-.off-board-cue:not([hidden]) {
-  display: flex;
-  gap: 8px;
-}
+
 /* F18: toasts at the bottom centre, above the dock, so they never cover a
    dialog's Close. Graphite with a 1px border in the kind's colour (set
    inline); no coloured fill. */
@@ -6447,33 +2181,8 @@ body .notyf__icon--error {
    in the accessibility tree); Character Builder and Wildcard Studio keep
    a short label, "Characters" and "Wildcards", since their icons alone
    are not recognisable. */
-.control-btn .label-short {
-  display: none;
-}
-@media (max-width: 1599px) {
-  #addImageBtn .label-long,
-  #setFolderBtn .label-long,
-  #openCharacterBuilderBtn .label-long,
-  #openWildcardStudioBtn .label-long {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  #openCharacterBuilderBtn .label-short,
-  #openWildcardStudioBtn .label-short,
-  #addImageBtn .label-short,
-  #setFolderBtn .label-short {
-    display: inline;
-  }
-}
-/* F5: the group divider sits in the gap, not flush on the last button. */
-.board-header .board-section {
-  padding-right: 12px;
-}
 
+/* F5: the group divider sits in the gap, not flush on the last button. */
 
 /* Critique 6 F20: "New character" sits on the Library heading's row. */
 .character-library-header {
@@ -6549,10 +2258,6 @@ body .notyf__icon--error {
 }
 /* Critique 6 F35: Wildcard Studio's X sat on the dialog's top edge; it
    lines up with the title now, inset like every other dialog's. */
-#promptKitModal .promptkit-close {
-  top: 20px;
-  right: 8px;
-}
 
 /* Critique 6 F28: shortcuts in four labelled groups. D1: descriptions
    wrap without a one-word last line. */
@@ -6572,74 +2277,14 @@ body .notyf__icon--error {
   text-wrap: pretty;
 }
 /* F32: the tag line is read, so Text Fog at full strength. */
-.snippet-tags {
-  color: var(--text-secondary);
-}
+
 /* Critique 6 F34: a search with no match offers to make the snippet. */
-.search-empty-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.search-empty-create {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 6px 12px;
-  font-size: 13px;
-}
-.search-empty-create svg {
-  width: 14px;
-  height: 14px;
-}
 
 /* Critique 6 F16: Wildcard Studio gives the categories the width and
    keeps the prompt as a narrower sticky column beside them. */
-@media (min-width: 769px) {
-  .promptkit-modal-content {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
-  }
-}
+
 /* F19: the prompt is a result, not a field: no input chrome, text you
    can select, a hint in Text Fog while empty. */
-.promptkit-result-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-.promptkit-result {
-  display: block;
-  min-height: 60px;
-  padding: 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-input);
-  color: var(--text-primary);
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 14px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  user-select: text;
-  max-height: 50vh;
-  overflow-y: auto;
-}
-.promptkit-result.empty {
-  background: transparent;
-  border-style: dashed;
-  color: var(--text-secondary);
-  font-family: inherit;
-}
-.promptkit-output #promptKitPositiveOutput {
-  min-height: 120px;
-}
-.promptkit-prompt-sections .promptkit-result {
-  min-height: 0;
-  font-size: 13px;
-}
 
 /* Critique 6 F25: the tour points at what each step talks about. The
    ring's shadow does the dimming, so the target stays lit. */
@@ -6687,29 +2332,10 @@ body .notyf__icon--error {
    mix of grey and the pure hue, so a grey-to-clear radial gradient over
    the hue ring is exact. The old white centre and black rim were never in
    the maths, so a click gave a different colour from the pixel. */
-.color-picker-wheel {
-  background:
-    radial-gradient(circle closest-side, hsl(0, 0%, 50%), hsla(0, 0%, 50%, 0)),
-    conic-gradient(
-      from 90deg,
-      hsl(0, 100%, 50%), hsl(60, 100%, 50%), hsl(120, 100%, 50%),
-      hsl(180, 100%, 50%), hsl(240, 100%, 50%), hsl(300, 100%, 50%),
-      hsl(360, 100%, 50%)
-    );
-}
-.color-picker-wheel::before,
-.color-picker-wheel::after {
-  content: none;
-}
+
 /* F2: the row's "…" button: the global button rule's 16px side padding
    and 0.5rem top margin squeezed its icon to 0px wide. */
-.snippet-item .snippet-more {
-  padding: 0;
-  margin-top: 0;
-}
-.snippet-item .snippet-more svg {
-  flex-shrink: 0;
-}
+
 /* F3: Keyboard shortcuts fits a 768px-tall window: the list scrolls
    between a fixed title and Close. */
 #shortcutsModal .modal-content {
@@ -6738,52 +2364,11 @@ body .notyf__icon--error {
    The seam's corners square off so the pair reads as one strip, and a
    knuckle of the left card's colour sits in the right card's edge. Visual
    only: the compiled prompt ignores links. */
-.board-card.joined-right {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.board-card.joined-left {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  /* Room for the tab, so it never sits on the card's text. */
-  padding-left: 30px;
-  animation: pw-join-seat 0.22s ease-out;
-}
+
 /* No hover lift: a lifted card would come off its joint. */
-.board-card.joined-left:hover,
-.board-card.joined-right:hover {
-  transform: none;
-}
-.card-joint {
-  position: absolute;
-  z-index: 11;
-  width: 20px;
-  height: 40px;
-  box-sizing: border-box;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-left: 0;
-  border-radius: 0 20px 20px 0;
-  /* Raised over the right card, so it reads as a tab sitting in a socket. */
-  box-shadow: 3px 0 6px rgba(0, 0, 0, 0.45);
-  background-image: linear-gradient(rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0.38));
-  pointer-events: none;
-  transform-origin: left center;
-  animation: pw-joint-in 0.18s ease-out;
-}
+
 /* While dragging: where the card will land, and the joint it will make. */
-.card-joint.preview {
-  opacity: 0.6;
-  animation: none;
-}
-.snap-ghost {
-  position: absolute;
-  z-index: 5;
-  box-sizing: border-box;
-  border: 1px solid var(--accent-primary);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  background: rgba(99, 102, 241, 0.08);
-  pointer-events: none;
-}
+
 @keyframes pw-joint-in {
   from {
     transform: scaleX(0.3);
@@ -6795,89 +2380,24 @@ body .notyf__icon--error {
     box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.55);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .card-joint,
-  .board-card.joined-left {
-    animation: none;
-  }
-}
+
 /* Critique 7 F26: the out-of-view cue and Fit sit in the dock's header,
    so they never cover a card. */
-.compiled-prompt-title .off-board-cue {
-  position: static;
-  display: inline-flex;
-  gap: 6px;
-  margin-left: 8px;
-}
-.compiled-prompt-title .off-board-cue[hidden] {
-  display: none;
-}
-.compiled-prompt-title .off-board-cue button {
-  height: 26px;
-  margin: 0;
-  padding: 0 10px;
-  font-size: 12px;
-  box-shadow: none;
-}
-.compiled-prompt-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+
 /* F27: the clear-search X centred in the box (global button margin). */
-#clearSearchBtn {
-  margin: 0;
-}
+
 /* F29: the board picker keeps its chevron while focused. */
-.board-select:focus {
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-  background-size: 16px;
-}
+
 /* F31: the dock's expand toggle says what it does. */
-#expandCompiledBtn {
-  width: auto;
-  gap: 6px;
-  padding: 0 10px;
-}
+
 /* F35: the heading over snippets that are in no folder. */
-.tree-heading {
-  margin: 12px 8px 4px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
+
 /* F36: while a folder's actions show, its name makes room and truncates
    instead of running under them. */
-.folder-header-left {
-  min-width: 0;
-}
-.folder-header-left > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.folder-header:hover .folder-header-left,
-.folder-header:focus-within .folder-header-left {
-  padding-right: 148px;
-}
-.compiled-prompt-title .off-board-cue button {
-  white-space: nowrap;
-}
 
 /* Critique 7 F8: over Wildcard Studio or Character Builder, toasts sit top
    right below the header, off the rows being edited. */
-body .notyf.notyf--top {
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 72px 24px 0 0;
-}
+
 /* Words for screen readers only. */
 .sr-only {
   position: absolute;
@@ -6892,44 +2412,12 @@ body .notyf.notyf--top {
 }
 
 /* Critique 7 F7: a wildcard row shows its current pick, one line. */
-.wildcard-pick {
-  color: var(--text-primary);
-  font-size: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+
 /* Critique 7 F10: the parts disclosure uses a chevron that turns, not
    the browser's triangle. */
-.promptkit-parts summary {
-  list-style: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.promptkit-parts summary::-webkit-details-marker {
-  display: none;
-}
-.promptkit-parts summary::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(-45deg);
-  transition: transform 0.15s ease;
-}
-.promptkit-parts[open] summary::before {
-  transform: rotate(45deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .promptkit-parts summary::before { transition: none; }
-}
-
 
 /* Critique 7 F14: the footer actions are quiet text rows, not four
    bordered slabs. */
-
 
 /* Critique 7 F21: the dialog title has room above the first field. */
 .modal-content .dialog-header {
@@ -6942,12 +2430,7 @@ body .notyf.notyf--top {
   background: var(--bg-input);
 }
 /* Critique 7 F23: why the primary button is off, beside it. */
-.modal-buttons .modal-hint {
-  margin-right: auto;
-  align-self: center;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
+
 /* Critique 7 F24: the Builder's buttons stay right with or without a
    hint on the left. */
 .character-builder-actions .main-actions {
@@ -6962,55 +2445,16 @@ body .notyf.notyf--top {
 /* Critique 7 F13: heading and lock button align at the top once the
    subtitle adds a line. */
 
-
 /* Critique 7 F33: the colour in use carries an indigo ring; Cancel is a
    real secondary button and Reset steps aside to the left. */
-.preset-color.selected .preset-color-swatch {
-  box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 4px var(--border-focus);
-}
-.preset-color:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-.color-picker-buttons .cancel-btn {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-medium);
-  color: var(--text-primary);
-}
-.color-picker-buttons .reset-btn {
-  margin-right: auto;
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text-secondary);
-}
-.color-picker-buttons .reset-btn:hover {
-  background: var(--bg-hover);
-  border-color: transparent;
-  color: var(--text-primary);
-}
+
 /* Critique 7 F34: Apply waits for a whole hex value. */
-.color-picker-buttons .apply-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.color-hex-input[aria-invalid='true'],
-.color-hex-input[aria-invalid='true']:focus {
-  border-color: var(--accent-danger);
-}
 
 /* Critique 8 F9: while a card is dragged over a snap point, the place it
    will land is plain to see, and the dragged card lets it show through. */
-.snap-ghost {
-  border: 2px solid var(--accent-primary);
-  background: rgba(99, 102, 241, 0.16);
-}
-.prompt-board:has(.snap-ghost) .board-card.dragging {
-  opacity: 0.85;
-}
+
 /* Critique 8 F33: a card with no tags has no divider under its badge. */
-.board-card .card-header.no-tags {
-  border-bottom-color: transparent;
-}
+
 /* Critique 8 F22: the tour's Previous is a quiet secondary with readable
    text, and its title sits on the dialog scale. */
 #tutorialOverlay .tutorial-btn.secondary {
@@ -7030,74 +2474,15 @@ body .notyf.notyf--top {
 }
 
 /* Critique 8 F6: search shows how many hits and marks the words. */
-.search-count {
-  padding: 4px 16px;
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-mark.search-hit {
-  background: rgba(99, 102, 241, 0.35);
-  color: inherit;
-  border-radius: 2px;
-}
 
 /* Critique 8 F28: the tags display follows the last section, so
    :last-child never matched and Appearance kept an orphan divider. */
-.board-header .board-section:has(~ .board-tags-display):not(:has(~ .board-section)) {
-  border-right: none;
-}
 
 /* Critique 8 F35: lightness under the wheel. */
-.color-lightness {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 240px;
-  margin: 0 auto 1rem;
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-}
-.color-picker-content .color-lightness input[type="range"] {
-  flex: 1;
-  min-width: 0;
-  height: auto;
-  padding: 0;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  accent-color: var(--accent-primary);
-}
-.color-picker-content .color-lightness input[type="range"]:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 4px;
-}
+
 /* The joint between two snapped cards is a lock button: locked, the cards
    move as one whichever is dragged. */
-.card-joint:not(.preview) {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 2px 0 0;
-  cursor: pointer;
-  color: rgba(255, 255, 255, 0.7);
-}
-.card-joint svg {
-  width: 12px;
-  height: 12px;
-}
-.card-joint:not(.preview):hover,
-.card-joint.locked {
-  color: #fff;
-}
-.card-joint.locked {
-  border-color: var(--accent-primary);
-  box-shadow: 3px 0 6px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--accent-primary);
-}
-.card-joint:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
-}
+
 /* The Generate panel: queue the board's prompt in ComfyUI and show what
    comes back. A fixed column beside the board. */
 .generate-panel {
@@ -7141,8 +2526,7 @@ mark.search-hit {
   color: var(--text-primary);
 }
 .generate-close svg,
-.generate-btn svg,
-.generate-shot-copy svg {
+.generate-btn svg{
   width: 14px;
   height: 14px;
 }
@@ -7240,22 +2624,7 @@ mark.search-hit {
   aspect-ratio: 1;
   object-fit: cover;
 }
-.generate-shot-copy {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  cursor: pointer;
-}
+
 .generate-panel button:focus-visible,
 .generate-panel input:focus-visible,
 .generate-panel select:focus-visible {
@@ -7348,259 +2717,29 @@ mark.search-hit {
   min-height: 0;
 }
 
-
 /* ---- Sidebar: search first, tag chips, boards apart from snippets ---- */
-.library-bar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px 8px 12px;
-}
-.library-bar .search-container {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  border-bottom: 0;
-}
-.library-bar .search-container input {
-  padding: 7px 30px 7px 10px;
-  font-size: 0.8125rem;
-}
-.library-btn {
-  flex: 0 0 auto;
-}
-.library-btn svg {
-  width: 16px;
-  height: 16px;
-}
-.library-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-.library-more {
-  position: relative;
-  flex: 0 0 auto;
-}
-.library-menu {
-  position: absolute;
-  top: 36px;
-  right: 0;
-  z-index: 50;
-  min-width: 190px;
-  padding: 4px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-}
-.library-menu button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 7px 10px;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 0.8125rem;
-  text-align: left;
-  cursor: pointer;
-}
-.library-menu button:hover,
-.library-menu button:focus-visible {
-  background: var(--bg-hover);
-  outline: none;
-}
-.library-menu button svg {
-  width: 14px;
-  height: 14px;
-  color: var(--text-secondary);
-}
-.tag-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 12px 8px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-.tag-chip {
-  max-width: 100%;
-  padding: 2px 8px;
-  background: transparent;
-  border: 1px solid var(--border-medium);
-  border-radius: 9999px;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.6875rem;
-  line-height: 1.5;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.tag-chip:hover {
-  color: var(--text-primary);
-  background: var(--bg-hover);
-}
-.tag-chip.active {
-  background: rgba(99, 102, 241, 0.18);
-  border-color: rgba(99, 102, 241, 0.6);
-  color: var(--text-primary);
-}
-.tag-chip:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
-}
-.tag-chip-more {
-  border-style: dashed;
-}
-.tree-heading-first {
-  margin-top: 4px;
-  padding-top: 0;
-  border-top: 0;
-}
-.board-item .board-indicator {
-  flex: 0 0 auto;
-  display: flex;
-  margin-right: 8px;
-  color: var(--text-secondary);
-}
-.board-item .board-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  color: var(--text-primary);
-}
-.board-item .board-count,
-.folder-header-left .folder-count {
-  flex: 0 0 auto;
-  margin-left: 8px;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
+
 /* The folder's count gives way to its actions on hover. */
-.folder-header:hover .folder-count,
-.folder-header:focus-within .folder-count {
-  display: none;
-}
-.snippet-item.on-board .snippet-text {
-  color: var(--text-muted);
-}
-.snippet-item .snippet-on-board {
-  flex: 0 0 auto;
-  display: flex;
-  margin-left: 6px;
-  color: var(--text-muted);
-}
-.snippet-item .snippet-on-board svg {
-  width: 13px;
-  height: 13px;
-}
-.snippet-item:hover .snippet-on-board,
-.snippet-item:focus-within .snippet-on-board {
-  display: none;
-}
-.snippet-tooltip {
-  white-space: pre-wrap;
-}
+
 /* A snippet on the open board shows a dot in its card's colour. */
-.snippet-item.on-board .snippet-indicator:not(.character-indicator) {
-  display: flex !important;
-}
-.snippet-item.on-board .snippet-dot {
-  width: 8px;
-  height: 8px;
-}
+
 /* The "more" button sits over the row's end, like the Add cue, so the one
    line of text keeps the row's width. */
-.snippet-item .snippet-more {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  margin: 0;
-  background: var(--bg-hover);
-}
 
 /* ---- Toolbar fits one row; Workflow view sheds the board's tools ---- */
-.main-content.in-workflow .board-only,
-.main-content.in-workflow .board-tags-display {
-  display: none !important;
-}
+
 /* The labels follow the toolbar's own width, not the window's, so a widened
    or folded library is counted. The widths are what the row needs with
    Generate and Assistant in it: full labels from 1891, short labels from
    1741, icons for the board's own tools from 1391, and under that Characters
    and Wildcards are icons too. */
-.board-header {
-  container: toolbar / inline-size;
-}
-@container toolbar (max-width: 1890px) {
-  #addImageBtn .label-long,
-  #setFolderBtn .label-long,
-  #openCharacterBuilderBtn .label-long,
-  #openWildcardStudioBtn .label-long {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  #openCharacterBuilderBtn .label-short,
-  #openWildcardStudioBtn .label-short,
-  #addImageBtn .label-short,
-  #setFolderBtn .label-short {
-    display: inline;
-  }
-}
+
 /* Narrower still: Clear, Image and Watch keep their icon and title. */
 @media (max-width: 1599px) {
   .sidebar:not(.rail):not(.sidebar-expanded) {
     width: 280px;
   }
-  .board-header {
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
-}
-@container toolbar (max-width: 1740px) {
-  .board-header .header-container {
-    column-gap: 0.5rem;
-  }
-  .board-header .board-section {
-    padding-right: 6px;
-  }
-  #newBoardBtn > span,
-  #clearBoardBtn > span,
-  #viewMenuBtn > span,
-  #addImageBtn .label-short,
-  #setFolderBtn .label-short {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-@container toolbar (max-width: 1390px) {
-  #openCharacterBuilderBtn .label-short,
-  #openWildcardStudioBtn .label-short {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+  
 }
 
 /* ---- Workflow view: the library folds to a rail ---- */
@@ -7608,7 +2747,13 @@ mark.search-hit {
   width: 44px;
   min-width: 44px;
 }
-.sidebar.rail > *:not(.sidebar-rail-btn) {
+.sidebar-rail-logo {
+  display: block;
+  width: 26px;
+  height: auto;
+  margin: 10px auto 2px;
+}
+.sidebar.rail > *:not(.sidebar-rail-btn):not(.sidebar-rail-logo):not(.view-switch):not(.sidebar-rail-gap) {
   display: none !important;
 }
 .sidebar-rail-btn {
@@ -7644,39 +2789,22 @@ mark.search-hit {
 }
 
 /* ---- Folder names are no louder than the rows they hold ---- */
-.folder-header-left > span:not(.folder-count) {
-  font-size: 13px;
-  font-weight: 500;
-}
-.folder-header .folder-icon,
-.folder-header-left .collapse-icon {
-  width: 15px;
-  height: 15px;
-}
-.folder-header {
-  min-height: 30px;
-}
 
 /* ---- A card with more text than fits fades out instead of slicing a line ---- */
-.board-card .card-content {
-  padding-bottom: 14px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
-}
 
 /* ---- Sub-tools pass: Character Builder and Wildcard Studio ---- */
 /* The ten fields sit in two columns (Name across both), so the editor
    does not scroll at the usual window size. */
-.character-builder-modal .character-editor {
+.character-builder-inline .character-editor {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
 }
-.character-builder-modal .character-form-section {
+.character-builder-inline .character-form-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0 12px;
   align-content: start;
 }
-.character-builder-modal .character-form-section .form-group:first-child {
+.character-builder-inline .character-form-section .form-group:first-child {
   grid-column: 1 / -1;
 }
 /* An image slot with no image is one small row: just its Choose button. */
@@ -7688,8 +2816,7 @@ mark.search-hit {
   display: none;
 }
 /* A button that cannot be pressed loses its color, not only its opacity. */
-.character-builder-btn:disabled:not(.character-builder-ghost),
-.promptkit-btn:disabled {
+.character-builder-btn:disabled:not(.character-builder-ghost){
   background: var(--bg-hover) !important;
   border-color: var(--border-subtle) !important;
   color: var(--text-secondary) !important;
@@ -7705,54 +2832,21 @@ mark.search-hit {
   margin-right: auto;
 }
 /* Wildcard Studio: New profile beside the dropdown. */
-.profile-row {
-  display: flex;
-  gap: 8px;
-  align-items: stretch;
-}
-.profile-row select {
-  flex: 1;
-  min-width: 0;
-}
-.profile-new-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 12px;
-  white-space: nowrap;
-}
-.profile-new-btn svg {
-  width: 15px;
-  height: 15px;
-}
-.promptkit-profile-creator:empty {
-  display: none;
-}
+
 /* The prompt is what the Studio is for: it gets the height. */
-.promptkit-output #promptKitPositiveOutput {
-  min-height: 240px;
-}
+
 /* The pick a wildcard rolled reads as the result, in the accent color. */
-.wildcard-pick {
-  color: var(--accent-primary);
-  font-weight: 500;
-}
+
 /* Narrow windows: footer labels stay on one line; the row wraps instead. */
 .character-builder-btn,
-.promptkit-btn,
 .character-image-btn {
   white-space: nowrap;
 }
-.character-builder-actions .main-actions,
-.promptkit-action-buttons {
+.character-builder-actions .main-actions{
   flex-wrap: wrap;
 }
 /* The new-profile fields are the size of the dialog's other fields. */
-.profile-creator-form input {
-  font-size: 14px;
-  padding: 6px 10px;
-  min-height: 32px;
-}
+
 /* Under 1150 px the Builder's footer keeps one row: Copy and Export are
    icons (their titles say what they do), and the image slots stack. */
 @media (max-width: 1149px) {
@@ -7766,60 +2860,12 @@ mark.search-hit {
 }
 /* A card's tags keep to one line (the rest are cut off at the card's edge):
    a second row of tags pushed the text out of a card of the usual height. */
-.board-card .card-header {
-  flex-wrap: nowrap;
-  overflow: hidden;
-}
-.board-card .card-header > * {
-  flex-shrink: 0;
-}
+
 /* A board row's Rename button: on hover, where the count is. */
-.board-item .board-rename {
-  display: none;
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  padding: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 4px;
-  cursor: pointer;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.board-item .board-rename svg {
-  width: 14px;
-  height: 14px;
-}
-.board-item:hover .board-rename {
-  display: inline-flex;
-}
-.board-item .board-rename:hover {
-  color: var(--text-primary);
-  background: var(--bg-hover);
-}
-.board-item:hover .board-count {
-  display: none;
-}
-#moveFolderSelect {
-  width: 100%;
-}
+
 /* Four hover buttons on a folder row: 24 px each, not the 32 px every
    .action-button asks for, so the name keeps its room ("Start Here" was
    cut to "Start H…"). */
-.folder-header .folder-actions .action-button {
-  width: 24px;
-  min-width: 24px;
-  height: 24px;
-}
-.folder-actions .folder-actions-gap {
-  margin: 0 3px;
-}
-.folder-header:hover .folder-header-left,
-.folder-header:focus-within .folder-header-left {
-  padding-right: 116px;
-}
 
 /* Generated pictures: the whole picture whatever its shape (they were
    cropped to a square), one per row, with what can be done with it under. */
@@ -7880,155 +2926,28 @@ mark.search-hit {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-.generate-size-presets {
-  display: grid;
-  gap: 8px;
-}
-.generate-aspect-presets {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-}
-.generate-ratio-btn {
-  display: grid;
-  place-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 5px 0;
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.68rem;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.generate-ratio-btn:hover:not(:disabled),
-.generate-ratio-btn[aria-pressed="true"] {
-  border-color: var(--accent-primary);
-  color: var(--text-primary);
-}
-.generate-ratio-btn[aria-pressed="true"] {
-  background: var(--bg-hover);
-}
-.generate-ratio-icon {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-}
-.generate-ratio-icon span {
-  box-sizing: border-box;
-  border: 1px solid currentColor;
-  border-radius: 2px;
-}
-.generate-megapixels {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: 8px;
-}
 
 /* Merge: a small tab under the joint's lock, and the flash on the card the
    two became. */
-.card-merge {
-  position: absolute;
-  z-index: 11;
-  width: 20px;
-  height: 22px;
-  margin-top: 44px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 2px 0 0;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-left: 0;
-  border-radius: 0 11px 11px 0;
-  box-shadow: 3px 0 6px rgba(0, 0, 0, 0.45);
-  background-image: linear-gradient(rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0.38));
-  color: rgba(255, 255, 255, 0.7);
-  cursor: pointer;
-}
-.card-merge:hover {
-  color: #fff;
-}
-.card-merge:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
-}
-.card-merge svg {
-  width: 11px;
-  height: 11px;
-}
-.board-card.just-merged {
-  animation: pw-merged 0.9s ease-out;
-}
+
 @keyframes pw-merged {
   0% { transform: scaleX(0.55); transform-origin: left center; box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.9); filter: brightness(1.9); }
   45% { transform: scaleX(1.03); transform-origin: left center; box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.25); filter: brightness(1.35); }
   100% { transform: scaleX(1); transform-origin: left center; box-shadow: 0 0 0 22px rgba(255, 255, 255, 0); filter: brightness(1); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .board-card.just-merged { animation: none; }
-}
 
 /* A character's card: its picture at the front, the text beside it. */
-.board-card.has-portrait {
-  padding-left: 104px;
-}
-
-.board-card .card-portrait {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 92px;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 20%;
-  pointer-events: none;
-  border-right: 1px solid rgba(0, 0, 0, 0.25);
-}
 
 /* Beside the board picker: boards save themselves, and this says so. */
-.board-saved {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  animation: pw-saved 1.2s ease-out;
-}
-.board-saved svg {
-  width: 13px;
-  height: 13px;
-}
-.board-saved.failed {
-  color: #f87171;
-  animation: none;
-}
+
 @keyframes pw-saved {
   0% { color: #4ade80; }
   60% { color: #4ade80; }
   100% { color: var(--text-secondary); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .board-saved { animation: none; }
-}
-.control-group:has(> .board-select) {
-  flex-direction: row;
-  gap: 6px;
-}
+
 /* Narrow window: the mark is its tick alone, so the toolbar stays one row
    (the word pushed View onto a second row). The title still says it. */
-@media (max-width: 1549px) {
-  .board-saved {
-    font-size: 0;
-    gap: 0;
-  }
-}
 
 /* ---- Comic view: a page's panels in the board's place ---- */
 .board-layout.comic-view > *:not(.comic-pane):not(.generate-panel) {
@@ -8048,12 +2967,7 @@ mark.search-hit {
   z-index: 3;
   box-shadow: 0 10px 30px #0008;
 }
-.main-content.in-comic .board-only,
-.main-content.in-comic .board-tags-display,
-.main-content.in-comic .control-group:has(> .board-select),
-.main-content.in-comic > .compiled-prompt {
-  display: none !important;
-}
+
 .comic-pane {
   --comic-preview-width: clamp(294px, calc((100dvh - 294px) * 2 / 3 + 24px), 474px);
   /* The usual widths; a width dragged by hand (--pw-pages, --pw-inspector,
@@ -8382,27 +3296,6 @@ mark.search-hit {
 .comic-add-lettering {
   margin-top: 4px;
 }
-.comic-art-options {
-  display: flex;
-  gap: 16px;
-  margin: 0 0 10px;
-  padding: 6px 10px 8px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-.comic-art-options label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-.comic-art-options input {
-  margin: 0;
-  accent-color: var(--accent-primary);
-}
 
 .comic-pages,
 .comic-inspector {
@@ -8417,9 +3310,7 @@ mark.search-hit {
   border-right: 1px solid var(--border-subtle);
 }
 .comic-pages-head,
-.comic-workspace-head,
-.comic-inspector-tabs,
-.comic-generate-row {
+.comic-workspace-head{
   display: flex;
   align-items: center;
   gap: 8px;
@@ -8465,11 +3356,7 @@ mark.search-hit {
 .comic-page-style > .comic-edit-field {
   margin-top: 8px;
 }
-.comic-art-cast-heading {
-  margin: 14px 0 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
+
 .comic-cast-picker {
   flex-wrap: wrap;
 }
@@ -8513,7 +3400,6 @@ mark.search-hit {
 }
 .comic-pages-head .control-btn,
 .comic-workspace-head .control-btn,
-.comic-inspector-tabs .control-btn,
 .comic-generate .control-btn {
   min-width: 0;
 }
@@ -8735,11 +3621,7 @@ button.comic-page-entry:hover,
   color: var(--text-primary);
   font-size: 0.8rem;
 }
-.comic-empty {
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-  text-align: center;
-}
+
 .comic-renders {
   display: flex;
   align-items: center;
@@ -8799,25 +3681,7 @@ button.comic-page-entry:hover,
   border-left: 1px solid var(--border-subtle);
   container-type: inline-size;
 }
-.comic-inspector-tabs {
-  box-sizing: border-box;
-  padding: 0 14px;
-  min-height: 52px;
-  align-items: stretch;
-  border-bottom: 1px solid var(--border-subtle);
-}
-.comic-inspector-tabs .control-btn {
-  /* The full row's height, so the chosen tab's underline sits on the row's line. */
-  height: auto;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text-secondary);
-}
-.comic-inspector-tabs .control-btn[aria-pressed="true"] {
-  box-shadow: inset 0 -2px var(--accent-primary);
-  color: var(--text-primary);
-}
+
 .comic-inspector-body {
   overflow-y: auto;
   min-height: 0;
@@ -8885,27 +3749,7 @@ button.comic-page-entry:hover,
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-panel);
 }
-.comic-generate-row .comic-select {
-  flex-basis: 115px;
-}
-.comic-lettering-run {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-  margin-top: 9px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
-}
-.comic-lettering-run > div {
-  min-width: 0;
-}
-.comic-lettering-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
+
 .comic-speaker-controls {
   align-items: end;
 }
@@ -9144,13 +3988,7 @@ button.comic-page-entry:hover,
 .comic-lettering-appearance > .control-btn {
   margin-top: 8px;
 }
-.comic-lettering-run strong {
-  display: block;
-  color: var(--text-primary);
-  font-size: 0.8rem;
-  font-weight: 580;
-  overflow-wrap: anywhere;
-}
+
 .comic-prompt-details {
   margin-bottom: 8px;
 }
@@ -9217,48 +4055,7 @@ button.comic-page-entry:hover,
 }
 
 /* Comic: the Comic menu and the three fixed steps under the inspector. */
-.comic-menu {
-  position: relative;
-}
-.comic-menu > .control-btn {
-  width: 100%;
-  justify-content: space-between;
-}
-.comic-menu-list {
-  position: absolute;
-  z-index: 4;
-  top: 100%;
-  left: 0;
-  min-width: 190px;
-  display: grid;
-  padding: 4px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-panel);
-  box-shadow: 0 10px 30px #0008;
-}
-.comic-menu-list button {
-  padding: 7px 10px;
-  border: 0;
-  border-radius: var(--radius-sm, 4px);
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 0.82rem;
-  text-align: left;
-  cursor: pointer;
-}
-.comic-menu-list button:hover:not(:disabled) {
-  background: var(--bg-hover, #ffffff14);
-}
-.comic-menu-list button:disabled {
-  color: var(--text-secondary);
-  opacity: 0.6;
-  cursor: default;
-}
-.comic-menu-list button.danger:not(:disabled) {
-  color: var(--accent-danger, #f87171);
-}
+
 .comic-step {
   display: flex;
   align-items: center;
@@ -9558,6 +4355,12 @@ button.comic-page-entry:hover,
 }
 .comic-run-settings .comic-run-workflow {
   max-width: 100%;
+  /* The Stop Style Lab setup button goes under the workflow in a narrow
+     card instead of past its edge. */
+  flex-wrap: wrap;
+}
+.comic-run-workflow #comicStopStyleSetup {
+  flex: none;
 }
 .comic-run-settings .comic-run-label {
   width: 92px;
@@ -9617,16 +4420,6 @@ button.comic-page-entry:hover,
   align-items: center;
   gap: 6px;
   margin-left: 90px;
-}
-.comic-link-btn {
-  margin-left: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent-primary);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
 /* Comic: lettering tools on the page. */
@@ -9879,21 +4672,7 @@ button.comic-page-entry:hover,
   margin-top: 8px;
   overflow-y: auto;
 }
-.assistant-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-.assistant-card span {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+
 /* Only the conversation gives way; when the panel is still too short it scrolls. */
 .assistant-panel > * {
   flex-shrink: 0;
@@ -9935,6 +4714,91 @@ button.comic-page-entry:hover,
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
+}
+/* The page's cast by @ name under the shot box. */
+.comic-at-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-top: 6px;
+}
+.comic-at-hint {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+.comic-at-name {
+  padding: 1px 8px;
+  border: 1px solid var(--border-medium);
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: #a5b4fc;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.comic-at-name:hover {
+  background: var(--bg-hover);
+}
+.comic-at-unknown {
+  margin: 4px 0 0;
+  color: #fca5a5;
+  font-size: 0.75rem;
+}
+/* Step by step: a proposed step waits for Go; a run shows its progress. */
+.assistant-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-sidebar));
+}
+.assistant-step.running {
+  border-color: var(--border-medium);
+  background: var(--bg-panel);
+}
+.assistant-step-top {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.assistant-step-title {
+  font-size: 0.9rem;
+}
+.assistant-step-what,
+.assistant-step-said {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.assistant-step-btns {
+  display: flex;
+  gap: 6px;
+}
+.assistant-step-go {
+  flex: 1;
+}
+.assistant-step-stop {
+  color: #fca5a5;
+}
+.assistant-step-done {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 2px;
+  font-size: 0.8rem;
+}
+.assistant-step-mark {
+  color: var(--accent-success);
+}
+.assistant-step-done.failed .assistant-step-mark {
+  color: var(--accent-danger);
 }
 .assistant-check {
   margin: 0;
@@ -10445,7 +5309,6 @@ button.comic-page-entry:hover,
 .style-workflow-fields > legend { color: var(--text-secondary); }
 .style-workflow-fields > button { align-self: end; }
 
-
 .comic-style-controls .style-workflow-fields {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
 }
@@ -10939,11 +5802,7 @@ button.comic-page-entry:hover,
 
 /* Layout audit 2026-12-12: Prompts side, Assistant, dialogs (P1-P18, K13) */
 /* P5: Generate and Assistant show when their panel is open, like the comic tabs. */
-.board-header .control-btn[aria-pressed="true"] {
-  background: var(--bg-input);
-  border-color: var(--accent-primary);
-  color: var(--text-primary);
-}
+
 /* P18: the view tabs are as tall as the other toolbar controls. */
 .view-switch {
   height: 36px;
@@ -10968,11 +5827,7 @@ button.comic-page-entry:hover,
   #assistantToggleBtn .status-light {
     margin-left: 0;
   }
-  .board-header .board-select {
-    max-width: 132px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  
 }
 @container toolbar (max-width: 1020px) {
   .view-switch-btn:not(.active) > span {
@@ -11060,9 +5915,7 @@ button.comic-page-entry:hover,
 }
 /* P8: in the Workflow view the prompt bar is its header line; Expand still
    shows the prompt. */
-.main-content.in-workflow .compiled-prompt:not(.expanded) .compiled-prompt-output {
-  display: none;
-}
+
 /* P9: the address on the left, the three buttons together on the right. */
 .workflow-bar {
   justify-content: flex-start;
@@ -11098,8 +5951,7 @@ button.comic-page-entry:hover,
 }
 /* P12: an unready Save keeps the primary colour at half strength, so it
    still reads as the main button and Cancel does not look strongest. */
-.character-builder-btn.character-builder-btn-primary:disabled,
-.promptkit-btn.promptkit-btn-primary:disabled {
+.character-builder-btn.character-builder-btn-primary:disabled{
   background: var(--accent-hover) !important;
   border-color: var(--accent-hover) !important;
   color: var(--text-on-accent) !important;
@@ -11107,18 +5959,7 @@ button.comic-page-entry:hover,
 }
 /* P13: "+ New" is as tall as the profile list; the Prompt heading looks
    like the dialog's other section headings. */
-.profile-row select,
-.profile-row .profile-new-btn {
-  height: 40px;
-  box-sizing: border-box;
-}
-.promptkit-output > .promptkit-section-group:first-child > .promptkit-result-label {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-transform: none;
-  letter-spacing: 0;
-}
+
 =======
 /* Layout audit 2026-12-12: Comic view */
 /* K2: Layout's panel tools as icons on a narrow canvas (the words stay in the tooltips). */
@@ -11179,57 +6020,18 @@ button.comic-page-entry:hover,
    board that has some keeps the toolbar one row high (they were 120 px
    squares under a label and doubled the toolbar's height). Hover shows
    Expand and Remove side by side. */
-.reference-image-thumb {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  overflow: hidden;
-  border-radius: 8px;
-}
-.reference-image-thumb img { display: block; }
-.board-header .reference-images-section {
-  flex: 0 1 auto;
-  min-width: 0;
-  padding: 0;
-  align-self: center;
-}
-.board-header .reference-images-section > .section-label { display: none; }
-.board-header .reference-images-container {
-  min-height: 0;
-  padding: 0;
-  background: none;
-  border: 0;
-}
-.board-header .reference-images-container::before { content: none; display: none; }
-.board-header .reference-images-grid { flex-wrap: nowrap; gap: 4px; overflow: hidden; }
-.reference-image-thumb .controls-overlay {
-  inset: auto 2px 2px auto;
-  flex-direction: row;
-  gap: 2px;
-  opacity: 0;
-}
-.reference-image-thumb:hover .controls-overlay,
-.reference-image-thumb:focus-within .controls-overlay { opacity: 1; }
+
 /* The buttons sit in the overlay's row, not at the older corner places
    (absolute from the overlay's corner, they fell outside the picture and
    the toolbar cut them off: no way to remove a reference picture). */
-.reference-image-thumb .controls-overlay { background: none; }
-.reference-image-thumb .controls-overlay button { position: static; width: 20px; height: 20px; min-width: 20px; min-height: 20px; padding: 3px; }
-.reference-image-thumb .controls-overlay button svg { width: 11px; height: 11px; }
+
 /* With reference pictures in the row, a narrow toolbar shows them smaller
    and closes up the gaps, so the View button stays on the first row. */
-@container toolbar (max-width: 1200px) {
-  .board-header .reference-image-thumb { width: 36px; height: 36px; }
-  .board-header .header-container { column-gap: 6px; }
-  .board-header .board-section { padding-right: 2px; }
-}
+
 /* The toolbar never wraps: when the row is short of room the reference
    pictures give way first (they are cut off at the right, the rest of
    them stays reachable from each card), then the board name. */
-.board-header .header-container { flex-wrap: nowrap; }
-.board-header .reference-images-section { flex: 0 1 auto; min-width: 44px; overflow: hidden; }
-@container toolbar (max-width: 1200px) { .board-header .reference-images-section { min-width: 36px; } }
-.board-header .board-select { min-width: 96px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+
 /* A disabled button looks it, wherever it is (Export book with a page
    still to draw looked ready to press). */
 .control-btn:disabled,
@@ -11474,12 +6276,7 @@ textarea.comic-prompt { width: 100%; box-sizing: border-box; min-height: 180px; 
 .confirm-danger { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 12px; padding: 10px 12px; border: 1px solid #ef444499; border-radius: 8px; background: #ef44441a; color: #fecaca; }
 .confirm-danger svg { flex: none; width: 20px; height: 20px; color: #f87171; margin-top: 2px; }
 .confirm-danger p { margin: 0; }
-.comic-menu:has(.comic-delete-quick) { display: flex; gap: 6px; align-items: stretch; position: relative; }
-.comic-delete-quick { flex: none; display: grid; place-items: center; padding: 0 8px; color: var(--text-muted); }
-.comic-delete-quick:not(:disabled):hover { color: #f87171; border-color: #ef444499; }
-.comic-delete-quick svg { width: 16px; height: 16px; }
-.comic-menu > #comicMenuBtn { flex: 1; width: auto; }
-.comic-menu > .comic-delete-quick { width: auto; }
+
 /* Start: the comics and this comic's setup, in place of the page and inspector. */
 .comic-pane:has(.comic-start) .comic-inspector { display: none; }
 .comic-pane:has(.comic-start) .comic-workspace { grid-column: 2 / -1; grid-template-rows: auto minmax(0, 1fr); }
@@ -11610,10 +6407,6 @@ details.comic-tool-box > summary { display: none; }
 details.comic-tool-box:not([open]) { display: none; }
 
 /* Sidebar: New folder beside the Snippets heading (a top-level folder). */
-.tree-heading-snippets { display: flex; align-items: center; justify-content: space-between; }
-.tree-heading-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 1px solid var(--border-subtle); border-radius: 6px; background: none; color: var(--text-secondary); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; cursor: pointer; }
-.tree-heading-btn:hover { color: var(--text-primary); border-color: var(--border-medium); }
-.tree-heading-btn svg { width: 13px; height: 13px; }
 
 /* Edit: Use this one, the page's preferred take (green, like Approve). */
 .control-btn.comic-edit-use-this { background: #27500a; border-color: #639922; color: #eaf3de; font-weight: 500; }
@@ -11716,3 +6509,85 @@ details.comic-tool-box:not([open]) { display: none; }
 .comic-render-panel .comic-edge.s { top: auto; }
 .comic-handle { z-index: 3; }
 .comic-handle::after { content: ""; position: absolute; inset: -6px; }
+
+/* ---- Prompt2Panel: Comic and Workflow on the rail; Assistant in the tab row ---- */
+.sidebar.rail .view-switch {
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
+  align-self: stretch;
+  overflow: visible;
+  gap: 6px;
+  margin: 6px 6px 0;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.sidebar.rail .view-switch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 0 4px;
+  font-size: 0.625rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+.sidebar.rail .view-switch-btn.active {
+  background: color-mix(in srgb, var(--accent-primary, #7c4ddb) 28%, transparent);
+  border-color: var(--accent-primary, #7c4ddb);
+  color: var(--text-primary);
+}
+.sidebar.rail .view-switch {
+  width: auto;
+}
+.sidebar-rail-gap { flex: 1; }
+.sidebar.rail .sidebar-rail-btn:last-child { margin-bottom: 10px; }
+.comic-head-assistant { order: 99; margin-left: 8px; flex: 0 0 auto; }
+.comic-workspace:has(.comic-start) .comic-head-assistant { margin-left: auto; }
+
+/* ---- Prompt2Panel: the Character Builder as the Comic view's Characters tab ---- */
+.comic-pane:has(.comic-characters) .comic-pages { display: none; }
+.comic-pane:has(.comic-characters) .comic-workspace { grid-column: 1 / -1; }
+.comic-start.comic-characters { padding: 0; display: flex; overflow: hidden; }
+.character-builder-inline { flex: 1; display: flex; min-height: 0; }
+.character-builder-inline .character-builder-modal-content {
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.character-builder-inline .character-builder-left { flex-basis: 280px; padding: 12px; }
+.character-builder-inline .character-builder-right { padding: 12px 18px; overflow-y: auto; }
+.character-library-group {
+  margin: 12px 4px 6px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.character-library-group:first-child { margin-top: 4px; }
+.character-at { display: block; font-size: 0.75rem; color: #d18aff; }
+.character-reference-maker {
+  border: 1px dashed #7c4ddb;
+  border-radius: var(--radius-md, 8px);
+  padding: 10px 12px;
+  background: color-mix(in srgb, #7c4ddb 7%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.character-reference-maker h4 { margin: 0; }
+.character-reference-note { margin: 0; font-size: 0.75rem; color: var(--text-secondary); }
+.character-reference-views, .character-reference-run { display: flex; flex-wrap: wrap; gap: 6px; }
+.character-reference-views [aria-pressed="true"] { border-color: #a855f7; color: var(--text-primary); background: color-mix(in srgb, #a855f7 22%, transparent); }
+.character-reference-tries { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.character-reference-try { padding: 0; border: 2px solid transparent; border-radius: 6px; background: var(--bg-input, #1c1926); cursor: pointer; overflow: hidden; }
+.character-reference-try img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.character-reference-try.chosen { border-color: #a855f7; }

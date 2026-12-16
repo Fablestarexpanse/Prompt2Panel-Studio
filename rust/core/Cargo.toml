@@ -1,6 +1,6 @@
 [package]
-name = "promptwaffle-core"
-description = "PromptWaffle data model and storage: no UI"
+name = "prompt2panel-core"
+description = "Prompt2Panel data model and storage: no UI"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

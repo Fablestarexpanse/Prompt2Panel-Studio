@@ -3486,14 +3486,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "promptwaffle"
-version = "2.1.0"
+name = "prompt2panel"
+version = "1.0.0"
 dependencies = [
  "arboard",
  "base64 0.22.1",
  "dioxus",
  "keyring",
- "promptwaffle-core",
+ "prompt2panel-core",
  "rfd",
  "serde",
  "serde_json",
@@ -3504,8 +3504,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "promptwaffle-core"
-version = "2.1.0"
+name = "prompt2panel-core"
+version = "1.0.0"
 dependencies = [
  "base64 0.22.1",
  "crc32fast",

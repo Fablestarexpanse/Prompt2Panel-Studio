@@ -1,5 +1,4 @@
-//! Export Data, Import Data and Verify Backup (src/utils/export-import.js,
-//! src/events/eventListeners.js, electron/ipc/backup.js).
+//! Back up, Restore backup and Verify backup (the app menu).
 
 use crate::ui::{Modal, Pending, Ui};
 use dioxus::prelude::*;
@@ -38,14 +37,13 @@ fn notice(mut ui: Ui, title: &str, message: String) {
     });
 }
 
-/// exportAllData. Electron also toasts "Export failed: Unknown error" when
-/// the save dialog is cancelled; Rust says nothing.
+/// Back up…: a cancelled save dialog says nothing.
 pub fn export(mut ui: Ui) {
     ui.toast("info", "Preparing export…");
     spawn(async move {
         let now = pw_core::store::now_ms();
         let dialog = Dialog::Save {
-            title: "Export PromptWaffle Data",
+            title: "Export Prompt2Panel Data",
             name: backup::file_name(now),
         };
         let Some(out) = ask(dialog).await else {
@@ -62,7 +60,7 @@ pub fn export(mut ui: Ui) {
     });
 }
 
-/// importDataBtn: confirm in the app's dialog; the import runs from there.
+/// Restore backup…: confirm in the app's dialog; the import runs from there.
 pub fn import(mut ui: Ui) {
     ui.modal.set(Modal::Confirm {
         title: "Import data".into(),
@@ -80,7 +78,7 @@ pub fn import_now(mut ui: Ui) {
     }
     spawn(async move {
         let Some(zip) = ask(Dialog::Open {
-            title: "Import PromptWaffle Data",
+            title: "Import Prompt2Panel Data",
         })
         .await
         else {
@@ -89,8 +87,8 @@ pub fn import_now(mut ui: Ui) {
         let data = ui.data.peek().clone();
         // The window stays open while the files are copied, but the library
         // in memory is the old one: from here every save into the data
-        // folder is refused (a card drag, a timer, a setting would write it
-        // over the restored files), and a dialog that cannot be closed
+        // folder is refused (a timer or a setting would write it over the
+        // restored files), and a dialog that cannot be closed
         // stands in front until Reload.
         pw_core::store::hold_writes(&data);
         hold(ui, Modal::Confirm {
@@ -121,7 +119,7 @@ pub fn import_now(mut ui: Ui) {
                 let safety = r.backup.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 let left_out = match r.skipped.len() {
                     0 => String::new(),
-                    n => format!("\n\n{n} item{} in the backup were not restored, because they belong outside the library folders.", if n == 1 { "" } else { "s" }),
+                    n => format!("\n\n{n} item{} in the backup were not restored, because they belong outside the library folders (a PromptWaffle backup's boards, snippets and wildcards).", if n == 1 { "" } else { "s" }),
                 };
                 hold(ui, Modal::Confirm {
                     title: "Data imported".into(),
@@ -189,13 +187,11 @@ pub fn verify(ui: Ui) {
         let v = backup::verify(&zip);
         if v.valid() {
             let lines = [
-                ("Snippets", "snippets"),
-                ("Boards", "boards"),
+                ("Comics", "comics"),
+                ("Pages", "pages"),
                 ("Characters", "characters"),
-                ("Character images", "characterImages"),
-                ("Board images", "boardImages"),
-                ("Profiles", "profiles"),
-                ("Wildcards", "wildcards"),
+                ("Character pictures", "characterImages"),
+                ("Saved styles", "styles"),
             ]
             .map(|(label, key)| format!("{label}: {}", v.count(key)))
             .join("\n");
@@ -215,35 +211,3 @@ pub fn verify(ui: Ui) {
     });
 }
 
-/// "Add example library": the bundled examples into this library. Files
-/// already there stay as they are.
-pub fn add_examples(mut ui: Ui) {
-    let data = ui.data.peek().clone();
-    // What is on screen goes to disk first: the boards are read back below.
-    if !crate::board::save(ui) {
-        return;
-    }
-    let (ids, names): (Vec<String>, Vec<String>) = ui
-        .boards
-        .peek()
-        .boards
-        .iter()
-        .map(|b| {
-            let text = |k: &str| b.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
-            (text("id"), text("name"))
-        })
-        .unzip();
-    let added = pw_core::paths::add_examples(&data, &crate::bundled_dir(), &ids, &names, pw_core::store::now_ms());
-    match added {
-        Ok((0, _)) => ui.toast("info", "The examples are already in your library"),
-        Ok((files, boards)) => {
-            ui.reload();
-            let loaded = pw_core::board::Boards::load(&data, &ui.tree.peek());
-            ui.boards.set(loaded);
-            crate::board::save(ui);
-            let plural = |n: usize, w: &str| format!("{n} {w}{}", if n == 1 { "" } else { "s" });
-            ui.toast("success", format!("Added {} and {}", plural(files - boards, "example file"), plural(boards, "example board")));
-        }
-        Err(e) => ui.toast("error", format!("Could not add the examples: {e}")),
-    }
-}

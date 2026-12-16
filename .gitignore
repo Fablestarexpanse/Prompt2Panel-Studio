@@ -31,10 +31,7 @@ logs/
 Thumbs.db
 desktop.ini
 
-# User data the app writes at runtime (bundled defaults stay tracked)
-boards/*
-!boards/Default Board.json
-!boards/boards.json
+# User data the app writes at runtime (the bundled starter characters stay tracked)
 comfyui/
 exports/
 
@@ -66,6 +63,4 @@ IMPROVEMENT_PLAN_B_TO_A_PLUS.md
 TOP_IMPROVEMENTS_SUMMARY.md
 LOGGING_MIGRATION.md
 COMFYUI_INTEGRATION_README.md
-profiles/README.md
-snippets/Start Here/README.md
 comfyui-node/installed-to.txt

@@ -15,7 +15,7 @@ pub const SCRIPT_RETRIES: usize = 2;
 
 /// The comic-script skill as an outside agent reads it; the same text is the
 /// in-app task's instructions, so the format is described in one place.
-const COMIC_SCRIPT_SKILL: &str = include_str!("../../../skills/promptwaffle-comic-script/SKILL.md");
+const COMIC_SCRIPT_SKILL: &str = include_str!("../../../skills/prompt2panel-comic-script/SKILL.md");
 
 /// The Assistant panel's saved choices (assistant/settings.json). No API key
 /// is kept here: this slice talks to local servers that need none.
@@ -232,89 +232,28 @@ pub fn url(address: &str, path: &str) -> String {
     format!("{}/v1{path}", base.strip_suffix("/v1").unwrap_or(&base))
 }
 
-/// A task the user can run on the board's prompt: a text file in
-/// `assistant/tasks/`, theirs to edit, add to or delete.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Task {
-    /// The file's name without ".md".
-    pub id: String,
-    /// The first line, shown in the Task list.
-    pub title: String,
-    /// Everything under it: what the model is told.
-    pub instructions: String,
-}
-
 /// The file that, when present, replaces the built-in comic script rules.
 pub const SCRIPT_RULES: &str = "comic-script";
 
-/// The tasks written to a new library, as (file name, text).
-const STARTER_TASKS: [(&str, &str); 4] = [
-    ("improve-prompt.md", "# Improve the prompt\nYou improve prompts for image generation models. Rewrite the user's prompt so it is clearer and more vivid: name the subject first, then the setting, the light, the camera and the style. Keep every idea that is in it and add nothing that changes what the picture is of. Keep the form it is written in: comma-separated tags stay tags, sentences stay sentences. Answer with the new prompt only, on one line, with no quotation marks and no explanation.\n"),
-    ("shorten-prompt.md", "# Shorten the prompt\nYou edit prompts for image generation models. Cut the user's prompt to about half its length. Keep the subject, the setting and the style; drop repeats, filler and anything a model would do anyway. Answer with the new prompt only, on one line, with no quotation marks and no explanation.\n"),
-    ("tags-to-prose.md", "# Tags to sentences\nYou convert prompts for image generation models. The user's prompt is a list of tags. Write it as two or three plain sentences that describe the same picture, for a model that reads prose. Keep every detail and add none. Answer with the new prompt only, with no quotation marks and no explanation.\n"),
-    ("README.txt", "Each .md file in this folder is a task in PromptWaffle's Assistant panel.\n\nThe first line is the task's name, after a # sign. Everything under it is what the model is told. The prompt on your board is sent along with it, and so is anything you type in the panel. The answer can be added to the board as a card.\n\nEdit these files, copy one to make your own, or delete the ones you do not use. Changes show the next time the panel is opened. If you delete them all, the starter tasks are not written again while this folder exists.\n\nA file named comic-script.md, if you add one, replaces the built-in rules for writing a comic script. The built-in rules are the file skills/promptwaffle-comic-script/SKILL.md in PromptWaffle's source; start from a copy of that, because the importer only reads the format it describes.\n"),
-];
+/// What is written to the folder the script rules file goes in.
+const README: &str = "A file named comic-script.md in this folder replaces Prompt2Panel's built-in rules for writing a comic script.\n\nThe built-in rules are the file skills/prompt2panel-comic-script/SKILL.md in Prompt2Panel's source; start from a copy of that, because the importer only reads the format it describes.\n\nOther files here are not read.\n";
 
+/// The folder `comic-script.md` goes in (named for the prompt tasks it held
+/// in PromptWaffle; copied libraries keep it).
 pub fn tasks_dir(data: &Path) -> PathBuf {
     data.join("assistant").join("tasks")
 }
 
-/// Write the starter tasks, once: only when the folder is not there yet, so
-/// a task the user deleted stays deleted.
+/// Make the folder with its README, once.
 pub fn seed_tasks(data: &Path) -> std::io::Result<()> {
     let dir = tasks_dir(data);
     if dir.exists() {
         return Ok(());
     }
     std::fs::create_dir_all(&dir)?;
-    for (name, text) in STARTER_TASKS {
-        std::fs::write(dir.join(name), text)?;
-    }
-    Ok(())
+    std::fs::write(dir.join("README.txt"), README)
 }
 
-/// A task file's text as a task: the first line that says anything is the
-/// title (a leading "#" dropped), the rest the instructions. None when
-/// either is missing.
-pub fn task(id: &str, text: &str) -> Option<Task> {
-    let text = text.trim_start_matches('\u{feff}').trim();
-    let (title, instructions) = text.split_once('\n').unwrap_or((text, ""));
-    let title = title.trim().trim_start_matches('#').trim();
-    let instructions = instructions.trim();
-    (!title.is_empty() && !instructions.is_empty()).then(|| Task { id: id.into(), title: title.into(), instructions: instructions.into() })
-}
-
-/// The user's tasks, by title. A file that cannot be read as one is skipped.
-pub fn tasks(data: &Path) -> Vec<Task> {
-    let Ok(files) = std::fs::read_dir(tasks_dir(data)) else {
-        return Vec::new();
-    };
-    let mut found: Vec<Task> = files
-        .flatten()
-        .filter_map(|file| {
-            let path = file.path();
-            let id = path.file_stem()?.to_str()?.to_string();
-            if path.extension()?.to_str()?.to_ascii_lowercase() != "md" || id == SCRIPT_RULES {
-                return None;
-            }
-            task(&id, &std::fs::read_to_string(&path).ok()?)
-        })
-        .collect();
-    found.sort_by_key(|task| task.title.to_lowercase());
-    found
-}
-
-/// The system prompt of a task on the board's prompt.
-pub fn task_instructions(task: &Task, prompt: &str) -> String {
-    let prompt = prompt.trim();
-    if prompt.is_empty() {
-        return format!("{}\n\nThe user has no prompt on the board yet; write one from what they ask for.", task.instructions);
-    }
-    format!("{}\n\nThe user's prompt:\n```\n{prompt}\n```", task.instructions)
-}
-
-/// A task's answer as text for a card: a fence or quotation marks around
-/// the whole of it are dropped.
 /// What the model wrote round its fenced blocks: what it found and why,
 /// shown above the script. Empty when the answer is only the script.
 pub fn notes_beside_script(answer: &str) -> String {
@@ -324,23 +263,6 @@ pub fn notes_beside_script(answer: &str) -> String {
     }
     // Shown as plain text, so the markdown bold marks go.
     parts.iter().step_by(2).map(|part| part.trim()).filter(|part| !part.is_empty()).collect::<Vec<_>>().join("\n\n").replace("**", "")
-}
-
-pub fn answer_text(answer: &str) -> String {
-    let text = answer.trim();
-    let text = match text.strip_prefix("```").and_then(|rest| rest.strip_suffix("```")) {
-        // The rest of the opening fence's line is its language tag.
-        Some(inside) => inside.split_once('\n').map_or(inside, |(_, body)| body).trim(),
-        None => text,
-    };
-    let quoted = [('"', '"'), ('“', '”')].iter().any(|(open, close)| text.len() > 1 && text.starts_with(*open) && text.ends_with(*close) && text.matches([*open, *close]).count() == 2);
-    if quoted {
-        let mut inner = text.chars();
-        inner.next();
-        inner.next_back();
-        return inner.as_str().trim().to_string();
-    }
-    text.to_string()
 }
 
 /// The comic script rules: the user's `comic-script.md` when there is one,
@@ -362,7 +284,7 @@ pub fn comic_script_instructions() -> String {
         .and_then(|rest| rest.split_once("\n---"))
         .map_or(COMIC_SCRIPT_SKILL, |(_, body)| body)
         .trim();
-    format!("You are the script writer inside PromptWaffle. The user gives an idea for a comic or asks for changes to the script you wrote. Answer every time with the whole script in one fenced text block, followed by at most one short sentence.\n\n{body}")
+    format!("You are the script writer inside Prompt2Panel. The user gives an idea for a comic or asks for changes to the script you wrote. Answer every time with the whole script in one fenced text block, followed by at most one short sentence.\n\n{body}")
 }
 
 /// What the script task is told about the user's library, added after the
@@ -378,7 +300,7 @@ pub fn library_note(cast: &[(String, String)], look: &str) -> String {
     }
     let look = look.trim();
     if !look.is_empty() {
-        note.push_str(&format!("\n\nThis comic's look, set in its Style Lab. Write shots that suit it, and use it as the Style line, word for word, unless they ask for another:\n{look}\n"));
+        note.push_str(&format!("\n\nThe look of the comic the user is working in, set in its Style Lab. When they ask for pages of that comic, write shots that suit it and use it as the Style line, word for word. When they ask for a new story of another genre, setting or mood, do not use it: write a Style line that fits their story, and take no places, subjects or colours from this look:\n{look}\n"));
     }
     note
 }
@@ -418,8 +340,23 @@ pub fn revision_note(page_script: &str, panels: usize) -> String {
 }
 
 /// `name` stands in `text` as a word of its own, whatever its case: "Lan"
-/// is named in "Lan [left]: Hi" and "LAN!", not in "Landing".
+/// is named in "Lan [left]: Hi" and "LAN!", not in "Landing". A script
+/// calls people by one part of their name, so "Rosa Quintero" is named by
+/// "Rosa" or "Quintero" too; never by "The" of "The Choir" or a title.
 pub fn named_in(text: &str, name: &str) -> bool {
+    const NOT_A_NAME: &[&str] = &["the", "and", "of", "von", "van", "der", "de", "la", "le", "dr", "mr", "mrs", "ms", "miss", "sir", "lady", "lord", "captain", "doctor", "agent", "officer"];
+    if word_in(text, name) {
+        return true;
+    }
+    let parts: Vec<&str> = name.split_whitespace().collect();
+    parts.len() > 1
+        && parts.iter().any(|part| {
+            let part = part.trim_matches(|c: char| !c.is_alphanumeric());
+            part.chars().count() >= 3 && !NOT_A_NAME.contains(&part.to_lowercase().as_str()) && word_in(text, part)
+        })
+}
+
+fn word_in(text: &str, name: &str) -> bool {
     let (text, name) = (text.to_lowercase(), name.trim().to_lowercase());
     if name.is_empty() {
         return false;
@@ -624,6 +561,32 @@ pub fn render_check_instructions(page_script: &str, lettered: bool) -> String {
     format!("You check a comic page against its script. The picture is the page; the script is below. {lettering}\n\nWrite one line for each panel of the picture, top to bottom, in this form:\nPanel N: shows <what is in the picture>; words: <every word written in it, or none>; <matches, or problem: what differs from the script>\n\nThen one last line: either the panels that are missing or extra compared with the script, or \"Panel count matches.\" Report only what you can see. Do not rewrite the script.\n\nThe script:\n```\n{}\n```", page_script.trim())
 }
 
+/// The page numbers the user's words name: "page 2", "Page two", "p. 3"
+/// is not read. Revise changes only the open page, and asked about page 2
+/// with page 4 open it rewrote page 4's panel 3 (2026-12-15).
+pub fn named_pages(text: &str) -> Vec<usize> {
+    const WORDS: [&str; 12] = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+    let lower = text.to_lowercase();
+    let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    words.windows(2).filter(|pair| pair[0] == "page")
+        .filter_map(|pair| pair[1].parse().ok().or_else(|| WORDS.iter().position(|w| *w == pair[1]).map(|i| i + 1)))
+        .collect()
+}
+
+/// The first look of "check the page's render": the picture alone, before
+/// the script. Shown the script with the picture, a vision model repeated
+/// the shot back ("jaw dropped wide open; matches") over a face whose
+/// mouth was closed; asked with the picture alone, it saw it was closed.
+pub fn blind_look_instructions() -> &'static str {
+    "Describe this comic page panel by panel: top to bottom, and left to right within a row. For each panel write one line starting \"Panel N:\" with who is in it (how many people, what they wear), each one's pose and facial expression (mouth open or closed, where the eyes look), what they hold, the setting and light, and every word written in it, exactly as written, or \"no words\". Describe only what you can see; do not guess a story or what anyone is thinking."
+}
+
+/// Added to the check's instructions in place of the picture: what the
+/// first look saw, which the check judges from.
+pub fn described_note(description: &str) -> String {
+    format!("\n\nThe picture is not sent with this message. Below is what it shows, panel by panel, written by someone who looked at it before reading the script. Judge only from this description: where it does not show what a shot asks for (who, how many, pose, expression, what is held, the words), that is a problem, even if the script says otherwise.\n\nWhat the picture shows:\n```\n{}\n```", description.trim())
+}
+
 /// Told with the picture of the page as drawn, when the user shows the
 /// model the page: it compares and rewrites the shots the render missed.
 pub fn look_note() -> &'static str {
@@ -632,11 +595,195 @@ pub fn look_note() -> &'static str {
 
 /// What the model is told when the importer refuses its script.
 pub fn refusal(problem: &str) -> String {
-    format!("PromptWaffle refused that script: {problem}. Fix it by the rules and answer with the whole corrected script in one fenced text block.")
+    format!("Prompt2Panel refused that script: {problem}. Fix it by the rules and answer with the whole corrected script in one fenced text block.")
+}
+
+/// One step of "work on the comic, step by step": what the model asks the
+/// app to do next. Pages and panels count from 1, panels in reading order.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum Step {
+    Open { page: usize },
+    /// Give a panel a new shot (what the art shows).
+    Revise { page: usize, panel: usize, shot: String },
+    Generate { page: usize },
+    /// Draw one panel again, from its shot, and put it on the page.
+    Redraw { page: usize, panel: usize },
+    Letter { page: usize, model: bool },
+    Check { page: usize },
+    Approve { page: usize },
+    Done,
+}
+
+impl Step {
+    /// The card's title: "Redraw page 2 · panel 3".
+    pub fn title(&self) -> String {
+        match self {
+            Step::Open { page } => format!("Open page {page}"),
+            Step::Revise { page, panel, .. } => format!("Revise page {page} · panel {panel}"),
+            Step::Generate { page } => format!("Generate page {page}"),
+            Step::Redraw { page, panel } => format!("Redraw page {page} · panel {panel}"),
+            Step::Letter { page, model: false } => format!("Letter page {page} · by hand"),
+            Step::Letter { page, model: true } => format!("Letter page {page} · with the model"),
+            Step::Check { page } => format!("Check page {page}"),
+            Step::Approve { page } => format!("Approve page {page}"),
+            Step::Done => "Done".into(),
+        }
+    }
+
+    /// What the step does, under its title.
+    pub fn what(&self) -> String {
+        match self {
+            Step::Open { .. } => "Opens the page in the Comic view.".into(),
+            Step::Revise { shot, .. } => format!("New shot: \u{201c}{shot}\u{201d} The other panels stay as they are. Undo puts it back."),
+            Step::Generate { .. } => "Draws the page with the comic's Style Lab settings. The result is a new render; the ones before stay.".into(),
+            Step::Redraw { .. } => "Draws only this panel again, from its shot, and puts it over the page's art. The result is a new render; the one before stays.".into(),
+            Step::Letter { model: false, .. } => "Draws the page's lettering as placed on its newest art. A new lettered take.".into(),
+            Step::Letter { model: true, .. } => "Draws the lettering as placed, then the lettering model redraws it as comic lettering. A new lettered take.".into(),
+            Step::Check { .. } => "Looks at the page first, then reads its script, and says what does not match.".into(),
+            Step::Approve { .. } => "Marks the page's newest render approved, for Final proof.".into(),
+            Step::Done => String::new(),
+        }
+    }
+
+    pub fn page(&self) -> Option<usize> {
+        match self {
+            Step::Open { page } | Step::Revise { page, .. } | Step::Generate { page } | Step::Redraw { page, .. }
+            | Step::Letter { page, .. } | Step::Check { page } | Step::Approve { page } => Some(*page),
+            Step::Done => None,
+        }
+    }
+}
+
+/// The step an answer ends with: its last line starting "Step:" (bold or
+/// not). None when it has none; Err when it has one that cannot be read.
+pub fn step_in(text: &str) -> Option<Result<Step, String>> {
+    let answer = without_thinking(text);
+    let line = answer.lines().rev().map(|l| l.trim().trim_matches(|c| c == '*' || c == '`' || c == '>').trim())
+        .find(|l| l.len() > 5 && l[..5].eq_ignore_ascii_case("step:"))?;
+    Some(read_step(line[5..].trim()))
+}
+
+fn read_step(rest: &str) -> Result<Step, String> {
+    let (head, words) = match rest.split_once(':') {
+        Some((head, words)) => (head, words.trim().trim_matches(|c| c == '"' || c == '\u{201c}' || c == '\u{201d}').trim()),
+        None => (rest, ""),
+    };
+    let lower = head.to_lowercase();
+    let tokens: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    let number_after = |word: &str| tokens.windows(2).find(|pair| pair[0] == word).and_then(|pair| pair[1].parse::<usize>().ok()).filter(|n| *n > 0);
+    let verb = tokens.first().copied().unwrap_or_default();
+    if verb == "done" {
+        return Ok(Step::Done);
+    }
+    let page = number_after("page").ok_or_else(|| format!("\u{201c}{rest}\u{201d} names no page: write \u{201c}page\u{201d} and its number"))?;
+    let panel = || number_after("panel").ok_or_else(|| format!("\u{201c}{rest}\u{201d} names no panel: write \u{201c}panel\u{201d} and its number"));
+    Ok(match verb {
+        "open" => Step::Open { page },
+        "revise" => {
+            let panel = panel()?;
+            if words.is_empty() {
+                return Err(format!("\u{201c}{rest}\u{201d} gives no new shot: put it after a colon"));
+            }
+            Step::Revise { page, panel, shot: words.to_string() }
+        }
+        "generate" => Step::Generate { page },
+        "redraw" => Step::Redraw { page, panel: panel()? },
+        "letter" => Step::Letter { page, model: tokens.contains(&"model") },
+        "check" => Step::Check { page },
+        "approve" => Step::Approve { page },
+        other => return Err(format!("\u{201c}{other}\u{201d} is not a step: use open, revise, generate, redraw, letter, check, approve or done")),
+    })
+}
+
+/// One page as the step-by-step model is told about it.
+pub struct PageState {
+    pub name: String,
+    /// Each panel's shot, in reading order.
+    pub shots: Vec<String>,
+    pub renders: usize,
+    /// The newest render has lettering on it.
+    pub lettered: bool,
+    /// Lettering pieces placed on the page (balloons, captions, sound effects).
+    pub words: usize,
+    pub approved: bool,
+    pub panel_by_panel: bool,
+}
+
+/// What the model is told in "work on the comic, step by step".
+/// `cast`: (@ name without the @, full name, look) of everyone on the comic's pages.
+pub fn step_instructions(title: &str, style: &str, cast: &[(String, String, String)], pages: &[PageState], open: Option<usize>) -> String {
+    let mut out = String::from("You work in Prompt2Panel's Comic view with the user, one step at a time. You cannot press buttons yourself: you propose one step, the user presses Go, and you are told what happened. Then you propose the next step, until the user's request is done.\n\nEnd every answer with exactly one step line, the last line of the answer, in one of these forms:\nStep: open page N\nStep: revise page N panel M: <the panel's new shot>\nStep: generate page N\nStep: redraw page N panel M\nStep: letter page N\nStep: letter page N with model\nStep: check page N\nStep: approve page N\nStep: done\n\nWhat the steps do:\n- revise: replaces one panel's shot (what its art shows). Write the whole new shot in plain, concrete words for what must be seen: who, pose, facial expression, what is held, the setting. It changes words only; nothing is drawn.\n- generate: draws the whole page from its shots. Use it for a page with no render, or when most panels are wrong.\n- redraw: draws one panel again from its shot and puts it on the page; the rest of the page stays. When the user asks to change a panel, revise its shot first, then redraw it.\n- check: looks at the newest render and compares it with the shots. Check after every generate or redraw.\n- letter: puts the page's lettering (balloons, captions, sound effects) on its newest art. \"with model\" then has the lettering model redraw it as comic lettering. Letter only when the art is right.\n- approve: marks the newest render approved for the finished book. Only when the user is happy with the page.\n- done: nothing more to do; say what was done.\n\nPages and panels count from 1; panels in reading order, as listed below. Before the step line, say in one or two short sentences what you will do and why. If a step fails, say so plainly and propose a fix or ask the user. Do only what the user asked; never redraw or approve a page the user did not ask about.\n\n");
+    if !cast.is_empty() {
+        out.push_str("Write the people in a shot by @ name: @name means that person is drawn in the panel, and the image model is sent their description. A plain name is only words: \"Dex's hand reaches in\" draws a hand, not Dex. Use only these @ names:\n");
+        for (handle, name, look) in cast {
+            out.push_str(&format!("@{handle} = {name}{}\n", if look.trim().is_empty() { String::new() } else { format!(": {}", look.trim()) }));
+        }
+        out.push('\n');
+    }
+    out.push_str(&format!("The comic: \u{201c}{title}\u{201d}."));
+    if !style.trim().is_empty() {
+        out.push_str(&format!(" Its look: {}.", style.trim()));
+    }
+    out.push('\n');
+    for (at, page) in pages.iter().enumerate() {
+        let n = at + 1;
+        let state = match (page.renders, page.approved) {
+            (0, _) => "no render yet".to_string(),
+            (count, approved) => format!("{count} render{}, the newest {}{}", if count == 1 { "" } else { "s" },
+                if page.lettered { "lettered" } else { "not lettered" }, if approved { ", approved" } else { "" }),
+        };
+        out.push_str(&format!("\nPage {n} ({}){}: {state}; {} lettering piece{}{}.\n", page.name,
+            if open == Some(n) { ", open now" } else { "" }, page.words, if page.words == 1 { "" } else { "s" },
+            if page.panel_by_panel { "; drawn panel by panel" } else { "" }));
+        for (p, shot) in page.shots.iter().enumerate() {
+            out.push_str(&format!("  Panel {}: {}\n", p + 1, if shot.trim().is_empty() { "(no shot)" } else { shot.trim() }));
+        }
+    }
+    out
+}
+
+/// What the model is told after a step: what happened.
+pub fn step_result(step: &Step, outcome: &Result<String, String>) -> String {
+    match outcome {
+        Ok(done) => format!("Step done: {}. {done}\nPropose the next step.", step.title()),
+        Err(why) => format!("Step failed: {}. {why}\nSay so to the user and propose what to do.", step.title()),
+    }
+}
+
+/// What the model is told when its step line could not be read.
+pub fn step_refusal(problem: &str) -> String {
+    format!("Prompt2Panel could not read your step line: {problem}. Answer again and end with one step line in one of the forms given.")
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn step_lines_are_read() {
+        let step = |t: &str| super::step_in(t).unwrap();
+        assert_eq!(step("I'll redraw it.\nStep: redraw page 2 panel 3"), Ok(super::Step::Redraw { page: 2, panel: 3 }));
+        assert_eq!(step("**Step:** generate page 1"), Ok(super::Step::Generate { page: 1 }));
+        assert_eq!(step("Step: revise page 2, panel 3: \"Close-up, mouth wide open: a scream\""),
+            Ok(super::Step::Revise { page: 2, panel: 3, shot: "Close-up, mouth wide open: a scream".into() }));
+        assert_eq!(step("Step: letter page 4 with model"), Ok(super::Step::Letter { page: 4, model: true }));
+        assert_eq!(step("Step: letter page 4"), Ok(super::Step::Letter { page: 4, model: false }));
+        assert_eq!(step("All done.\nStep: done"), Ok(super::Step::Done));
+        // The last step line counts; thinking is not read.
+        assert_eq!(step("<think>Step: approve page 9</think>Step: check page 1\nmore\nStep: check page 2"), Ok(super::Step::Check { page: 2 }));
+        assert!(super::step_in("Nothing to do.").is_none());
+        assert!(step("Step: redraw page 2").is_err());
+        assert!(step("Step: revise page 2 panel 1").is_err());
+        assert!(step("Step: paint page 2").is_err());
+        assert!(step("Step: generate the page").is_err());
+    }
+
+    #[test]
+    fn the_pages_a_request_names_are_read() {
+        assert_eq!(super::named_pages("On page 2 panel 3, redo the face"), vec![2]);
+        assert_eq!(super::named_pages("Page two: shorter words"), vec![2]);
+        assert_eq!(super::named_pages("make panel 3 darker"), Vec::<usize>::new());
+        assert_eq!(super::named_pages("the front page is fine"), Vec::<usize>::new());
+    }
+
     use super::*;
 
     #[test]
@@ -662,7 +809,7 @@ mod tests {
     fn instructions_carry_the_format_without_front_matter() {
         let text = comic_script_instructions();
         assert!(text.contains("Issue: <title>"));
-        assert!(!text.contains("name: promptwaffle-comic-script"));
+        assert!(!text.contains("name: prompt2panel-comic-script"));
     }
 
     #[test]
@@ -717,7 +864,7 @@ mod tests {
         assert_eq!(library_note(&[], "  "), "");
         let note = library_note(&[("Lan".into(), "male, 30s, short black hair".into()), ("Vexa".into(), String::new())], "Black ink, muted colours");
         assert!(note.contains("- Lan: male, 30s, short black hair\n- Vexa\n"));
-        assert!(note.contains("Style line, word for word, unless they ask for another:\nBlack ink, muted colours"));
+        assert!(note.contains("take no places, subjects or colours from this look:\nBlack ink, muted colours"));
     }
 
     #[test]
@@ -727,6 +874,12 @@ mod tests {
         assert!(named_in("Wide shot of Mara Vey's desk", "Mara Vey"));
         assert!(!named_in("Landing on the plan", "Lan"));
         assert!(!named_in("anything", " "));
+        // A script calls people by one part of their name.
+        assert!(named_in("Rosa [left]: Don't touch it.", "Rosa Quintero"));
+        assert!(named_in("Quintero steps through", "Rosa Quintero"));
+        assert!(named_in("The Choir rises", "The Choir"));
+        assert!(!named_in("The door opens", "The Choir"));
+        assert!(!named_in("Captain's log", "Captain Rosa"));
     }
 
     #[test]
@@ -807,38 +960,15 @@ mod tests {
     }
 
     #[test]
-    fn tasks_are_seeded_once_and_read_from_their_files() {
+    fn the_script_rules_are_the_users_file_when_there_is_one() {
         let dir = std::env::temp_dir().join(format!("pw-assistant-tasks-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        assert!(tasks(&dir).is_empty());
         seed_tasks(&dir).unwrap();
-        let titles: Vec<String> = tasks(&dir).into_iter().map(|t| t.title).collect();
-        assert_eq!(titles, ["Improve the prompt", "Shorten the prompt", "Tags to sentences"]);
-        // A deleted task stays deleted; the user's own is listed; a file with no instructions is not.
-        std::fs::remove_file(tasks_dir(&dir).join("shorten-prompt.md")).unwrap();
-        std::fs::write(tasks_dir(&dir).join("mine.md"), "# A haiku\nTurn the prompt into a haiku.").unwrap();
-        std::fs::write(tasks_dir(&dir).join("empty.md"), "# Nothing").unwrap();
-        seed_tasks(&dir).unwrap();
-        let titles: Vec<String> = tasks(&dir).into_iter().map(|t| t.title).collect();
-        assert_eq!(titles, ["A haiku", "Improve the prompt", "Tags to sentences"]);
-        // The script rules are the built-in until the user writes their own.
+        assert!(tasks_dir(&dir).join("README.txt").exists());
         assert_eq!(script_rules(&dir), comic_script_instructions());
         std::fs::write(tasks_dir(&dir).join("comic-script.md"), "My rules.\n").unwrap();
         assert_eq!(script_rules(&dir), "My rules.");
-        assert_eq!(tasks(&dir).len(), 3);
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn a_task_sends_the_prompt_and_its_answer_is_cleaned() {
-        let t = task("x", "# Shorten\n\nCut it.\n").unwrap();
-        assert_eq!((t.title.as_str(), t.instructions.as_str()), ("Shorten", "Cut it."));
-        assert_eq!(task_instructions(&t, " a fox, snow "), "Cut it.\n\nThe user's prompt:\n```\na fox, snow\n```");
-        assert!(task_instructions(&t, " ").contains("no prompt on the board yet"));
-        assert_eq!(answer_text("```\na fox in snow\n```"), "a fox in snow");
-        assert_eq!(answer_text("\"a fox in snow\""), "a fox in snow");
-        assert_eq!(answer_text("a \"red\" fox"), "a \"red\" fox");
-        assert_eq!(answer_text("\"red\" fox, \"blue\" sky"), "\"red\" fox, \"blue\" sky");
     }
 
     #[test]

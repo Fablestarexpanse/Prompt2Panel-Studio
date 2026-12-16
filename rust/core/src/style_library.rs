@@ -122,7 +122,7 @@ pub fn export(data: &Path, id: &str, to: &Path) -> io::Result<()> {
     fs::write(to, with_text(&png, CHUNK, &text).ok_or_else(|| io::Error::other("The cover is not a PNG"))?)
 }
 
-/// Import a style from a PNG: one PromptWaffle exported, or a picture
+/// Import a style from a PNG: one Prompt2Panel exported, or a picture
 /// ComfyUI saved (its workflow and prompt text). Its new id.
 pub fn import(data: &Path, file: &Path) -> Result<String, String> {
     let bytes = fs::read(file).map_err(|e| format!("Could not read the file: {e}"))?;

@@ -1,7 +1,9 @@
-//! Backup ZIPs (electron/ipc/backup.js): export the data folder's
-//! `snippets`, `boards`, `profiles`, `wildcards`, `comics`, `comfyui` and
-//! `assistant` with an `export_manifest.json`, import one over the data folder (after copying
+//! Backup ZIPs: export the data folder's comics, saved styles, Style Lab,
+//! characters and the ComfyUI and Assistant settings with an
+//! `export_manifest.json`, import one over the data folder (after copying
 //! the current folders to `backup_before_import_<ms>`), and verify one.
+//! PromptWaffle's backups restore too: their comics and characters come
+//! in, their boards, snippets and wildcards are left out.
 
 use serde_json::{json, Map, Value};
 use std::fs;
@@ -9,19 +11,17 @@ use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use zip::write::SimpleFileOptions;
 
-/// The folders a backup holds: Electron's four in its order, then comics,
-/// then the Generate panel's and the Assistant's settings and workflows.
-pub const FOLDERS: [&str; 7] = ["snippets", "boards", "profiles", "wildcards", "comics", "comfyui", "assistant"];
+/// The folders a backup holds, as paths under the data folder.
+pub const FOLDERS: [&str; 6] = ["comics", "style-library", "style-lab", crate::paths::CHARACTERS, "comfyui", "assistant"];
 
-/// `PromptWaffle_Backup_<yyyymmdd>.zip`, the UTC date of `ms`.
+/// `Prompt2Panel_Backup_<yyyymmdd>.zip`, the UTC date of `ms`.
 pub fn file_name(ms: i64) -> String {
     let date = crate::store::iso_time(ms)[..10].replace('-', "");
-    format!("PromptWaffle_Backup_{date}.zip")
+    format!("Prompt2Panel_Backup_{date}.zip")
 }
 
 /// The manifest: format version, export time, app version and the folders
-/// the backup holds (Electron lists all four, present or not: its filter
-/// is async, so every entry passes).
+/// the backup holds.
 pub fn manifest(data: &Path, ms: i64, app_version: &str) -> Value {
     let folders: Vec<&str> = FOLDERS
         .into_iter()
@@ -35,8 +35,8 @@ pub fn manifest(data: &Path, ms: i64, app_version: &str) -> Value {
     })
 }
 
-/// adm-zip's addLocalFolder walk: every folder ("name/") and file under
-/// `dir`, parents before children, in directory order.
+/// Every folder ("name/") and file under `dir`, parents before children,
+/// in directory order.
 fn walk(dir: &Path, zip_dir: &str, out: &mut Vec<(String, Option<PathBuf>)>) -> io::Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
@@ -98,6 +98,15 @@ pub fn export(data: &Path, out: &Path, ms: i64, app_version: &str) -> io::Result
     for folder in FOLDERS {
         let dir = data.join(folder);
         if dir.is_dir() {
+            // A nested folder comes with its own entries, parents first
+            // ("snippets/", "snippets/characters/").
+            if folder.contains('/') {
+                let mut parent = String::new();
+                for part in folder.split('/') {
+                    parent = if parent.is_empty() { part.to_string() } else { format!("{parent}/{part}") };
+                    entries.push((format!("{parent}/"), None));
+                }
+            }
             walk(&dir, folder, &mut entries)?;
         }
     }
@@ -136,7 +145,11 @@ pub fn export(data: &Path, out: &Path, ms: i64, app_version: &str) -> io::Result
 /// the backup folders (absolute paths, "..", the manifest, anything else).
 fn target(data: &Path, name: &str) -> Option<PathBuf> {
     let parts: Vec<&str> = name.split(['/', '\\']).filter(|p| !p.is_empty()).collect();
-    if !FOLDERS.contains(parts.first()?) {
+    let joined = parts.join("/");
+    // A parent of a nested folder ("snippets/") is made, nothing in it is.
+    let inside = FOLDERS.iter().any(|f| joined == *f || joined.starts_with(&format!("{f}/")));
+    let parent = name.ends_with('/') && FOLDERS.iter().any(|f| f.starts_with(&format!("{joined}/")));
+    if !inside && !parent {
         return None;
     }
     let mut out = data.to_path_buf();
@@ -225,13 +238,12 @@ pub fn prune_safety_copies(data: &Path, keep: usize) -> io::Result<usize> {
     Ok(removed)
 }
 
-/// verify-backup's answer.
+/// What `verify` found.
 #[derive(Debug, PartialEq)]
 pub struct Verified {
     pub issues: Vec<String>,
     pub warnings: Vec<String>,
-    /// snippets, boards, characters, characterImages, boardImages,
-    /// profiles, wildcards (in that order).
+    /// comics, pages, characters, characterImages, styles.
     pub summary: Map<String, Value>,
 }
 
@@ -246,7 +258,7 @@ impl Verified {
 }
 
 /// Check a backup: counts by kind, JSON that does not parse, the required
-/// `snippets` and `boards` folders, and the manifest.
+/// `comics` folder, and the manifest.
 pub fn verify(zip_file: &Path) -> Verified {
     match fs::File::open(zip_file)
         .map_err(io::Error::other)
@@ -263,16 +275,8 @@ pub fn verify(zip_file: &Path) -> Verified {
 
 fn verify_reader(file: impl Read + Seek) -> io::Result<Verified> {
     let mut zip = zip::ZipArchive::new(file).map_err(io::Error::other)?;
-    let keys = [
-        "snippets",
-        "boards",
-        "characters",
-        "characterImages",
-        "boardImages",
-        "profiles",
-        "wildcards",
-    ];
-    let mut counts = [0u64; 7];
+    let keys = ["comics", "pages", "characters", "characterImages", "styles"];
+    let mut counts = [0u64; 5];
     let mut issues = Vec::new();
     let mut folders = std::collections::HashSet::new();
     let mut manifest = false;
@@ -282,20 +286,14 @@ fn verify_reader(file: impl Read + Seek) -> io::Result<Verified> {
         folders.insert(name.split('/').next().unwrap_or("").to_string());
         manifest |= name == "export_manifest.json";
         let json = name.ends_with(".json");
-        if name.starts_with("snippets/") && json {
-            counts[0] += 1;
-            if name.contains("characters/") && !name.contains("images/") {
-                counts[2] += 1;
-            }
-        }
-        // Files only: Electron also counts the images/ folder entry.
         let file = !entry.is_dir();
+        // The library's own comic, and each comic made beside it.
+        counts[0] += u64::from(name == "comics/comic.json" || (name.starts_with("comics/projects/") && name.ends_with("/title.txt")));
+        counts[1] += u64::from(file && json && name.starts_with("comics/") && name.contains("comics/pages/"));
+        counts[2] += u64::from(file && json && name.starts_with("snippets/characters/") && !name.contains("/images/"));
         counts[3] += u64::from(file && name.starts_with("snippets/characters/images/"));
-        counts[4] += u64::from(file && name.starts_with("snippets/boards/images/"));
-        counts[1] += u64::from(name.starts_with("boards/") && json);
-        counts[5] += u64::from(name.starts_with("profiles/") && json);
-        counts[6] += u64::from(name.starts_with("wildcards/") && name.ends_with(".txt"));
-        if json && !entry.is_dir() {
+        counts[4] += u64::from(file && name.starts_with("style-library/") && name.ends_with("/style.json"));
+        if json && file {
             let mut bytes = Vec::new();
             let parsed = entry.read_to_end(&mut bytes).is_ok()
                 && serde_json::from_str::<Value>(&String::from_utf8_lossy(&bytes)).is_ok();
@@ -304,10 +302,8 @@ fn verify_reader(file: impl Read + Seek) -> io::Result<Verified> {
             }
         }
     }
-    for folder in ["snippets", "boards"] {
-        if !folders.contains(folder) {
-            issues.push(format!("Missing required folder: {folder}"));
-        }
+    if !folders.contains("comics") {
+        issues.push("Missing required folder: comics".to_string());
     }
     let warnings = if manifest {
         Vec::new()

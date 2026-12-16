@@ -1,13 +1,13 @@
 [package]
-name = "promptwaffle"
-description = "PromptWaffle desktop app (Dioxus)"
+name = "prompt2panel"
+description = "Prompt2Panel desktop app (Dioxus)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-promptwaffle-core = { path = "../core" }
+prompt2panel-core = { path = "../core" }
 serde.workspace = true
 serde_json.workspace = true
 dioxus = { version = "0.7", features = ["desktop"] }

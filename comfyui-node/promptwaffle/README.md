@@ -1,16 +1,14 @@
-# PromptWaffle Prompt (ComfyUI node)
+# Prompt2Panel nodes for ComfyUI
 
-A node that outputs the prompt of the board open in PromptWaffle, and shows
-it as the board's coloured sections, updated as the board changes.
+**PromptWaffle Prompt**: a prompt box. The bundled comic workflows
+(`workflows/comic`) take their prompt from it, and Prompt2Panel writes each
+panel's prompt into it before a run. It keeps its PromptWaffle name, because
+saved workflows find it by that name.
 
-Install: put (or link) this folder in ComfyUI's `custom_nodes`, restart
-ComfyUI, add **PromptWaffle > PromptWaffle Prompt** and wire its output to
-where the prompt text goes.
+**PromptWaffle Krea 2 Guide** and **PromptWaffle Depth** (`krea2_guide.py`)
+are used by the Edit tab's Guide: a Krea 2 control file from `loras` applied
+to the model, and a depth picture made with a Depth Anything V2 model in
+Hugging Face form under `models/depth_anything`.
 
-The folder also holds **PromptWaffle Krea 2 Guide** and **PromptWaffle Depth**
-(`krea2_guide.py`), used by the Comic Edit tab's Guide: a Krea 2 control
-file from `loras` applied to the model, and a depth picture made with a
-Depth Anything V2 model in Hugging Face form under `models/depth_anything`.
-
-PromptWaffle sends changes to `POST /promptwaffle/prompt` at the ComfyUI
-address set in its Generate panel.
+Install: run `install-comfyui-node.bat` from the repository folder, or put
+(or link) this folder in ComfyUI's `custom_nodes`, then restart ComfyUI.

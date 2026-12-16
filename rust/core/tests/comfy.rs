@@ -2,7 +2,7 @@
 //! queued, and what a run's history entry means.
 
 use pw_core::comfy::{
-    base, default_target, feed, in_queue, is_workflow, loads_moss, prepare, refusal, run_state, targets, view_url,
+    base, default_target, in_queue, is_workflow, loads_moss, prepare, refusal, run_state, targets, view_url,
     workflow_from_history, Image, Run, SeedMode, Settings,
 };
 
@@ -24,9 +24,9 @@ fn lettering_workflow_requires_an_explicit_image_choice_when_there_are_multiple(
     save_lettering_workflow(data.path(), &edit).unwrap();
     assert_eq!(load_lettering_workflow(data.path()), Some(edit));
 
-    assert!(put_input_image(&mut workflow, "8", "promptwaffle/comics/new.png"));
+    assert!(put_input_image(&mut workflow, "8", "prompt2panel/comics/new.png"));
     assert!(!put_input_image(&mut workflow, "12", "other.png"));
-    assert_eq!(workflow["8"]["inputs"]["image"], "promptwaffle/comics/new.png");
+    assert_eq!(workflow["8"]["inputs"]["image"], "prompt2panel/comics/new.png");
     assert_eq!(workflow["11"]["inputs"]["image"], "reference.png");
 
     workflow["2"]["inputs"]["prompt"] = serde_json::json!(["13",0]);
@@ -338,7 +338,6 @@ fn settings_round_trip_and_default_when_missing() {
         address: "http://box:9000".into(),
         target: Some(("6".into(), "value".into())),
         workflow_name: Some("Last Ferry Moss".into()),
-        board_size: Some(pw_core::comfy::CanvasSize { width: 768, height: 1024 }),
         seed: 77,
         seed_mode: SeedMode::Back,
     };
@@ -388,20 +387,7 @@ fn list_widget_values_are_wrapped_and_links_are_not() {
 }
 
 #[test]
-fn the_prompt_node_is_fed_sections_and_is_the_default_target() {
-    let parts = [
-        ("blue sky".to_string(), "#112233".to_string(), false),
-        ("at night".to_string(), "#445566".to_string(), true),
-        ("red dress".to_string(), "#778899".to_string(), false),
-    ];
-    assert_eq!(
-        feed(&parts),
-        json!({"text": "blue sky at night,red dress", "sections": [
-            {"text": "blue sky", "color": "#112233", "joined": false},
-            {"text": "at night", "color": "#445566", "joined": true},
-            {"text": "red dress", "color": "#778899", "joined": false}
-        ]})
-    );
+fn our_prompt_node_is_the_default_target() {
     // Our own node wins over the one the sampler's positive input leads to.
     let mut w = workflow();
     w.insert("40".into(), json!({"class_type": "PromptWafflePrompt", "inputs": {"text": ""}}));
