@@ -683,7 +683,7 @@ impl Step {
 pub fn step_in(text: &str) -> Option<Result<Step, String>> {
     let answer = without_thinking(text);
     let line = answer.lines().rev().map(|l| l.trim().trim_matches(|c| c == '*' || c == '`' || c == '>').trim())
-        .find(|l| l.len() > 5 && l[..5].eq_ignore_ascii_case("step:"))?;
+        .find(|l| l.len() > 5 && l.get(..5).is_some_and(|w| w.eq_ignore_ascii_case("step:")))?;
     Some(read_step(line[5..].trim()))
 }
 
@@ -794,6 +794,9 @@ mod tests {
         // The last step line counts; thinking is not read.
         assert_eq!(step("<think>Step: approve page 9</think>Step: check page 1\nmore\nStep: check page 2"), Ok(super::Step::Check { page: 2 }));
         assert!(super::step_in("Nothing to do.").is_none());
+        // A line whose fifth byte is inside a letter is not a step line.
+        assert!(super::step_in("She whispered.\nこれはテストです").is_none());
+        assert_eq!(step("これはテストです\nStep: check page 1"), Ok(super::Step::Check { page: 1 }));
         assert!(step("Step: redraw page 2").is_err());
         assert!(step("Step: revise page 2 panel 1").is_err());
         assert!(step("Step: paint page 2").is_err());
