@@ -1095,10 +1095,21 @@ fn stop(mut ui: Ui) {
         crate::generate::cancel(ui);
     }
     let mut a = ui.assistant.write();
+    // A stopped answer leaves its model loaded on the server: with "unload
+    // after every answer" on, the card is freed here as after an answer.
+    let unload_after = (a.busy && a.settings.unload && !a.settings.model.is_empty()).then(|| (a.settings.address.clone(), a.settings.model.clone()));
     a.running = None;
     a.halt();
     a.status = "Stopped.".into();
     a.failed = false;
+    drop(a);
+    if let Some((address, model)) = unload_after {
+        dioxus::core::Runtime::current().spawn(ui.assistant.origin_scope(), async move {
+            // The server sees the closed connection first.
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            let _ = tokio::task::spawn_blocking(move || unload(&address, &model, Duration::from_secs(30))).await;
+        });
+    }
 }
 
 /// What the model of "step by step" is told: how to write a step, and the
@@ -1129,6 +1140,7 @@ fn steps_note(library: &std::path::Path, chosen: &[String]) -> (String, bool) {
         assistant::PageState {
             name: page.name.clone(),
             shots: page.layout.reading_order().into_iter().map(|i| page.text(i).to_string()).collect(),
+            letters: page.layout.reading_order().into_iter().map(|i| comic_script::lettering_lines(page, i)).collect(),
             renders: renders.len(),
             lettered: renders.first().is_some_and(|render| matches!(render.output, Output::LetteringEdit | Output::LetteringOverlay)),
             words: (0..page.layout.panels.len()).map(|i| page.lettering(i).iter().filter(|row| !row.text.trim().is_empty()).count()).sum(),
@@ -1184,6 +1196,27 @@ fn step_problem(ui: Ui, step: &assistant::Step) -> Result<(), String> {
             unknown(&parsed.pages[0].texts.join("\n"))
         }
         _ => Ok(()),
+    }
+}
+
+/// What a write step would do to the lettering its page has, as (a warning,
+/// the words): kept when the script has no lettering lines, else how many
+/// pieces go. None when the page has no lettering or nothing is lost.
+fn write_lettering(ui: Ui, number: usize, script: &str) -> Option<(bool, String)> {
+    let library = ui.data.peek().clone();
+    let data = comic_projects::data_for(&library, &comic_projects::active(&library))?;
+    let pages = p2p_core::comic::pages(&data);
+    let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
+    let page = pages.get(p2p_core::comic::step_place(&names, number)?)?;
+    let had: usize = (0..page.layout.panels.len()).map(|i| page.lettering(i).len()).sum();
+    let written = comic_script::parse(&assistant::page_script(script)).ok()?.pages.into_iter().next()?;
+    let new: usize = (0..written.layout.panels.len()).map(|i| written.lettering(i).len()).sum();
+    let s = |n: usize| if n == 1 { "" } else { "s" };
+    match (had, new) {
+        (0, _) => None,
+        (_, 0) => Some((false, format!("This script has no lettering lines, so the page keeps the {had} lettering piece{} it has.", s(had)))),
+        _ if new < had => Some((true, format!("The page has {had} lettering piece{} and this script has {new}: the script's take their place, so {} go. Undo puts them back.", s(had), had - new))),
+        _ => None,
     }
 }
 
@@ -1510,6 +1543,11 @@ fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy:
         }
     };
     let no_look = open && ui.assistant.read().no_look && matches!(step, Step::Generate { .. } | Step::Redraw { .. });
+    // What a write does to lettering the page has, said before Go.
+    let lettering = match step {
+        Step::Write { page, script } if open => write_lettering(ui, *page, script),
+        _ => None,
+    };
     rsx! {
         div { class: if open { "assistant-step" } else { "assistant-step running" }, role: "group", aria_label: "{title}",
             p { class: "assistant-step-top", if open { "Waiting for Go" } else { "Running" } }
@@ -1525,6 +1563,9 @@ fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy:
                 },
                 Step::Write { script, .. } if open => rsx! {
                     p { class: "assistant-step-what", "{what}" }
+                    if let Some((warn, said)) = lettering {
+                        p { class: if warn { "assistant-step-what assistant-step-warn" } else { "assistant-step-what" }, "{said}" }
+                    }
                     details { class: "assistant-step-change",
                         summary { "Change the words before Go" }
                         textarea { class: "assistant-step-edit", rows: "12", spellcheck: "true", value: "{script}",
