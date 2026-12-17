@@ -6761,3 +6761,52 @@ details.comic-tool-box:not([open]) { display: none; }
 .comic-letter-layers .comic-letter-layer-fade,
 .comic-appearance-opacity input[type=range],
 .comic-letter-quick-opacity input[type=range] { accent-color: var(--accent-primary); }
+
+/* ---- Design review 2026-12-17: Edit tools say their name and key ---- */
+/* A list, one tool a row: icon, name, key. Groups and colours as before. */
+.comic-stage-fit:has(.comic-edit-tools) { padding-left: 216px; }
+.comic-edit-tools { width: 192px; }
+.comic-edit-tools .comic-edit-grid { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.comic-edit-tools .comic-edit-tool {
+  width: auto; height: 27px; margin: 0; padding: 0 5px 0 7px;
+  grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 8px; place-items: center start;
+  font: inherit; font-size: 12px; text-align: left;
+}
+.comic-edit-tools .comic-edit-tool svg { width: 15px; height: 15px; }
+.comic-edit-tool-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+.comic-edit-tool[aria-pressed="true"] .comic-edit-tool-name { color: var(--text-primary); }
+.comic-edit-tool-key {
+  min-width: 16px; padding: 0 3px; border: 1px solid var(--border-medium); border-radius: 4px;
+  font: inherit; font-size: 11px; line-height: 15px; text-align: center; color: var(--text-secondary);
+}
+.comic-edit-tool[aria-pressed="true"] .comic-edit-tool-key { border-color: color-mix(in srgb, var(--group) 50%, transparent); color: var(--group); }
+/* The options row starts with the tool in use and how to use it. */
+.comic-edit-now { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; font-size: 0.82rem; }
+.comic-edit-now strong { font-weight: 600; color: var(--text-primary); }
+.comic-edit-now span { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
+@media (max-height: 900px) {
+  .comic-edit-tools .comic-edit-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .comic-edit-tools .comic-edit-tool { width: auto; height: 24px; }
+  .comic-stage-fit:has(.comic-edit-tools) { padding-left: 216px; }
+}
+/* No room for a list beside the page (the Assistant open, a small window):
+   the squares as before, names in the tooltips. */
+@container workspace (max-width: 1000px) {
+  .comic-stage-fit:has(.comic-edit-tools) { padding-left: 124px; }
+  .comic-edit-tools { width: auto; }
+  .comic-edit-tools .comic-edit-grid { grid-template-columns: 34px 34px; gap: 3px; }
+  .comic-edit-tools .comic-edit-tool { width: 34px; height: 34px; padding: 0; grid-template-columns: auto; place-items: center; }
+  .comic-edit-tools .comic-edit-tool svg { width: 17px; height: 17px; }
+  .comic-edit-tool-name, .comic-edit-tool-key, #editToolHow { display: none; }
+}
+
+/* ---- Design review 2026-12-17: the Art card has one bright button ---- */
+/* The pressed half of Whole page / Panel by panel is raised, not indigo:
+   Generate is the card's one filled button. */
+.comic-panel-mode .control-btn[aria-pressed="true"] { background: var(--bg-active); border-color: var(--border-medium); color: var(--text-primary); }
+/* The four tools keep their colour on the icon and the edge they light
+   when open; the tile itself is the card's own grey. */
+.comic-art-tile { border-color: var(--border-medium); background: var(--bg-panel); color: var(--text-primary); }
+.comic-art-tile svg { color: var(--tile-edge); }
+.comic-art-tile-hint { color: var(--text-secondary); }
+.comic-art-tile:hover:not(:disabled) { filter: none; background: var(--bg-hover); border-color: var(--tile-edge); color: var(--text-primary); }

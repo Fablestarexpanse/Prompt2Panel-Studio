@@ -2078,37 +2078,38 @@ struct Report {
 /// The colour marks the group and the chosen tool: select blue, by colour and
 /// brush (wand, similar colour, selection brush and eraser) cyan, paint
 /// orange, comic green, find (AI) violet.
-/// Each tool: name in the canvas, its key, icon, label, how to use it.
+/// Each tool: name in the canvas, its key, icon, label, how to use it (the
+/// tooltip), and the same in a few words for the options row over the page.
 /// L, R and P are taken (Layout, Render, Final proof; see tutorial.rs).
-const TOOLS: &[(&str, &str, &[(&str, &str, &str, &str, &str)])] = &[
+const TOOLS: &[(&str, &str, &[(&str, &str, &str, &str, &str, &str)])] = &[
     ("Select", "#60a5fa", &[
-        ("rect", "M", "square", "Rectangle", "Drag. Hold Shift while dragging for a square."),
-        ("ellipse", "O", "circle", "Ellipse", "Drag. Hold Shift while dragging for a circle."),
-        ("polygon", "G", "triangle", "Polygon", "Click each corner. Click the first point, double-click or press Enter to close; Esc cancels."),
-        ("lasso", "A", "edit-3", "Lasso", "Draw round the area; letting go closes it."),
-        ("curve", "C", "git-commit", "Bezier", "Click for a corner, press and drag for a curve. Click the first point, double-click or press Enter to close."),
-        ("magnetic", "N", "link", "Magnetic lasso", "Click points round a shape: the line between them follows its edges. Close as with the polygon."),
-        ("transform", "T", "move", "Move selection", "Drag inside the selection to move it; drag a corner of its box to scale it (Shift keeps its shape)."),
+        ("rect", "M", "square", "Rectangle", "Drag. Hold Shift while dragging for a square.", "Drag. Shift for a square."),
+        ("ellipse", "O", "circle", "Ellipse", "Drag. Hold Shift while dragging for a circle.", "Drag. Shift for a circle."),
+        ("polygon", "G", "triangle", "Polygon", "Click each corner. Click the first point, double-click or press Enter to close; Esc cancels.", "Click each corner. Enter closes it."),
+        ("lasso", "A", "edit-3", "Lasso", "Draw round the area; letting go closes it.", "Draw round the area."),
+        ("curve", "C", "git-commit", "Bezier", "Click for a corner, press and drag for a curve. Click the first point, double-click or press Enter to close.", "Click for a corner, drag for a curve."),
+        ("magnetic", "N", "link", "Magnetic lasso", "Click points round a shape: the line between them follows its edges. Close as with the polygon.", "Click points round a shape."),
+        ("transform", "T", "move", "Move selection", "Drag inside the selection to move it; drag a corner of its box to scale it (Shift keeps its shape).", "Drag inside to move, a corner to scale."),
     ]),
     // One short word, so the label fits the box on one line.
     ("Brush", "#22d3ee", &[
-        ("wand", "W", "zap", "Magic wand", "Click a colour: selects the touching area within the threshold."),
-        ("similar", "S", "droplet", "Similar colour", "Click a colour: selects it everywhere on the page."),
-        ("brush", "B", "edit-2", "Selection brush", "Paint the selection on."),
-        ("erase", "X", "delete", "Selection eraser", "Paint the selection off."),
+        ("wand", "W", "zap", "Magic wand", "Click a colour: selects the touching area within the threshold.", "Click a colour: the touching area."),
+        ("similar", "S", "droplet", "Similar colour", "Click a colour: selects it everywhere on the page.", "Click a colour: all of it on the page."),
+        ("brush", "B", "edit-2", "Selection brush", "Paint the selection on.", "Paint the selection on."),
+        ("erase", "X", "delete", "Selection eraser", "Paint the selection off.", "Paint the selection off."),
     ]),
     ("Paint", "#fb923c", &[
-        ("paint", "D", "pen-tool", "Paint", "Paint on the chosen layer in the Colour. On a mask it hides. A selection keeps strokes inside it."),
-        ("rub", "E", "minus-circle", "Eraser", "Rub out the chosen layer (Paint layer first, or a Try kept as a layer). On a mask it shows again. Size and Softness are above the page."),
-        ("stamp", "K", "copy", "Stamp", "Copy one part of the picture over another, onto the chosen layer. Alt+click the spot to copy from, then paint where it goes. Copy from: the page as seen, or only the chosen layer."),
-        ("heal", "J", "wind", "Clean up", "Brush over specks, stray lines or smudges: the instruction model draws that spot again without them (words typed in the Fix prompt are used instead)."),
+        ("paint", "D", "pen-tool", "Paint", "Paint on the chosen layer in the Colour. On a mask it hides. A selection keeps strokes inside it.", "Paint on the chosen layer."),
+        ("rub", "E", "minus-circle", "Eraser", "Rub out the chosen layer (Paint layer first, or a Try kept as a layer). On a mask it shows again. Size and Softness are above the page.", "Rub out the chosen layer."),
+        ("stamp", "K", "copy", "Stamp", "Copy one part of the picture over another, onto the chosen layer. Alt+click the spot to copy from, then paint where it goes. Copy from: the page as seen, or only the chosen layer.", "Alt+click the spot to copy, then paint."),
+        ("heal", "J", "wind", "Clean up", "Brush over specks, stray lines or smudges: the instruction model draws that spot again without them (words typed in the Fix prompt are used instead).", "Brush over specks and smudges."),
     ]),
     ("Comic", "#4ade80", &[
-        ("panel", "F", "columns", "Panel", "Click a panel: selects it inside its drawn frame."),
+        ("panel", "F", "columns", "Panel", "Click a panel: selects it inside its drawn frame.", "Click a panel."),
     ]),
     ("Find", "#a78bfa", &[
-        ("object", "Q", "crosshair", "Object", "Click a thing: SAM 3 finds all of it, inside that panel."),
-        ("words", "Y", "search", "By words", "Click on the page: a box opens there; type what to find and press Enter. That panel is searched."),
+        ("object", "Q", "crosshair", "Object", "Click a thing: SAM 3 finds all of it, inside that panel.", "Click a thing: all of it is found."),
+        ("words", "Y", "search", "By words", "Click on the page: a box opens there; type what to find and press Enter. That panel is searched.", "Click the page, type what to find."),
     ]),
 ];
 
@@ -2121,12 +2122,14 @@ pub fn EditTools() -> Element {
                 div { key: "{group}", class: "comic-edit-toolgroup", style: "--group: {colour}", role: "group", aria_label: "{group}",
                 span { class: "comic-edit-group", "{group}" }
                 div { class: "comic-edit-grid",
-                    for (tool, letter, icon, name, how) in tools.iter() {
+                    for (tool, letter, icon, name, how, short) in tools.iter() {
                         button {
                             key: "{tool}", r#type: "button", class: "comic-edit-tool",
-                            "data-edit-tool": *tool, "data-edit-key": letter.to_ascii_lowercase(), aria_pressed: "false",
+                            "data-edit-tool": *tool, "data-edit-key": letter.to_ascii_lowercase(), "data-edit-short": *short, aria_pressed: "false",
                             title: "{name} ({letter}): {how}", aria_label: "{name}", aria_keyshortcuts: "{letter}",
                             Icon { name: icon }
+                            span { class: "comic-edit-tool-name", "{name}" }
+                            kbd { class: "comic-edit-tool-key", "aria-hidden": "true", "{letter}" }
                         }
                     }
                 }
@@ -2271,6 +2274,11 @@ pub fn EditOptions(edit: EditState) -> Element {
     };
     rsx! {
         div { class: "comic-edit-options",
+            // The tool in use and how to use it; comic_edit.js fills both
+            // when the tool changes (the tool is the canvas's, not ours).
+            span { id: "editToolNow", class: "comic-edit-now", role: "status",
+                strong { id: "editToolName" } span { id: "editToolHow" }
+            }
             span { class: "comic-edit-mode-label comic-edit-opt-select", "Mode" }
             div { class: "comic-edit-modes comic-edit-opt-select", role: "group", aria_label: "Selection mode",
                 for (mode, name, how, fill) in modes {

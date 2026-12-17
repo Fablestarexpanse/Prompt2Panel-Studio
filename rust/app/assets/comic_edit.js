@@ -710,7 +710,11 @@ function startComicEdit(layer, plan) {
         case "from_layer": return fromLayer(state.mode);
       }
     };
-    layer.editTool = tool => { if (poly) finishPolygon(); if (curve) finishCurve(); if (magnet) finishMagnet(); state.tool = tool; view.dataset.tool = tool; press("[data-edit-tool]", "editTool", tool); };
+    layer.editTool = tool => { if (poly) finishPolygon(); if (curve) finishCurve(); if (magnet) finishMagnet(); state.tool = tool; view.dataset.tool = tool; press("[data-edit-tool]", "editTool", tool);
+      // The options row names the tool in use and says how to use it.
+      const b = document.querySelector(`[data-edit-tool="${tool}"]`), name = document.getElementById("editToolName"), how = document.getElementById("editToolHow");
+      if (b && name && how) { name.textContent = b.getAttribute("aria-label"); how.textContent = b.dataset.editShort || ""; }
+    };
     layer.editMode = mode => { state.mode = mode; press("[data-edit-mode]", "editMode", mode); };
     // For the next step: the selection as a PNG mask, white = selected.
     layer.editMaskPng = (sel = state.sel) => {
