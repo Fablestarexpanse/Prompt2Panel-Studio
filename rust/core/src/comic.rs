@@ -107,6 +107,11 @@ pub struct Page {
     /// card, Use reference pictures unticked).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub no_reference_pictures: bool,
+    /// What a script's `Wears` lines said, as (who, wears, outfit), until
+    /// `settle_wears` puts them on the cast: reading a script knows no
+    /// library. Never saved.
+    #[serde(skip)]
+    pub script_wears: Vec<(String, Wears, String)>,
     /// Each kind of lettering as a layer of this page: hidden, locked, faded.
     #[serde(default, skip_serializing_if = "LetteringLayers::is_plain")]
     pub lettering_layers: LetteringLayers,
@@ -493,6 +498,36 @@ impl Wears {
     fn is_usual(&self) -> bool {
         *self == Wears::Usual
     }
+
+    /// What a script's `Wears` line says: "usual", "nothing", "in the
+    /// shots", else the outfit for the page.
+    pub fn read(text: &str) -> (Wears, String) {
+        let text = text.trim().trim_end_matches('.');
+        match text.to_ascii_lowercase().as_str() {
+            "usual" | "usual outfit" | "the usual" | "their usual outfit" => (Wears::Usual, String::new()),
+            "nothing" | "none" | "nude" | "naked" | "no clothes" => (Wears::Nothing, String::new()),
+            "in the shots" | "said in the shots" | "see shots" | "see the shots" | "shots" => (Wears::Shots, String::new()),
+            _ => (Wears::Other, text.chars().take(300).collect()),
+        }
+    }
+
+    /// What a `Wears` line says for this choice; none for the usual outfit.
+    pub fn written(self, outfit: &str) -> Option<String> {
+        match self {
+            Wears::Usual => None,
+            Wears::Other => Some(outfit.trim().to_string()).filter(|o| !o.is_empty()),
+            Wears::Shots => Some("in the shots".into()),
+            Wears::Nothing => Some("nothing".into()),
+        }
+    }
+}
+
+/// The character a `Wears` line names: by @ name, with or without the @,
+/// else by full name.
+pub fn wearer<'a>(who: &str, people: &'a [Character]) -> Option<&'a Character> {
+    let name = who.trim().trim_start_matches('@').to_lowercase();
+    people.iter().find(|c| crate::characters::handle(c) == name)
+        .or_else(|| people.iter().find(|c| c.get("name").trim().to_lowercase() == name))
 }
 
 /// A character from the library on a page.
@@ -591,6 +626,15 @@ pub fn look(c: &Character) -> String {
 fn said(c: &Character, keys: &[&str]) -> String {
     let parts: Vec<&str> = keys.iter().map(|k| c.get(k).trim()).filter(|v| !crate::characters::says_nothing(v)).collect();
     parts.join(", ")
+}
+
+/// A character as the Assistant is told of them: who they are, then the
+/// usual outfit and the private details apart, since a page sends those
+/// two only as its Cast's Wears says.
+pub fn sheet(c: &Character) -> String {
+    let part = |label: &str, key: &str| Some(said(c, &[key])).filter(|v| !v.is_empty()).map(|v| format!("{label}: {v}"));
+    [Some(identity(c)).filter(|v| !v.is_empty()), part("Usual outfit", "clothing"), part("Private details", "genitals")]
+        .into_iter().flatten().collect::<Vec<_>>().join(". ")
 }
 
 /// Who a character is, whatever they wear: the part of the sheet every
@@ -733,6 +777,7 @@ impl Page {
             chapter: String::new(),
             panel_by_panel: false,
             no_reference_pictures: false,
+            script_wears: Vec::new(),
             lettering_layers: LetteringLayers::default(),
             panel_art: Vec::new(),
             original_panels,
@@ -970,6 +1015,27 @@ impl Page {
             self.cast.push(Cast::new(id));
         }
         new
+    }
+
+    /// Put what the script's `Wears` lines said on the page's cast; the
+    /// character joins the cast if they are not on it. Returns the names
+    /// nobody in `people` has.
+    pub fn settle_wears(&mut self, people: &[Character]) -> Vec<String> {
+        let mut unknown = Vec::new();
+        for (who, wears, outfit) in std::mem::take(&mut self.script_wears) {
+            let Some(id) = wearer(&who, people).map(|c| c.id().to_string()) else {
+                unknown.push(who);
+                continue;
+            };
+            self.cast_add(&id);
+            if let Some(cast) = self.cast.iter_mut().find(|k| k.id == id) {
+                cast.wears = wears;
+                if wears == Wears::Other {
+                    cast.outfit = outfit;
+                }
+            }
+        }
+        unknown
     }
 
     /// One paragraph per character on the page that `people` still has:

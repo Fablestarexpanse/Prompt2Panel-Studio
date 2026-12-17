@@ -3197,12 +3197,14 @@ fn join_cast(page: &mut Page, library: &std::path::Path) {
     for id in ids {
         page.cast_add(&id);
     }
+    // What the script's Wears lines said goes on the cast.
+    page.settle_wears(&people);
 }
 
 /// Run one step of the Assistant's "step by step" on the open comic, through
 /// the page store, as the buttons do. What was done, or why not.
 async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::assistant::Step) -> Result<String, String> {
-    use p2p_core::assistant::Step;
+    use p2p_core::assistant::{Step, Tab};
     let PageStore { ui, scope, mut page, shared, mut render_choice, mut render_view, mut rail_version, .. } = store;
     let data = scope.peek().clone();
     let Some(number) = step.page() else { return Ok(String::new()) };
@@ -3242,6 +3244,21 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     };
     match step {
         Step::Done => Ok(String::new()),
+        Step::Wears { who, outfit, .. } => {
+            let people = p2p_core::characters::load(&ui.data.peek());
+            let name = comic::wearer(&who, &people).map(|c| c.get("name").trim().to_string()).ok_or(format!("No character has the @ name @{who}."))?;
+            let (wears, outfit) = comic::Wears::read(&outfit);
+            {
+                let mut p = page.write();
+                p.script_wears = vec![(who, wears, outfit.clone())];
+                p.settle_wears(&people);
+            }
+            store.save_page();
+            Ok(format!("On {}, {name} now wears: {}. It is in the page's Cast. Nothing is drawn again yet.", shown.to_lowercase(),
+                wears.written(&outfit).unwrap_or_else(|| "their usual outfit".into())))
+        }
+        Step::Open { tab: Some(Tab::Lettering), .. } => Ok(format!("{shown} is open in the Lettering tab.")),
+        Step::Open { tab: Some(Tab::Edit), .. } => Ok(format!("{shown} is open in the Edit tab.")),
         Step::Open { .. } => Ok(format!("{shown} is open.")),
         Step::Write { script, .. } => {
             let mut revised = p2p_core::comic_script::parse(&p2p_core::assistant::page_script(&script)).map_err(|e| e.to_string())?
@@ -4228,6 +4245,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
         let result = p2p_core::comic_script::revise(&mut page.write(), &revised);
         match result {
             Ok(()) => {
+                page.write().settle_wears(&p2p_core::characters::load(&ui.data.peek()));
                 save_page();
                 crate::assistant::applied(ui, turn);
                 ui.toast("success", "Page revised. Undo puts it back.");

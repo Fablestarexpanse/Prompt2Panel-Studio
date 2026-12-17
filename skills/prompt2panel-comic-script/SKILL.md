@@ -55,6 +55,13 @@ Every line is one of these, in this order:
    and light every panel on the page shares ("the derelict's cargo deck,
    red emergency light"). Write one for every page; the app sends it with
    each panel so the place stays the same.
+   `Wears <name>: <outfit>` — optional, one per character, under the Page
+   line: what one of the user's characters wears on this page when it is
+   not their usual outfit ("Wears Mira: striped pyjamas, bare feet").
+   `Wears <name>: nothing` for no clothes; `Wears <name>: in the shots`
+   when they change partway through the page, and then each shot says what
+   they wear. With no Wears line the app draws them in their usual outfit,
+   so never describe that outfit in a shot.
 4. `Layout: <rows>` — optional, once per page, directly under the Page line
    and before `Panel 1`. See Layout below.
    `Place: <where>` — optional, once per page, before `Panel 1`, only when

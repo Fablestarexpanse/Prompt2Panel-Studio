@@ -6,6 +6,8 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **Scripts and the Assistant say what a character wears on a page.** A script may have `Wears <name>: <outfit>` under a page's Page line (also `nothing`, `in the shots`, `usual`); Import script, a Write step and Apply to page put it in that page's Cast as its **Wears** choice. Step by step has a **Wears** step ("What @mira wears on page 1") that changes only the outfit and leaves the shots and lettering as they are, with Undo. The Assistant is given each character in three parts (who they are, the usual outfit, the private details) and is told to leave outfits out of the shots; the open page goes to it with its Wears lines.
+- **Assistant, step by step: Go shows the tab the step works in.** A Letter step opens Lettering; Write, Wears, Layout, Revise, Undo, Generate and Redraw open Page. Asked to go to Lettering or Edit ("take me to lettering"), it proposes **Open page N in Lettering** or **in Edit**, and Go takes you there.
 - **Cast, Wears**: each character on a page has a **Wears** choice: **Usual outfit** (the Clothing field), **Something else** (an outfit written for this page, in its place), **Said in the shots** (no outfit is sent; for a page where they change partway) or **Nothing**. The line under the character's name is what the image model is sent for them on this page.
 - **Lettering layers**: each kind of lettering (Speech, Thought, Captions, SFX) is a layer of the page. Under **Layers** in the Lettering tab, hide a kind, lock it so it cannot be picked or moved on the page, or fade it with a slider. A hidden layer is left out of the lettered page, drawn by hand or by a model; the pieces around it keep their places.
 - **Lettering**: **Front** and **Back** on the chosen piece's row put it over or under every other piece on the page.
@@ -50,6 +52,8 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Assistant, step by step**: an answer that was only its step line left an empty box with a Copy button in the chat.
+- **Assistant**: when a model server answers with something that is not an answer, the message now shows what it said (or says the model may still be loading) in place of only "did not answer as a model server does".
 - **Move data folder / Use the default folder**: the app restarts itself after either, and about one time in four the new copy failed while opening its window, so the app closed and did not come back (the library and the folder setting were right; starting it by hand worked). The new copy now waits for the old one to close first.
 - **Assistant button** was missing in the tab row on Style Lab and Final proof: with the panel closed there, it could only be opened from another tab.
 - **Light theme, Edit**: a tool's name under the pointer, and the chosen tool's icon and key letter, were too pale on white.

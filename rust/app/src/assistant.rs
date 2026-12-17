@@ -488,7 +488,12 @@ fn chat(address: &str, model: &str, think: bool, temperature: Option<f64>, messa
         let text = assistant::without_thinking(&text);
         return if text.is_empty() { Err("The model answered with nothing.".into()) } else { Ok(text) };
     }
-    assistant::reply(&serde_json::from_str(&plain).map_err(|_| format!("{at} did not answer as a model server does."))?)
+    // What it did say goes with the refusal: a server's own error text
+    // (a model still loading, a full context) is the useful part.
+    assistant::reply(&serde_json::from_str(&plain).map_err(|_| {
+        let said: String = plain.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(300).collect();
+        if said.is_empty() { format!("{at} answered with nothing. The model may still be loading: ask again in a moment.") } else { format!("{at} did not answer as a model server does. It said: {said}") }
+    })?)
 }
 
 fn say(mut ui: Ui, status: impl Into<String>, failed: bool) {
@@ -652,7 +657,7 @@ fn open_page(library: &std::path::Path) -> Option<(String, usize, String)> {
     let data = comic_projects::data_for(library, &id)?;
     let page = p2p_core::comic::load_page(&data);
     let title = comic_projects::list(library).into_iter().find(|(known, _)| *known == id).map_or_else(String::new, |(_, title)| title);
-    let script = comic_script::write_page(&title, &p2p_core::comic::load_comic(&data).style, &page);
+    let script = comic_script::write_page(&title, &p2p_core::comic::load_comic(&data).style, &page, &p2p_core::characters::load(library));
     Some((page.id().to_string(), page.layout.panels.len(), script))
 }
 
@@ -782,7 +787,7 @@ fn chosen_cast(ui: Ui) -> Vec<(String, String, String)> {
     p2p_core::characters::load(&ui.data.peek())
         .iter()
         .filter(|c| chosen.iter().any(|id| id == c.id()) && !c.get("name").trim().is_empty())
-        .map(|c| (c.id().to_string(), c.get("name").trim().to_string(), p2p_core::comic::look(c)))
+        .map(|c| (c.id().to_string(), c.get("name").trim().to_string(), p2p_core::comic::sheet(c)))
         .collect()
 }
 
@@ -1118,6 +1123,7 @@ fn steps_note(library: &std::path::Path, chosen: &[String]) -> (String, bool) {
     let title = comic_projects::list(library).into_iter().find(|(known, _)| *known == id).map_or_else(String::new, |(_, title)| title);
     let open = comic::load_page(&data);
     let pages = comic::pages(&data);
+    let people = p2p_core::characters::load(library);
     let states: Vec<assistant::PageState> = pages.iter().map(|page| {
         let renders = comic::renders(&data, page.id());
         assistant::PageState {
@@ -1128,11 +1134,14 @@ fn steps_note(library: &std::path::Path, chosen: &[String]) -> (String, bool) {
             words: (0..page.layout.panels.len()).map(|i| page.lettering(i).iter().filter(|row| !row.text.trim().is_empty()).count()).sum(),
             approved: page.approved_render().is_some(),
             panel_by_panel: page.panel_by_panel,
+            wears: page.cast.iter().filter_map(|k| {
+                let handle = people.iter().find(|c| c.id() == k.id).map(p2p_core::characters::handle).filter(|h| !h.is_empty())?;
+                Some((handle, k.wears.written(&k.outfit)?))
+            }).collect(),
         }
     }).collect();
     let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
     let at = pages.iter().position(|page| page.id() == open.id()).map(|i| comic::step_number(&names, i));
-    let people = p2p_core::characters::load(library);
     let mut cast: Vec<(String, String, String)> = Vec::new();
     // Who has an @ name: everyone on a page's cast, and everyone ticked
     // under Cast in the panel.
@@ -1140,7 +1149,7 @@ fn steps_note(library: &std::path::Path, chosen: &[String]) -> (String, bool) {
     for c in ids.filter_map(|id| people.iter().find(|c| c.id() == id)) {
         let handle = p2p_core::characters::handle(c);
         if !handle.is_empty() && !cast.iter().any(|(h, ..)| *h == handle) {
-            cast.push((handle, c.get("name").trim().to_string(), comic::look(c)));
+            cast.push((handle, c.get("name").trim().to_string(), comic::sheet(c)));
         }
     }
     let style = comic::load_comic(&data).style;
@@ -1160,10 +1169,17 @@ fn step_problem(ui: Ui, step: &assistant::Step) -> Result<(), String> {
     match step {
         assistant::Step::Revise { shot, .. } if shot.trim().is_empty() => Err("the new shot is empty".into()),
         assistant::Step::Revise { shot, .. } => unknown(shot),
+        assistant::Step::Wears { who, .. } if p2p_core::comic::wearer(who, &p2p_core::characters::load(&ui.data.peek())).is_none() =>
+            Err(format!("no character has the @ name @{who}; use only the @ names given")),
         assistant::Step::Write { script, .. } => {
             let parsed = comic_script::parse(&assistant::page_script(script)).map_err(|e| format!("the page's script cannot be read ({e})"))?;
             if parsed.pages.len() != 1 {
                 return Err(format!("a write step takes one page; the script has {}. Write one page, then the next in the next step", parsed.pages.len()));
+            }
+            // A Wears line for somebody the library does not have.
+            let people = p2p_core::characters::load(&ui.data.peek());
+            if let Some((who, ..)) = parsed.pages[0].script_wears.iter().find(|(who, ..)| p2p_core::comic::wearer(who, &people).is_none()) {
+                return Err(format!("the Wears line names {who}, and no character has that @ name; use only the @ names given"));
             }
             unknown(&parsed.pages[0].texts.join("\n"))
         }
@@ -1227,11 +1243,23 @@ fn start(mut ui: Ui, step: assistant::Step, index: usize) {
         a.failed = false;
         a.run
     };
-    // The step's page is shown: from Start, Style Lab, Characters or
-    // Final proof the view goes to the Page tab (Edit and Lettering show
-    // the page already).
-    if step.page().is_some() {
-        document::eval("if (['comicStartBtn','comicStyleLabBtn','comicCharactersBtn','comicFinalProofBtn'].some(id => document.getElementById(id)?.getAttribute('aria-pressed') === 'true')) document.getElementById('comicPageViewBtn')?.click();");
+    // The step's page is shown in the tab the step works in: Lettering
+    // for a letter step, Page for words, layout and art. A step with no
+    // tab of its own (open, check, approve) leaves Edit and Lettering as
+    // they are, and goes to Page from the tabs that show no page.
+    match step.tab() {
+        Some(tab) => {
+            let id = match tab {
+                assistant::Tab::Page => "comicPageViewBtn",
+                assistant::Tab::Edit => "comicEditViewBtn",
+                assistant::Tab::Lettering => "comicLetteringPreviewBtn",
+            };
+            document::eval(&format!("{{ const b = document.getElementById('{id}'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }}"));
+        }
+        None if step.page().is_some() => {
+            document::eval("if (['comicStartBtn','comicStyleLabBtn','comicCharactersBtn','comicFinalProofBtn'].some(id => document.getElementById(id)?.getAttribute('aria-pressed') === 'true')) document.getElementById('comicPageViewBtn')?.click();");
+        }
+        None => {}
     }
     dioxus::core::Runtime::current().spawn(ui.assistant.origin_scope(), async move {
         let outcome = if *ui.comic_view.peek() {
@@ -1822,7 +1850,7 @@ pub fn AssistantPanel() -> Element {
                                     (S::Done | S::Undo { .. }, _) => None,
                                     (_, false) => Some(("Try again", "Run this step again", step)),
                                     (S::Generate { .. } | S::Redraw { .. } | S::Letter { .. }, true) => Some(("Again", "Run this step again for another result; the one just made stays under Renders", step)),
-                                    (S::Revise { page, .. } | S::Write { page, .. } | S::Layout { page, .. }, true) => Some(("Undo", "Put the page back as it was before this step", S::Undo { page: *page })),
+                                    (S::Revise { page, .. } | S::Write { page, .. } | S::Wears { page, .. } | S::Layout { page, .. }, true) => Some(("Undo", "Put the page back as it was before this step", S::Undo { page: *page })),
                                     _ => None,
                                 });
                                 rsx! {
@@ -1844,12 +1872,20 @@ pub fn AssistantPanel() -> Element {
                             Turn::Reply(reply) => {
                                 let script = reply.script.clone();
                                 let notes = if reply.note { String::new() } else { assistant::notes_beside_script(&reply.text) };
+                                // An answer that was only its step line has no
+                                // words to show: no empty box, no Copy.
+                                let wordless = reply.script.trim().is_empty();
+                                let card = reply.step.clone().filter(|_| reply.step_open || a.running == Some(index));
+                                let nothing = wordless && notes.is_empty() && card.is_none() && reply.check.is_ok();
                                 rsx! {
-                                    div { key: "{index}", class: "assistant-reply",
+                                    if !nothing {
+                                    div { key: "{index}", class: if wordless { "assistant-reply wordless" } else { "assistant-reply" },
                                         if !notes.is_empty() {
                                             p { class: "assistant-notes", "{notes}" }
                                         }
-                                        pre { class: "assistant-script", tabindex: "0", "{reply.script}" }
+                                        if !wordless {
+                                            pre { class: "assistant-script", tabindex: "0", "{reply.script}" }
+                                        }
                                         match &reply.check {
                                             Ok(_) if reply.note => rsx! {},
                                             Ok(size) => rsx! {
@@ -1863,7 +1899,7 @@ pub fn AssistantPanel() -> Element {
                                                 p { class: "assistant-check failed", "Not importable: {problem}" }
                                             },
                                         }
-                                        if let Some(step) = reply.step.clone().filter(|_| reply.step_open || a.running == Some(index)) {
+                                        if let Some(step) = card {
                                             {step_card(ui, index, &step, reply.step_open, a.busy)}
                                         }
                                         div { class: "assistant-reply-actions",
@@ -1898,16 +1934,19 @@ pub fn AssistantPanel() -> Element {
                                                     if reply.imported { "Imported" } else { "Review and import" }
                                                 }
                                             }
-                                            button {
-                                                class: "generate-btn",
-                                                onclick: move |_| {
-                                                    if crate::ui::write_clipboard(&script) {
-                                                        ui.toast("success", "Copied to clipboard");
-                                                    }
-                                                },
-                                                "Copy"
+                                            if !wordless {
+                                                button {
+                                                    class: "generate-btn",
+                                                    onclick: move |_| {
+                                                        if crate::ui::write_clipboard(&script) {
+                                                            ui.toast("success", "Copied to clipboard");
+                                                        }
+                                                    },
+                                                    "Copy"
+                                                }
                                             }
                                         }
+                                    }
                                     }
                                 }
                             }

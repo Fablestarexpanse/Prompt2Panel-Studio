@@ -311,6 +311,8 @@ pub fn ImportScript(
                                         page.cast_add(character.id());
                                     }
                                 }
+                                // What the script's Wears lines said goes on the cast.
+                                page.settle_wears(&known);
                             }
                             match open_comic.as_ref().filter(|_| into_open.peek().unwrap_or(into_open_first(&script, in_comic, waiting.as_ref()))) {
                                 Some((id, data, _, existing)) => {
