@@ -98,8 +98,9 @@ The page is 1024 × 1536, a 2:3 sheet. Each panel shows its number in reading or
 
 ### Panel tools and layouts
 
-Start in the **Page** tab with **Frames** chosen, and open **Layout and format** on the right. The page takes the middle of the window; the panel tools sit in a bar over it while Frames is showing.
+Start in the **Page** tab with **Frames** chosen. The page takes the middle of the window; the panel tools sit in a bar over it while Frames is showing.
 
+- **Start from**: a row of small pictures of the starting layouts for the page's size, each with its number of panels. Click one and the page is laid out like it; shots and lettering move along in reading order, and Undo puts it back. Then change it with the tools below. Layouts you saved are in the list under **Layout and format** on the right.
 - **Add panel** puts a new panel in the middle of the page.
 - **Split left/right** and **Split top/bottom** turn the selected panel into two with a gutter between.
 - **Remove** deletes the selected panel.

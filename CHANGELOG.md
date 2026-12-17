@@ -6,6 +6,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **Page tab, Frames**: a "Start from" row shows the starting layouts as small pictures; one click lays the page out.
 - **Assistant, step by step, can make a comic from an empty one**: a Write step puts a whole page's shots and lettering on the page and adds the page when it is the next one; an Undo step takes a change back.
 - **Assistant, step by step**: the newest step's row has Try again (after a failure), Again (after a drawing step) or Undo (after a change to the page); an error after a step has Ask again. The view goes to the Page tab when a step runs.
 - **New comic starts on a Cover**: one panel with the comic's title as Title lettering; the next page added is Page 1, in the usual layout. A page named Cover no longer takes a page number: Cover, Page 1, Page 2.

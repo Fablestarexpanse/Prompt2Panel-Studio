@@ -3437,6 +3437,39 @@ fn ComicStage(
                 }
             }
             if !show_render && !lettering_preview() && !edit_view() {
+                // The starting layouts as pictures: one click lays the page
+                // out; shots and lettering follow in reading order.
+                div { id: "comicLayoutTiles", class: "comic-row comic-layout-tiles", role: "group", aria_label: "Start from a layout",
+                    span { class: "comic-hint", "Start from" }
+                    for preset in comic::presets_for(lw, lh) {
+                        button {
+                            key: "{preset.name}",
+                            r#type: "button",
+                            class: if preset.panels == layout.panels { "comic-layout-tile chosen" } else { "comic-layout-tile" },
+                            title: "{preset.name}: lay the page out like this. Shots and lettering move along in reading order; Undo puts it back.",
+                            aria_label: "{preset.name}",
+                            onclick: {
+                                let preset = preset.clone();
+                                let mut name = store.name;
+                                move |_| {
+                                    name.set(preset.name.clone());
+                                    selected.set(None);
+                                    change(&|p| {
+                                        p.set_layout(preset.clone());
+                                        true
+                                    });
+                                }
+                            },
+                            span { class: "comic-layout-thumb", style: "aspect-ratio: {lw} / {lh};",
+                                for (i, r) in preset.panels.iter().enumerate() {
+                                    i { key: "{i}", style: "left: {r.x / lw * 100.0}%; top: {r.y / lh * 100.0}%; width: {r.w / lw * 100.0}%; height: {r.h / lh * 100.0}%;" }
+                                }
+                            }
+                            span { class: "comic-layout-count", "{preset.panels.len()}" }
+                        }
+                    }
+                    span { class: "comic-hint", "then drag a line to resize, or split and add below. More layouts under Layout and format." }
+                }
                 div { class: "comic-row",
                     button {
                         id: "comicAddPanelBtn",
