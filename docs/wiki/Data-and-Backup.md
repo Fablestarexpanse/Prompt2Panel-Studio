@@ -44,6 +44,10 @@ In the app menu (☰ at the bottom of the rail), and also under **Settings…** 
 - **Restore backup…** reads a ZIP back in. Its files are copied into your library: a file with the same name is replaced, and anything the backup does not have stays. First a safety copy of your library is put in the data folder as `backup_before_import_<number>`; the three newest are kept. While the files are copied a Restoring dialog stays in front, and nothing you do is saved until you press **Reload**: the window still holds your library as it was, and saving it would mix with the restored files.
 - **Verify backup** checks a ZIP without restoring it.
 
+## Move the data folder
+
+**Settings ▸ Library ▸ Move data folder…** copies the whole library to an empty folder you pick (another drive, say), checks every file arrived whole, and restarts on the copy. The old copy stays where it was until you delete it yourself. If anything does not copy, nothing changes. **Use the default folder** appears after a move and goes back to the app's own folder (the moved copy stays).
+
 ## Updates
 
 Close Prompt2Panel and run `update.bat` in its folder: it pulls the latest source and rebuilds. Your library is not touched.

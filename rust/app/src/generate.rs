@@ -1413,6 +1413,21 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
             if ui.gen.peek().running.as_deref() != Some(&id) {
                 return;
             }
+            // Settings, Stop a run after: past it, the run is taken back.
+            let limit = crate::settings::COMFY_LIMIT_SECS.load(std::sync::atomic::Ordering::Relaxed);
+            if limit > 0 && started.elapsed().as_secs() >= limit {
+                let (a, run) = (address.clone(), id.clone());
+                let _ = tokio::task::spawn_blocking(move || {
+                    let _ = post_json(&a, "/queue", &json!({"delete": [&run]}));
+                    let _ = post_json(&a, "/interrupt", &json!({"prompt_id": run}));
+                }).await;
+                {
+                    let mut state = ui.gen.write();
+                    state.running = None;
+                    state.batch = None;
+                }
+                return say(ui, format!("Stopped after {} minutes (Settings, Stop a run after). ComfyUI was told to drop the run.", limit / 60), true);
+            }
             let (a, path) = (address.clone(), format!("/history/{id}"));
             let asked = tokio::task::spawn_blocking(move || get_json(&a, &path)).await;
             if matches!(asked, Ok(Err(_))) && misses < 3 {

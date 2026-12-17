@@ -282,12 +282,15 @@ impl Assistant {
 /// How long a model may be silent: before it starts to answer, and between
 /// one piece of its answer and the next. Local models answer slowly, more
 /// so while ComfyUI holds the card; a long answer has no limit in total.
-const SILENCE: Duration = Duration::from_secs(600);
+/// How long the server may send nothing (Settings, Give up an answer after).
+fn silence() -> Duration {
+    Duration::from_secs(crate::settings::ASSISTANT_SILENCE_SECS.load(std::sync::atomic::Ordering::Relaxed).max(60))
+}
 
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(30)))
-        .timeout_recv_response(Some(SILENCE))
+        .timeout_recv_response(Some(silence()))
         .http_status_as_error(false)
         .build()
         .into()
@@ -441,9 +444,9 @@ fn chat(address: &str, model: &str, think: bool, temperature: Option<f64>, messa
         let line = match read.recv_timeout(Duration::from_millis(200)) {
             Ok(line) => line,
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
-            Err(std::sync::mpsc::RecvTimeoutError::Timeout) if heard_last.elapsed() < SILENCE => continue,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) if heard_last.elapsed() < silence() => continue,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                return Err(format!("The model server at {at} stopped answering: nothing came for {} minutes.", SILENCE.as_secs() / 60));
+                return Err(format!("The model server at {at} stopped answering: nothing came for {} minutes.", silence().as_secs() / 60));
             }
         };
         heard_last = std::time::Instant::now();

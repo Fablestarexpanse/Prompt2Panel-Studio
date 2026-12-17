@@ -39,18 +39,50 @@ pub struct AppSettings {
     /// `settings.comicPageFormat`: the name of the page format a new comic's
     /// first page gets (see `comic::FORMATS`); empty is the usual page.
     pub page_format: String,
+    /// `settings.textSize`: "small", "large", "larger", or empty for normal.
+    pub text_size: String,
+    /// `settings.theme`: "light", or empty for dark.
+    pub theme: String,
+    /// `settings.comfyRunLimit`: minutes a ComfyUI run may take before it is
+    /// stopped; 0 is no limit.
+    pub comfy_limit_minutes: u64,
+    /// `settings.assistantSilence`: minutes the Assistant's model server may
+    /// send nothing before the answer is given up; 10 when unset.
+    pub assistant_silence_minutes: u64,
+}
+
+impl AppSettings {
+    /// How much the window is scaled for `text_size`.
+    pub fn zoom(&self) -> f64 {
+        match self.text_size.as_str() {
+            "small" => 0.9,
+            "large" => 1.15,
+            "larger" => 1.3,
+            _ => 1.0,
+        }
+    }
 }
 
 pub fn load_app_settings(data: &Path) -> AppSettings {
     let settings = Store::read_object(&app_state_path(data)).ok().and_then(|mut root| root.remove("settings")).unwrap_or(Value::Null);
     AppSettings {
         page_format: settings["comicPageFormat"].as_str().unwrap_or_default().to_string(),
+        text_size: settings["textSize"].as_str().unwrap_or_default().to_string(),
+        theme: settings["theme"].as_str().unwrap_or_default().to_string(),
+        comfy_limit_minutes: settings["comfyRunLimit"].as_u64().unwrap_or(0),
+        assistant_silence_minutes: settings["assistantSilence"].as_u64().filter(|m| *m > 0).unwrap_or(10),
     }
 }
 
 /// Write the field, leaving every other field of the file as it was.
 pub fn save_app_settings(data: &Path, s: &AppSettings) -> std::io::Result<()> {
-    save_fields(data, "settings", &[("comicPageFormat", json!(s.page_format))])
+    save_fields(data, "settings", &[
+        ("comicPageFormat", json!(s.page_format)),
+        ("textSize", json!(s.text_size)),
+        ("theme", json!(s.theme)),
+        ("comfyRunLimit", json!(s.comfy_limit_minutes)),
+        ("assistantSilence", json!(s.assistant_silence_minutes)),
+    ])
 }
 
 /// The widths the panes were dragged to (app-state.json's `layout` object):

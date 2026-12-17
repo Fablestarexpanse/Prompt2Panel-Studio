@@ -48,7 +48,7 @@ The app opens with a short tour that points at each part of the window, step by 
 Scripts can be imported, written by the **Assistant** with a model on your own computer (LM Studio, Ollama, llama.cpp; off until you turn it on), or by an outside LLM with the skill in [`skills/prompt2panel-comic-script`](skills/prompt2panel-comic-script/SKILL.md). The Assistant can also work on a comic step by step: it proposes one step at a time (revise a shot, generate, redraw a panel, letter, check, approve) and runs each only when you press Go.
 
 - **Workflow**: ComfyUI's own editor inside the Prompt2Panel window, to use the workflow open there for the art or the lettering.
-- **Settings**: one dialog for the ComfyUI address, the Assistant, the page format of a new comic, the data folder and backups. Lights show whether ComfyUI and the model server answer.
+- **Settings**: one dialog for the ComfyUI address, the Assistant, the page format of a new comic, text size, a light or dark theme, time limits for runs and answers, the data folder (which can be moved) and backups. Lights show whether ComfyUI and the model server answer.
 - **Your data stays local**: plain JSON files, no account, no telemetry, backup to a ZIP.
 
 ![Characters tab](screenshots/v2-characters.png)

@@ -2,6 +2,12 @@
 
 Decisions and findings, newest first. Commit messages hold the why of each change; this file holds what is decided or measured outside one change.
 
+## 2026-12-17
+
+- **Text size uses the webview's zoom, not CSS zoom**: with `zoom` on the page root, `vh` grows with it, so at Large (1.15) the Settings dialog ran past the window and Done was cut off. WebView2's own zoom (as Ctrl+plus) keeps the window's height; the dialog then ended at 852 of 870 px.
+- **Light theme**: the 25 colour variables got light values; three names were used but never defined (`--bg-elevated`, `--border`, `--border-color`), so their dark fallbacks showed in light (the Page tab's Art card). They are defined now. Every Comic tab was looked at in Light at Normal and Large; the coloured art tiles keep their dark colours on purpose.
+- **Not tried**: Move data folder through the folder picker (the copy, check and switch are covered by a test), and Stop a run after on a real run (ComfyUI was not running).
+
 ## 2026-12-16
 
 - **Reference pictures in page art, first run**: page 2 of The Last Lamp, Prose, Ideogram 4.6, seed 1234, the same prompt as before, now with June's and Bolt's reference pictures (ComfyUI's ReferenceMultiLatent, 1 MP each). Bolt came out as in his picture (feathered brass owl, not the round teapot body of the run without), June was not drawn twice, and the three panels kept their layout. Costs: June copied the picture's pose (arms out) in panel 1, and the page margin went the pictures' light grey. One seed.

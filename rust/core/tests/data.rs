@@ -48,3 +48,31 @@ fn a_damaged_app_state_is_set_aside_and_settings_save_again() {
     assert_eq!(aside.len(), 1, "{aside:?}");
     assert_eq!(fs::read_to_string(data.join(&aside[0])).unwrap(), r#"{"settings":{"comicPag"#);
 }
+
+#[test]
+fn a_moved_library_is_copied_whole_and_used_from_the_next_start() {
+    use p2p_core::paths::{data_dir, move_library, use_default_library};
+    let user = tempfile::tempdir().unwrap();
+    let from = data_dir(user.path());
+    std::fs::create_dir_all(from.join("comics/a")).unwrap();
+    std::fs::write(from.join("comics/a/page.json"), b"{\"name\":\"Page 1\"}").unwrap();
+    std::fs::write(from.join("app-state.json"), b"{}").unwrap();
+    std::fs::write(from.join("prompt2panel.lock"), b"1").unwrap();
+    let elsewhere = tempfile::tempdir().unwrap();
+    let to = elsewhere.path().join("Library");
+    // Not an empty folder: refused, nothing changes.
+    std::fs::create_dir_all(&to).unwrap();
+    std::fs::write(to.join("x.txt"), b"x").unwrap();
+    assert!(move_library(user.path(), &from, &to).is_err());
+    assert_eq!(data_dir(user.path()), from);
+    std::fs::remove_file(to.join("x.txt")).unwrap();
+    // Inside the library: refused.
+    assert!(move_library(user.path(), &from, &from.join("inner")).is_err());
+    assert_eq!(move_library(user.path(), &from, &to).unwrap(), 2);
+    assert_eq!(std::fs::read(to.join("comics/a/page.json")).unwrap(), b"{\"name\":\"Page 1\"}");
+    assert!(!to.join("prompt2panel.lock").exists(), "the running app's lock stays behind");
+    assert!(from.join("comics/a/page.json").exists(), "the old copy is left");
+    assert_eq!(data_dir(user.path()), to);
+    use_default_library(user.path()).unwrap();
+    assert_eq!(data_dir(user.path()), from);
+}

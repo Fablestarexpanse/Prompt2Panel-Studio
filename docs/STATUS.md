@@ -35,7 +35,6 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 
 ## Planned, not started
 
-- Settings: theme, font size, timeouts, moving the data folder.
 - One export path.
 - Covers, spreads, bleed.
 - Lettering layers.

@@ -43,6 +43,10 @@
   --border-subtle: #2f343e;
   --border-medium: #374151;
   --border-focus: #6366f1;
+  /* Raised cards and the borders some rules name by their own words. */
+  --bg-elevated: #1f2129;
+  --border: #3a3d4a;
+  --border-color: #3a3d4a;
 
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
@@ -58,6 +62,36 @@
   /* What hover and state transitions animate: paint-only, never layout. */
   --p2p-tprops: background-color, border-color, color, box-shadow, transform, opacity, filter, outline-color, fill, stroke;
   --transition-normal: 0.25s ease;
+}
+
+/* Light theme (Settings, Theme): the same names, light values. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-app: #f4f5f7;
+  --bg-sidebar: #e9ebef;
+  --bg-panel: #ffffff;
+  --bg-input: #f0f1f4;
+  --bg-hover: #e3e6eb;
+  --bg-active: #d8dce3;
+  --accent-primary: #5458e8;
+  --accent-hover: #4338ca;
+  --accent-success: #059669;
+  --accent-danger: #dc2626;
+  --accent-warning: #d97706;
+  --accent-info: #2563eb;
+  --text-primary: #16181d;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+  --text-on-accent: #ffffff;
+  --border-subtle: #e1e4e9;
+  --border-medium: #cfd4dc;
+  --border-focus: #5458e8;
+  --bg-elevated: #f7f8fa;
+  --border: #cfd4dc;
+  --border-color: #cfd4dc;
+  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.12);
 }
 
 body {
@@ -5749,7 +5783,7 @@ button.comic-page-entry:hover,
 
 /* Renders strip: heading and buttons in their own box, takes scroll beside it (audit F). */
 .comic-renders { overflow: hidden; }
-.comic-renders-tools { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.comic-renders-tools { flex: none; display: flex; align-items: center; gap: 8px; }
 .comic-renders-tools > * { flex: none; }
 /* The takes always keep room to show at least one. */
 .comic-render-takes { flex: 1 1 auto; min-width: min(170px, 45%); display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding: 2px 0; }
@@ -6122,7 +6156,7 @@ button.comic-page-entry:hover,
 .comic-look-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Lettering: two plain choices, By hand and With a model, as cards. */
-.comic-letter-choice { display: grid !important; gap: 6px; margin: 8px 0; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-elevated, rgba(255,255,255,.03)); }
+.comic-letter-choice { display: grid !important; gap: 6px; margin: 8px 0; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: rgba(127,127,127,.06); }
 .comic-letter-choice-head { display: flex; align-items: center; gap: 8px; }
 .comic-letter-choice-head .comic-letter-path-name { font-weight: 650; font-size: .92rem; color: var(--text-primary); }
 .comic-letter-choice-what { margin: 0; font-size: .8rem; color: var(--text-secondary); line-height: 1.35; }

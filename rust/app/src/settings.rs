@@ -110,6 +110,55 @@ fn server_block(ui: Ui, a: &crate::assistant::Assistant, name: String, address: 
     }
 }
 
+/// The folder the app was started with (`<userData>`): where a moved
+/// library is named.
+pub static USER_DATA: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+/// Seconds a ComfyUI run may take before it is stopped; 0 is no limit.
+pub static COMFY_LIMIT_SECS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// Seconds the Assistant's server may send nothing before the answer is given up.
+pub static ASSISTANT_SILENCE_SECS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(600);
+
+/// Put Settings' text size, theme and time limits into effect.
+pub fn apply(s: &p2p_core::state::AppSettings) {
+    use std::sync::atomic::Ordering::Relaxed;
+    COMFY_LIMIT_SECS.store(s.comfy_limit_minutes * 60, Relaxed);
+    ASSISTANT_SILENCE_SECS.store(s.assistant_silence_minutes.max(1) * 60, Relaxed);
+    let theme = if s.theme == "light" { "light" } else { "dark" };
+    // The webview's own zoom, as Ctrl+plus in a browser: the window's
+    // height stays the window's height (CSS zoom would scale it too).
+    let _ = dioxus::desktop::window().webview.zoom(s.zoom());
+    document::eval(&format!("document.documentElement.dataset.theme = '{theme}';"));
+}
+
+/// Copy the library to a folder picked by the user, then start again on it.
+fn move_library(mut ui: Ui) {
+    let Some(user_data) = USER_DATA.get().cloned() else { return };
+    let Some(to) = rfd::FileDialog::new().set_title("Move the library to (an empty folder)").pick_folder() else { return };
+    let from = ui.data.peek().clone();
+    ui.toast("info", "Copying the library. This can take a while for a big one; the app restarts when it is done.");
+    spawn(async move {
+        let moved = tokio::task::spawn_blocking(move || p2p_core::paths::move_library(&user_data, &from, &to).map(|n| (n, to)))
+            .await.unwrap_or_else(|e| Err(std::io::Error::other(e.to_string())));
+        match moved {
+            Ok((n, to)) => {
+                ui.toast("success", format!("{n} files copied to {}. Restarting on it; the old copy is left where it was.", to.display()));
+                restart();
+            }
+            Err(e) => ui.toast("error", format!("The library was not moved: {e}")),
+        }
+    });
+}
+
+/// Start the app again with the same arguments, then quit this one.
+fn restart() {
+    if let Ok(exe) = std::env::current_exe() {
+        if std::process::Command::new(exe).args(std::env::args().skip(1)).spawn().is_ok() {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            std::process::exit(0);
+        }
+    }
+}
+
 #[component]
 pub fn SettingsModal() -> Element {
     let mut ui = use_context::<Ui>();
@@ -117,6 +166,7 @@ pub fn SettingsModal() -> Element {
     let mut app = use_signal(|| load_app_settings(&ui.data.peek()));
     let mut keep = move |change: &dyn Fn(&mut p2p_core::state::AppSettings)| {
         change(&mut app.write());
+        apply(&app.peek());
         let saved = save_app_settings(&ui.data.peek(), &app.peek());
         if let Err(e) = saved {
             ui.toast("error", format!("The setting could not be saved: {e}"));
@@ -127,6 +177,7 @@ pub fn SettingsModal() -> Element {
     let on = a.settings.enabled;
     let (said, failed) = a.status();
     let folder = data.display().to_string();
+    let moved = USER_DATA.get().is_some_and(|u| p2p_core::paths::moved_library(u).is_some());
     let format = app.read().page_format.clone();
     let mut close = move || ui.modal.set(Modal::None);
     // Each server is asked for its models when the dialog opens.
@@ -161,6 +212,15 @@ pub fn SettingsModal() -> Element {
                                 onchange: move |e| crate::generate::set_address(ui, &e.value()),
                             }
                             {state(g.online, false)}
+                        }
+                        label { class: "settings-row",
+                            span { "Stop a run after" }
+                            select { id: "settingsComfyLimit",
+                                onchange: move |e| if let Ok(m) = e.value().parse::<u64>() { keep(&|s| s.comfy_limit_minutes = m) },
+                                for (m, label) in [(0, "No limit"), (5, "5 minutes"), (10, "10 minutes"), (20, "20 minutes"), (30, "30 minutes"), (60, "1 hour")] {
+                                    option { value: "{m}", selected: app.read().comfy_limit_minutes == m, "{label}" }
+                                }
+                            }
                         }
                         p { class: "settings-note", "Each comic draws with its own Style Lab settings (Use settings for comic)." }
                     }
@@ -259,8 +319,38 @@ pub fn SettingsModal() -> Element {
                                 span { "Script rules" }
                                 button { id: "settingsAssistantTasks", class: "generate-btn", title: "A comic-script.md put in this folder replaces the built-in script rules", onclick: move |_| crate::assistant::open_tasks_folder(ui), "Open script rules folder" }
                             }
+                            label { class: "settings-row",
+                                span { "Give up an answer after" }
+                                select { id: "settingsAssistantSilence",
+                                    title: "How long the model server may send nothing before the answer is given up",
+                                    onchange: move |e| if let Ok(m) = e.value().parse::<u64>() { keep(&|s| s.assistant_silence_minutes = m) },
+                                    for (m, label) in [(2, "2 minutes of silence"), (5, "5 minutes of silence"), (10, "10 minutes of silence"), (20, "20 minutes of silence"), (30, "30 minutes of silence")] {
+                                        option { value: "{m}", selected: app.read().assistant_silence_minutes == m, "{label}" }
+                                    }
+                                }
+                            }
                             if !said.is_empty() {
                                 p { class: if failed { "settings-note failed" } else { "settings-note" }, role: "status", "{said}" }
+                            }
+                        }
+                    }
+                    section {
+                        h4 { "Appearance" }
+                        label { class: "settings-row",
+                            span { "Text size" }
+                            select { id: "settingsTextSize",
+                                onchange: move |e| { let v = e.value(); keep(&|s| s.text_size = v.clone()) },
+                                for (v, label) in [("small", "Small"), ("", "Normal"), ("large", "Large"), ("larger", "Larger")] {
+                                    option { value: "{v}", selected: app.read().text_size == v, "{label}" }
+                                }
+                            }
+                        }
+                        label { class: "settings-row",
+                            span { "Theme" }
+                            select { id: "settingsTheme",
+                                onchange: move |e| { let v = e.value(); keep(&|s| s.theme = v.clone()) },
+                                option { value: "", selected: app.read().theme != "light", "Dark" }
+                                option { value: "light", selected: app.read().theme == "light", "Light" }
                             }
                         }
                     }
@@ -295,6 +385,26 @@ pub fn SettingsModal() -> Element {
                                     }
                                 },
                                 "Open folder"
+                            }
+                        }
+                        div { class: "settings-row",
+                            span { "Move" }
+                            div { class: "settings-buttons",
+                                button { id: "settingsMoveLibrary", class: "generate-btn",
+                                    title: "Copy the whole library to an empty folder you pick, check the copy, and use it from then on. The old copy is left where it is.",
+                                    onclick: move |_| move_library(ui), "Move data folder…" }
+                                if moved {
+                                    button { id: "settingsDefaultLibrary", class: "generate-btn",
+                                        title: "Use the library in the app's own folder again (as it was before the move); the moved copy stays",
+                                        onclick: move |_| {
+                                            let Some(user_data) = USER_DATA.get() else { return };
+                                            match p2p_core::paths::use_default_library(user_data) {
+                                                Ok(()) => restart(),
+                                                Err(e) => ui.toast("error", format!("Could not go back to the default folder: {e}")),
+                                            }
+                                        },
+                                        "Use the default folder" }
+                                }
                             }
                         }
                         div { class: "settings-row",

@@ -157,6 +157,7 @@ fn main() {
         ))
     });
     let data = data_dir(&user_data);
+    let _ = settings::USER_DATA.set(user_data.clone());
     if let Err(e) = std::fs::create_dir_all(&data) {
         refuse_to_start(&format!(
             "Prompt2Panel could not make its library folder:\n{}\n\n{e}\n\nCheck that the drive is there and that you may write to it.",
@@ -229,6 +230,8 @@ fn Main(generation: u32) -> Element {
         }
     });
     generate::use_status_lights(ui);
+    // Text size, theme and time limits from Settings.
+    use_hook(move || settings::apply(&p2p_core::state::load_app_settings(&ui.data.peek())));
     let mut rail_menu: Signal<Option<std::rc::Rc<MountedData>>> = use_signal(|| None);
     let logo = format!(
         "data:image/svg+xml;base64,{}",

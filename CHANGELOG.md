@@ -6,6 +6,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **Settings**: Text size (Small to Larger, the whole window), a Light theme, Stop a run after (ComfyUI runs), Give up an answer after (Assistant), and Move data folder (copies the library to an empty folder, checks it, and uses it; the old copy stays).
 - **Reference pictures in page art**: each character drawn on a page (or in the panel, drawn panel by panel) sends their first reference picture with new art, named in the prompt, so they look as in it. A box in the Art card turns it off. Ideogram 4.6 and its family only.
 
 ### Changed
