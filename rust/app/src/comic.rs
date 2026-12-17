@@ -1375,6 +1375,21 @@ fn ComicRenderStrip(
     }
 }
 
+/// A page's frames drawn on white, as a picture: what Lettering shows a
+/// page that has no art yet.
+fn frames_picture(layout: &comic::Layout) -> String {
+    let order = layout.reading_order();
+    let frames: String = order.iter().enumerate().map(|(n, &i)| {
+        let p = layout.panels[i];
+        format!("<rect x='{}' y='{}' width='{}' height='{}' fill='white' stroke='#1c1c22' stroke-width='3'/>\
+<text x='{}' y='{}' font-family='sans-serif' font-size='30' fill='#b4b4c0'>{}</text>",
+            p.x, p.y, p.w, p.h, p.x + 14.0, p.y + 40.0, n + 1)
+    }).collect();
+    let svg = format!("<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='{h}' viewBox='0 0 {w} {h}'>\
+<rect width='100%' height='100%' fill='white'/>{frames}</svg>", w = layout.width, h = layout.height);
+    format!("data:image/svg+xml,{}", svg.replace('%', "%25").replace('#', "%23").replace('<', "%3C").replace('>', "%3E"))
+}
+
 /// The inspector's Panel tab: the lettering on the page (in Lettering),
 /// the panel picker, and the chosen panel's shot and lettering.
 #[component]
@@ -3508,6 +3523,12 @@ fn ComicStage(
     let image = image.filter(|_| !blank_under).or_else(|| panel_mode.then(|| format!(
         "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='{}' height='{}'%3E%3Crect width='100%25' height='100%25' fill='white'/%3E%3C/svg%3E",
         layout.width, layout.height)));
+    // Lettering before there is any art: the page's frames on white stand
+    // in for the picture, so the words can be placed now. They are the
+    // page's own and go on top of the art when it is made.
+    let bare = lettering_preview() && chosen.is_none() && image.is_none();
+    let image = image.or_else(|| bare.then(|| frames_picture(&layout)));
+    let show_render = show_render || bare;
     let zoom = full_size();
     // The same two helpers ComicWorkspace uses for its own reckoning.
     let order = layout.reading_order();
@@ -3565,7 +3586,15 @@ fn ComicStage(
                     }
                 }
             }
-            if lettering_preview() && lettering_stage.as_ref().is_some_and(|plan| plan.editable) {
+            if bare && proof_row().is_none() {
+                div { class: "comic-lettering-source-note",
+                    p { class: "comic-hint", "No art yet. Place the words now with the tools beside the page; they go on top of the art when it is made." }
+                    button { class: "control-btn",
+                        onclick: move |_| { lettering_preview.set(false); render_view.set(Some(true)); },
+                        "Go to Art"
+                    }
+                }
+            } else if lettering_preview() && lettering_stage.as_ref().is_some_and(|plan| plan.editable) {
                 crate::comic_lettering::LetteringQuick {
                     page, chosen: proof_row(),
                     save: move |_| save_page(),
@@ -4457,8 +4486,12 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
     let proof = edit.as_ref().and_then(|(_, _, _, plan)| plan.as_ref()).filter(|plan| !plan.panels.is_empty());
     // What the lettering tools work on: a render whose lettering can still
     // be edited, even one with no lettering yet, or one with a proof to show.
-    let lettering_stage = chosen.and_then(|render| page.read().lettering_plan(render))
-        .filter(|plan| plan.editable || !plan.panels.is_empty());
+    let lettering_stage = match chosen {
+        Some(render) => page.read().lettering_plan(render),
+        // No art yet: the words are placed on the page's frames.
+        None if lettering_preview() => Some(page.read().lettering_plan_bare()),
+        None => None,
+    }.filter(|plan| plan.editable || !plan.panels.is_empty());
     let can_letter = show_render && lettering_stage.is_some();
     let changed_since_render = chosen.is_some_and(|render| {
         !matches!(render.output, Output::LetteringEdit | Output::LetteringOverlay | Output::CleanArt | Output::CharacterSwap | Output::Imported | Output::ImageEdit) &&
@@ -5484,6 +5517,23 @@ fn ComicLettering(mut page: Signal<Page>, panel: usize, number: usize, active: O
                                 "Aim tail"
                             }
                         }
+                        }
+                    }
+                    if page.read().can_join(panel, index) {
+                        label { class: "comic-check",
+                            title: "One speaker, two balloons: this balloon gets no tail of its own and a connector joins it to the balloon before it in this panel. Tail width sets how wide the connector is.",
+                            input {
+                                r#type: "checkbox", checked: row.joined,
+                                aria_label: "Panel {number}, lettering {index + 1} joined to the balloon before it",
+                                onchange: move |e: FormEvent| {
+                                    let on = e.checked();
+                                    page.write().edit_lettering(panel, |rows| {
+                                        if let Some(row) = rows.get_mut(index) { row.joined = on; }
+                                    });
+                                    save.call(());
+                                },
+                            }
+                            "Joined to the balloon before"
                         }
                     }
                     if row.position.is_some() || row.tip.is_some() || row.tail_origin.is_some() {

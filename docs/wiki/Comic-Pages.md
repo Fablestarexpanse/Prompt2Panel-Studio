@@ -210,7 +210,7 @@ The **Replace characters** tile (purple icon), under **Generate page**, redraws 
 
 **In short:** move the balloons where you want them, press **Draw as placed** (or **Letter with model**), then **Approve page**.
 
-Open **Lettering**, the tab after **Page**. Its right side lists **On this page**, every piece of lettering on the page; click one (in the list or on the picture) and only that piece opens below it to edit. **Draw as placed** and **Letter with model** sit side by side at the foot of the right side. A strip of tools appears beside the picture: **Speech**, **Shout** (a spiky balloon), **Thought**, **Caption** and **SFX**.
+Open **Lettering**, the tab after **Page**. Its right side lists **On this page**, every piece of lettering on the page; click one (in the list or on the picture) and only that piece opens below it to edit. **Draw as placed** and **Letter with model** sit side by side at the foot of the right side. A strip of tools appears beside the picture: **Speech**, **Shout** (a spiky balloon), **Thought**, **Caption**, **Title** (big outlined words with no box, for a cover or a chapter heading) and **SFX**. A page that has no art yet shows its frames on white with the same tools, so the lettering can be placed first; it sits on top of the art once that is made. **Draw as placed** and **Letter with model** wait for the art.
 
 To add words without placing them, pick the panel and press **Add words to panel N**. Each piece is one row: choose **Speech**, **Thought**, **Caption** or **SFX** and type the exact words. Give every balloon its own row in reading order, reuse a **Speaker** name for later lines from the same character, and use **Speaker side** to match where the character is in the art. Lettering follows its panel when you change the layout.
 
@@ -239,6 +239,8 @@ Lettering you have not placed yourself keeps off faces:
 A tool is greyed when the picture was rendered with that kind of lettering drawn into the art.
 
 ### Placement and tails
+
+**One speaker, two balloons.** When someone goes on talking in a second balloon, choose that balloon and press **Join** on the bar over it (or tick **Joined to the balloon before** on the right). It loses its own tail and a connector joins it to the balloon before it in the panel, so only the first balloon points at the speaker. The connector follows when you move either balloon, **Tail width** sets its width, and **Unjoin** gives the tail back.
 
 Open **Lettering** and pick an editable art take from the strip below the page. Drag the lettering itself to move it. Scroll the mouse wheel over it to change its type size. The square sets where a tail attaches to the balloon. The circle sets the tail endpoint and its length. You can also Tab to any of these handles and nudge it with arrow keys. Hold Shift for a larger step. **Reset placement** restores the row's automatic position and tail.
 

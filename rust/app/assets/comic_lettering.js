@@ -144,14 +144,27 @@ function comicLabels(ctx, rows, panel, scale, number, page = {w: panel.x + panel
     const name = speaker(row);
     if (name && anchors[row.tail] !== undefined && !sides.has(name)) sides.set(name, anchors[row.tail]);
   }
+  // One speaker, two balloons: a balloon marked as joined carries on from
+  // the balloon before it. It sits on that one's side, under it, has no
+  // tail of its own, and a connector is drawn between the two.
+  const joinedTo = new Map();
+  let lastBalloon = null;
+  rows.forEach((row, index) => {
+    const body = (row.kind === "balloon" || row.kind === "thought") && styles[index].shape !== "plain";
+    if (body && row.joined && lastBalloon) joinedTo.set(row, lastBalloon);
+    if (body) lastBalloon = row;
+  });
   let turn = 0;
   for (const row of tails) {
+    if (joinedTo.has(row)) continue;
     const name = speaker(row);
     const side = anchors[row.tail] ?? (name ? sides.get(name) : undefined)
       ?? (tails.length === 1 ? .28 : [ .25, .75 ][turn++ % 2]);
     if (name) sides.set(name, side);
     sides.set(row, side);
   }
+  for (const [row, first] of joinedTo) sides.set(row, sides.get(first));
+  const labelOf = new Map();
 
   const labels = [];
   const occupiedBottom = label => Math.max(label.y + label.h, label.autoTip ? label.tip.y : 0);
@@ -195,12 +208,15 @@ function comicLabels(ctx, rows, panel, scale, number, page = {w: panel.x + panel
     const sideX = panel.x + panel.w * (side ?? (effect ? .8 : .22));
     const preferredY = effect ? panel.y + panel.h * .70 : top;
     const prior = labels.at(-1);
+    const joinLabel = labelOf.get(joinedTo.get(row)) ?? null;
     // Read left to right, then down: a piece left of the one before it goes
     // under it (else the reply on the left read first); if it cannot fit
     // there, a step below its top.
     const behind = prior && sideX <= prior.x + prior.w / 2;
-    const earliests = effect || !prior || prior.kind === "sfx" ? [top]
+    const usual = effect || !prior || prior.kind === "sfx" ? [top]
       : behind ? [prior.y + prior.h + gap, prior.y + gap] : [prior.y];
+    // A joined balloon goes under its first one, with room for the connector.
+    const earliests = joinLabel ? [Math.max(joinLabel.y + joinLabel.h + 18 * scale, ...(prior ? [prior.y + gap] : [])), ...usual] : usual;
     const maxWidth = right - left;
     const widest = row.position ? free.right - free.left : maxWidth;
     // In a narrow panel a share of its width is a column of one or two
@@ -227,6 +243,7 @@ function comicLabels(ctx, rows, panel, scale, number, page = {w: panel.x + panel
         const label = fitComicLabel(ctx, row, style, width, height, scale, size, style.width, style.height);
         if (!label) continue;
         const center = row.position ? panel.x + row.position.x * panel.w
+          : joinLabel ? joinLabel.x + joinLabel.w / 2
           : side !== undefined || effect ? sideX : left + label.w / 2;
         if (row.position && label.w > free.right - free.left) continue;
         const placed = row.position ? comicClamp(center - label.w / 2, free.left, free.right - label.w)
@@ -248,7 +265,7 @@ function comicLabels(ctx, rows, panel, scale, number, page = {w: panel.x + panel
           if (fits !== undefined) { x = fits; available = at; break; }
         }
         if (available === undefined) continue;
-        const tip = side === undefined ? null : row.tip ? {
+        const tip = side === undefined || joinLabel ? null : row.tip ? {
           x: comicClamp(panel.x + row.tip.x * panel.w, free.left, free.right),
           y: comicClamp(panel.y + row.tip.y * panel.h, free.top, free.bottom),
         } : row.off_panel ? {
@@ -264,7 +281,8 @@ function comicLabels(ctx, rows, panel, scale, number, page = {w: panel.x + panel
         result = { ...label, x, y: available, tip, autoTip: tip !== null && !row.tip,
           free: Boolean(row.position), text: row.text,
           // Only a piece with no tail turns: a tail has to keep pointing at its speaker.
-          rotation: tip ? 0 : (row.rotation || 0),
+          rotation: tip || joinLabel ? 0 : (row.rotation || 0),
+          joinTo: joinLabel,
           tailOrigin: row.tail_origin, tailStyle: style.tail_style,
           tailWidth: comicClamp(style.tail_width || 12, 2, 80) * scale, row: row.index ?? index,
           // Its layer and its place in the pile: see comicPaintOrder.
@@ -278,6 +296,7 @@ function comicLabels(ctx, rows, panel, scale, number, page = {w: panel.x + panel
     }
     if (!result) throw new Error(`Lettering ${(row.index ?? index)+1} in panel ${number} does not fit. Adjust its size or width, or shorten a line.`);
     labels.push(result);
+    labelOf.set(row, result);
   }
   return labels;
 }
@@ -399,6 +418,74 @@ function paintComicTail(ctx, label, base, scale, coverSeam) {
   if (!coverSeam) ctx.stroke();
 }
 
+// The connector between a joined balloon and the balloon before it: a band
+// from the middle of one to the middle of the other, as wide as a tail.
+function comicConnector(label, to) {
+  if (!to || to.hidden || label.shape === "plain" || to.shape === "plain") return null;
+  const a = { x: to.x + to.w / 2, y: to.y + to.h / 2 }, b = { x: label.x + label.w / 2, y: label.y + label.h / 2 };
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (length < 1) return null;
+  const half = Math.min(label.tailWidth / 2, label.w * .28, label.h * .44, to.w * .28, to.h * .44);
+  const vx = (b.x - a.x) / length, vy = (b.y - a.y) / length;
+  return { a, b, vx, vy, nx: -vy * half, ny: vx * half, half };
+}
+
+// Painted before the joined balloon's own body, which then covers its end
+// of the band; the first balloon's body is cut out of it, so its words
+// stay clear whichever of the two is painted first.
+function paintComicConnector(ctx, label, scale) {
+  const band = comicConnector(label, label.joinTo);
+  if (!band) return;
+  const { a, b, nx, ny } = band;
+  ctx.save();
+  comicBodyPath(ctx, label.joinTo, scale);
+  ctx.rect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.clip("evenodd");
+  ctx.beginPath();
+  ctx.moveTo(a.x - nx, a.y - ny);
+  ctx.lineTo(b.x - nx, b.y - ny);
+  ctx.lineTo(b.x + nx, b.y + ny);
+  ctx.lineTo(a.x + nx, a.y + ny);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(a.x - nx, a.y - ny);
+  ctx.lineTo(b.x - nx, b.y - ny);
+  ctx.moveTo(a.x + nx, a.y + ny);
+  ctx.lineTo(b.x + nx, b.y + ny);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Where the band meets each balloon the balloon's outline runs across its
+// mouth: a patch of the fill clears it, as a tail's seam is cleared. Left
+// alone where the two balloons overlap, and for a faded or blended piece.
+function clearComicConnectorSeams(ctx, label, scale) {
+  const to = label.joinTo;
+  const band = comicConnector(label, to);
+  const whole = piece => !(Number.isInteger(piece.opacity) && piece.opacity < 100) && !COMIC_BLENDS.includes(piece.blend);
+  if (!band || !whole(label) || !whole(to)) return;
+  const half = band.half - 1.15 * scale;
+  if (half <= 0) return;
+  ctx.save();
+  ctx.fillStyle = label.fill;
+  for (const [body, other, toward, dir] of [[to, label, band.b, 1], [label, to, band.a, -1]]) {
+    const edge = comicTailBase({ ...body, tip: toward, tailOrigin: null }, scale);
+    comicBodyPath(ctx, other, scale);
+    if (ctx.isPointInPath(edge.x, edge.y)) continue;
+    const vx = band.vx * dir, vy = band.vy * dir, nx = -band.vy * half, ny = band.vx * half;
+    const inside = (body.shape === "cloud" ? 9 : 3) * scale, outside = 3 * scale;
+    ctx.beginPath();
+    ctx.moveTo(edge.x - vx * inside - nx, edge.y - vy * inside - ny);
+    ctx.lineTo(edge.x + vx * outside - nx, edge.y + vy * outside - ny);
+    ctx.lineTo(edge.x + vx * outside + nx, edge.y + vy * outside + ny);
+    ctx.lineTo(edge.x - vx * inside + nx, edge.y - vy * inside + ny);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 const COMIC_BLENDS = ["multiply", "screen", "overlay", "darken", "lighten", "color-dodge",
   "color-burn", "hard-light", "soft-light", "difference", "luminosity"];
 
@@ -434,6 +521,7 @@ function paintComicLabelOn(ctx, label, scale) {
   ctx.fillStyle = fill;
   const base = tip ? comicTailBase(label, scale) : null;
   const visibleTip = tip && (tip.x < x || tip.x > x+w || tip.y < y || tip.y > y+h);
+  if (label.joinTo) paintComicConnector(ctx, label, scale);
   if (visibleTip) paintComicTail(ctx,label,base,scale,false);
   if (shape !== "plain") {
     comicBodyPath(ctx,label,scale);
@@ -500,7 +588,8 @@ function comicPaintOrder(panels) {
 
 function drawComicPanels(ctx, panels, scale) {
   if (ctx.canvas.comicArt) ctx.drawImage(ctx.canvas.comicArt, 0, 0, ctx.canvas.width, ctx.canvas.height);
-  for (const { panel, label } of comicPaintOrder(panels)) {
+  const pile = comicPaintOrder(panels);
+  for (const { panel, label } of pile) {
     // Placed lettering is not cut off at its panel's border.
     if (label.free) {
       paintComicLabel(ctx, label, scale);
@@ -513,6 +602,7 @@ function drawComicPanels(ctx, panels, scale) {
     paintComicLabel(ctx, label, scale);
     ctx.restore();
   }
+  for (const { label } of pile) if (label.joinTo) clearComicConnectorSeams(ctx, label, scale);
 }
 
 async function loadComicImage(source, plan) {
@@ -726,6 +816,11 @@ async function previewComicLettering(layer, plan) {
       layer.deselectLetter();
       sendEvent({kind:"delete", panel:panel.panel, row:label.row});
     };
+    // A balloon with a body that has another such balloon before it in its panel.
+    const joinable = (panel, label) => {
+      const body = piece => (piece.kind === "balloon" || piece.kind === "thought") && piece.shape !== "plain";
+      return body(label) && panel.labels.some(other => other.row < label.row && body(other));
+    };
     // The box around the chosen piece: side grips set its width, corner
     // grips scale it, and the bar edits its words or removes it.
     const selectLetter = (panel, label) => {
@@ -777,6 +872,8 @@ async function previewComicLettering(layer, plan) {
                 fitted.tip = original.tip;
                 fitted.autoTip = false;
               }
+              // Fitted alone, it does not know the balloon it is joined to.
+              if (original.joinTo) Object.assign(fitted, { tip: null, autoTip: false, joinTo: original.joinTo });
               next = box;
               Object.assign(label, fitted);
               place(label.x, label.y, label.w, label.h);
@@ -813,7 +910,7 @@ async function previewComicLettering(layer, plan) {
         });
         box.append(grip);
       }
-      if (!label.tip) {
+      if (!label.tip && !label.joinTo) {
         const grip = document.createElement("button");
         grip.type = "button";
         grip.className = "comic-letter-grip rotate";
@@ -845,6 +942,10 @@ async function previewComicLettering(layer, plan) {
       for (const [text, title, act] of [
         ["Edit words", "Edit the words (or double-click the lettering)", () => editWords(panel, label)],
         ["Delete", "Remove this lettering (Delete key)", () => removeLetter(panel, label)],
+        // One speaker, two balloons: only a balloon with another before it in its panel.
+        ...(label.joinTo ? [["Unjoin", "Give this balloon its own tail again", () => sendEvent({kind:"join", panel:panel.panel, row:label.row, x:0})]]
+          : joinable(panel, label) ? [["Join", "Same speaker goes on: join this balloon to the one before it, with no tail of its own", () => sendEvent({kind:"join", panel:panel.panel, row:label.row, x:1})]]
+          : []),
       ]) {
         const button = document.createElement("button");
         button.type = "button";

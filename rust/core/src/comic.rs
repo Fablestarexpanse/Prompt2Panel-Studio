@@ -226,6 +226,11 @@ pub struct Lettering {
     /// they are read in.
     #[serde(default, skip_serializing_if = "is_unstacked")]
     pub z: i32,
+    /// One speaker, two balloons: this balloon carries on from the balloon
+    /// before it in the panel. It has no tail of its own and a connector
+    /// joins the two.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub joined: bool,
 }
 
 fn is_unstacked(z: &i32) -> bool {
@@ -864,6 +869,23 @@ impl Page {
         self.lettering.get(panel).map_or(&[], Vec::as_slice)
     }
 
+    /// Whether a row of a panel's lettering is a balloon with a body: one
+    /// that another balloon can be joined to, or that can be joined itself.
+    fn has_body(row: &Lettering) -> bool {
+        row.kind.has_tail() && row.style.shape != "plain"
+    }
+
+    /// Lettering `index` of `panel` can be joined to a balloon before it.
+    pub fn can_join(&self, panel: usize, index: usize) -> bool {
+        let rows = self.lettering(panel);
+        rows.get(index).is_some_and(Self::has_body) && rows[..index].iter().any(Self::has_body)
+    }
+
+    /// Lettering `index` of `panel` is joined to the balloon before it.
+    pub fn joins(&self, panel: usize, index: usize) -> bool {
+        self.lettering(panel).get(index).is_some_and(|row| row.joined) && self.can_join(panel, index)
+    }
+
     pub fn edit_lettering(&mut self, panel: usize, edit: impl FnOnce(&mut Vec<Lettering>)) {
         if panel < self.layout.panels.len() {
             self.lettering.resize_with(self.layout.panels.len(), Vec::new);
@@ -1150,6 +1172,20 @@ impl Page {
 
     pub fn lettering_plan(&self, render: &Render) -> Option<LetteringPlan> {
         let page = self.lettering_source(render)?;
+        let editable = render.art_pass.as_ref().is_none_or(|pass| self.same_art_geometry(pass));
+        let faces = render.faces.iter().flatten().map(|f| f.on_page(page.layout.width, page.layout.height)).collect();
+        Some(page.plan_of(editable, faces))
+    }
+
+    /// The lettering of a page that has no art yet, to place on its frames:
+    /// the words are the page's own, so they go on top of the art once it
+    /// is made.
+    pub fn lettering_plan_bare(&self) -> LetteringPlan {
+        self.plan_of(true, Vec::new())
+    }
+
+    fn plan_of(&self, editable: bool, faces: Vec<Face>) -> LetteringPlan {
+        let page = self;
         let panels = page.layout.reading_order().into_iter().enumerate().filter_map(|(n, i)| {
             let rows: Vec<_> = page.lettering(i).iter()
                 .enumerate()
@@ -1169,12 +1205,11 @@ impl Page {
                 .collect();
             (!rows.is_empty()).then_some(LetteringPanel { number: n + 1, panel: i, bounds: page.layout.panels[i], rows })
         }).collect();
-        let editable = render.art_pass.as_ref().is_none_or(|pass| self.same_art_geometry(pass));
-        Some(LetteringPlan {
+        LetteringPlan {
             width: page.layout.width, height: page.layout.height, panels, editable,
             frames: page.layout.panels.clone(), text_in_art: page.art_text, sfx_in_art: page.art_sfx,
-            faces: render.faces.iter().flatten().map(|f| f.on_page(page.layout.width, page.layout.height)).collect(),
-        })
+            faces,
+        }
     }
 
     fn same_art_geometry(&self, pass: &ArtPass) -> bool {
@@ -1403,7 +1438,7 @@ impl Page {
             };
             // A hidden layer is left out of the lettered page, drawn by hand or by a model.
             let lettered = |row: &&Lettering| output != Output::LetteringEdit || !self.lettering_layers.of(row.kind).hidden;
-            for row in self.lettering(i).iter().filter(|row| !row.text.trim().is_empty()).filter(lettered) {
+            for (at, row) in self.lettering(i).iter().enumerate().filter(|(_, row)| !row.text.trim().is_empty()).filter(|(_, row)| lettered(row)) {
                 let in_art = self.in_art(row.kind);
                 let placement = match row.placement.trim() {
                     "" if row.kind.has_tail() => "top third",
@@ -1422,6 +1457,12 @@ impl Page {
                     let label = if placement.is_empty() { label.to_string() } else { format!("{label} ({placement})") };
                     let label = if row.kind.has_tail() && !row.speaker.trim().is_empty() {
                         format!("{label} for {}", row.speaker.trim())
+                    } else {
+                        label
+                    };
+                    // The same speaker goes on in a second balloon.
+                    let label = if self.joins(i, at) {
+                        format!("{label}, joined to the balloon before it by a short connector, with no tail of its own")
                     } else {
                         label
                     };
