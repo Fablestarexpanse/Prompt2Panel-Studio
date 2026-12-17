@@ -35,9 +35,7 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 
 ## Planned, not started
 
-- Settings: theme, font size, timeouts, moving the data folder.
-- Simplify the Page tab; an empty-page hint; one export path.
-- Character reference pictures used for page art.
+- One export path.
 - Covers, spreads, bleed.
 - Lettering layers.
 - Split `rust/app/src/comic.rs`.

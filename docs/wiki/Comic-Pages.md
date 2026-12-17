@@ -8,7 +8,7 @@ The tabs in order: start, import or set up a comic in **Start**, set its look in
 
 ![Start](images/start.png)
 
-Opening the Comic view lands on **Start**, the first tab. It lists your comics, each with how many pages it has: click one to open it, or use **New comic** or **Import script**. The bin beside **Open** on the open comic deletes it: a red warning asks first, saying how many pages go with it; the comic, with its pages and renders, goes to the trash, and **Start ▸ Trash** puts it back. The original comic has no bin and cannot be renamed or deleted. Existing libraries appear under **Original comic**. The active project is remembered when the app closes, and the picker over the pages switches comics from any tab.
+Opening the Comic view lands on **Start**, the first tab. It lists your comics, each with how many pages it has: click one to open it, or use **New comic** or **Import script**. A new comic starts on a **Cover**: one panel, with the comic's title waiting as Title lettering. The next page added is **Page 1** (a cover has no page number) and gets the usual layout. The bin beside **Open** on the open comic deletes it: a red warning asks first, saying how many pages go with it; the comic, with its pages and renders, goes to the trash, and **Start ▸ Trash** puts it back. The original comic has no bin and cannot be renamed or deleted. Existing libraries appear under **Original comic**. The active project is remembered when the app closes, and the picker over the pages switches comics from any tab.
 
 Start also holds, for the open comic:
 
@@ -24,7 +24,7 @@ The first time the Comic view is shown, a short tour points at each part of it. 
 
 ![Import a script](images/import.png)
 
-In **Start** press **Import script…**, or press the import button (a page with a plus) beside **+** at the top of the Pages list, in any tab. Paste text, open a UTF-8 text or Markdown file, or load the example. The preview beside the box follows the text as you type, so check the page layouts, shot descriptions, and lettering there before you create the comic. **Put it in** chooses between **A new comic** and the comic that is open; with the Comic view open (also from the Assistant's **Review and import**) it starts on the open comic. A script's Page 1 does not clash with the comic's Page 1: beside each script page the list shows the name it will get, such as **→ Page 6 — The Discovery** at the end. For the open comic, each script page has its own list: a new page at the end, first, or after any page, or **Replace** onto one of the comic's pages, which keeps its name, renders, chapter and cast but loses its approval. A page with a `Place:` line (below) starts on that choice. If its Place line names a page the comic does not have, the list says so and the import waits for you to choose. Press **Add to comic**; pages named Page N are then renumbered by place, and the comic opens on the first page put in. **Blank page**, beside the list that picks the page to preview, writes an empty page at the end of the script with one panel to describe; it does not add anything to the comic.
+In **Start** press **Import script…**, or press the import button (a page with a plus) beside **+** at the top of the Pages list, in any tab. Paste text, open a UTF-8 text or Markdown file, or load the example. The preview beside the box follows the text as you type, so check the page layouts, shot descriptions, and lettering there before you create the comic. **Put it in** chooses between **A new comic** (it gets a one-panel **Cover** with the title in front of the script's pages, unless the script has a page named Cover) and the comic that is open; with the Comic view open (also from the Assistant's **Review and import**) it starts on the open comic. A script's Page 1 does not clash with the comic's Page 1: beside each script page the list shows the name it will get, such as **→ Page 6 — The Discovery** at the end. For the open comic, each script page has its own list: a new page at the end, first, or after any page, or **Replace** onto one of the comic's pages, which keeps its name, renders, chapter and cast but loses its approval. A page with a `Place:` line (below) starts on that choice. If its Place line names a page the comic does not have, the list says so and the import waits for you to choose. Press **Add to comic**; pages named Page N are then renumbered by place, and the comic opens on the first page put in. **Blank page**, beside the list that picks the page to preview, writes an empty page at the end of the script with one panel to describe; it does not add anything to the comic.
 
 ```text
 Issue: A signal in the dark
@@ -84,21 +84,24 @@ Set the shared medium, linework, colors and gutters in **Style Lab**: write it i
 
 In the **Page** tab the right side shows the page's name, a **Look** line, and four closed sections, each with its current value beside its name: **Layout and format**, **Scene**, **Cast** and **Chapter**. **Look** shows the comic's style; pressing it opens **Style Lab**, the one place it is changed. Press one to open it; it stays open as you move between pages.
 
-**Page** is for arranging panels, writing shots, and making the art. The **Art** card at the foot of the right side has the **Whole page** / **Panel by panel** switch, **Generate page** (or **Generate panel**), the run's state under it, and then, under **Tools for the render shown**, four coloured tiles that hold the art tools: **Prompt and run** (blue), **Replace characters** (purple), **Remove text** (orange) and **Approve page** (green). Each tile shows what it is set to; click one to open its box under the tiles, outlined in the same colour, and again to close it. **Approve page** approves at once. Compare is under the renders. **Lettering** holds **Draw as placed**, **Letter with model**, and the tools beside the page. Selecting a take in the Lettering strip keeps you on that tab. A step that cannot run yet is greyed out; hold the mouse over it to read why.
+**Page** is for arranging panels, writing shots, and making the art. The **Art** card at the foot of the right side has the **Whole page** / **Panel by panel** switch, **Generate page** (or **Generate panel**), the run's state under it, and then, under **Tools for the render shown**, four coloured tiles that hold the art tools: **Prompt and run** (blue), **Replace characters** (purple), **Remove text** (orange) and **Approve page** (green). Each tile shows what it is set to; click one to open its box under the tiles, outlined in the same colour, and again to close it. **Approve page** approves at once. Compare is under the renders. **Lettering** holds **Draw as placed**, **Letter with model**, and the tools beside the page. Selecting a take in the Lettering strip keeps you on that tab. A page with no art yet shows only **Prompt and run**; the other tiles, **Art** and **Fit to render** appear with its first render. A step that cannot run yet is greyed out; hold the mouse over it to read why.
+
+**Use reference pictures**, over the switch, shows when someone drawn on the page has a reference picture (Characters tab). Ticked, each one's first reference picture is sent with new art, and the prompt says which picture is whom, so they are drawn as in it; with **Panel by panel**, only the people in that panel. It works with the bundled Ideogram 4.6 art workflow and others of its family; a workflow that cannot take pictures draws from the descriptions only and says so. A drawn person copies the picture closely, pose and background included, so a plain full-body front view works best.
 
 ### The page
 
 The page is 1024 × 1536, a 2:3 sheet. Each panel shows its number in reading order: tier by tier from the top, left to right inside a tier. The numbers follow the panels as you move them.
 
-- Drag a panel to move it.
-- Click a panel, then drag one of its eight handles to resize it.
-- Edges snap to the page margin, to other panels' edges and to one gutter away from them. Hold **Alt** to place a panel freely.
+- **Drag the line between panels** to give one more room and the other less. The panels on both sides follow and the gutter keeps its width. The line lights up under the pointer; no panel needs to be chosen first.
+- Click a panel to choose it. Drag a chosen panel to move it, or one of its eight handles to resize it.
+- Edges snap to the page margin, to other panels' edges and to one gutter away from them. Hold **Alt** to change one panel alone and place it freely.
 
 ### Panel tools and layouts
 
-Start in the **Page** tab with **Frames** chosen, and open **Layout and format** on the right. The page takes the middle of the window; the panel tools sit in a bar over it while Frames is showing.
+Start in the **Page** tab with **Frames** chosen. The page takes the middle of the window; the panel tools sit in a bar over it while Frames is showing.
 
-- **Add panel** puts a new panel in the middle of the page.
+- **Start from**: a row of small pictures of the starting layouts for the page's size, each with its number of panels. Click one and the page is laid out like it; shots and lettering move along in reading order, and Undo puts it back. Then change it with the tools below. Layouts you saved are in the list under **Layout and format** on the right.
+- **Add panel** puts a new panel at the end of the page: a row along the bottom (on a strip, a column at the side) and the others make room. It is read last. Drag its lines to size it.
 - **Split left/right** and **Split top/bottom** turn the selected panel into two with a gutter between.
 - **Remove** deletes the selected panel.
 
@@ -278,7 +281,7 @@ The **Pages** list on the left shows a render for each page. **New page** copies
 
 ### Page order and undo
 
-The arrows beside **Pages** move the open page one place earlier or later. The order is kept with the comic and is the order of an export. A new page goes to the end. After a move, pages named **Page N** take the number of their place ("Page 3 — The kitchen" moved first becomes "Page 1 — The kitchen"); pages with other names, such as "Cover", keep them but still count as a place.
+The arrows beside **Pages** move the open page one place earlier or later. The order is kept with the comic and is the order of an export. A new page goes to the end. After a move, pages named **Page N** take the number of their place ("Page 3 — The kitchen" moved first becomes "Page 1 — The kitchen"); pages with other names keep them but still count as a place. A page named **Cover** is the exception: it has no number, so the page after it is Page 1. (A comic made before this, reading Cover, Page 2, Page 3, takes the new numbers the next time a page is moved.)
 
 The two arrows at the right of the tabs undo and redo changes to the open page: panel moves and splits, shot text, lettering, and the layout. **Ctrl+Z** and **Ctrl+Y** do the same when you are not typing in a text box. The history is kept while the page is open and holds 50 steps. Renaming, moving or deleting a page is not undone.
 

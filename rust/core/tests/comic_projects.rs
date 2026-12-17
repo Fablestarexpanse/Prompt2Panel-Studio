@@ -126,7 +126,7 @@ fn a_render_is_deleted_and_the_rest_stay() {
 #[test]
 fn a_page_is_moved_and_the_order_is_kept() {
     let library = tempfile::tempdir().unwrap();
-    let id = projects::create(library.path(), "Order").unwrap();
+    let id = plain(library.path(), "Order");
     let scope = projects::data_for(library.path(), &id).unwrap();
     let first = comic::load_page(&scope);
     comic::save_page(&scope, &first).unwrap();
@@ -152,7 +152,7 @@ fn a_page_is_moved_and_the_order_is_kept() {
 #[test]
 fn finished_images_become_pages_after_the_ones_already_there() {
     let library = tempfile::tempdir().unwrap();
-    let id = projects::create(library.path(), "Scans").unwrap();
+    let id = plain(library.path(), "Scans");
     let scope = projects::data_for(library.path(), &id).unwrap();
     let first = comic::load_page(&scope);
     comic::save_page(&scope, &first).unwrap();
@@ -329,7 +329,7 @@ fn the_book_is_bundled_in_every_format_with_its_details() {
 #[test]
 fn a_page_is_dropped_into_any_place_in_the_order() {
     let library = tempfile::tempdir().unwrap();
-    let id = projects::create(library.path(), "Order").unwrap();
+    let id = plain(library.path(), "Order");
     let scope = projects::data_for(library.path(), &id).unwrap();
     let first = comic::load_page(&scope);
     comic::save_page(&scope, &first).unwrap();
@@ -364,16 +364,17 @@ fn moved_pages_take_the_number_of_their_place() {
     comic::save_comic(scope, &shared).unwrap();
     assert_eq!(names(scope), ["Cover", "Page 2", "Page 1 — The hook"]);
     let renamed = comic::renumber_pages(scope).unwrap();
-    assert_eq!(renamed, [("Page 1 — The hook".to_string(), "Page 3 — The hook".to_string())]);
-    assert_eq!(names(scope), ["Cover", "Page 2", "Page 3 — The hook"]);
+    // The cover has no number: the page after it is Page 1.
+    assert_eq!(renamed, [("Page 2".to_string(), "Page 1".to_string()), ("Page 1 — The hook".to_string(), "Page 2 — The hook".to_string())]);
+    assert_eq!(names(scope), ["Cover", "Page 1", "Page 2 — The hook"]);
     // Its text came along, and no stale file is left behind.
     assert_eq!(comic::pages(scope)[2].text(0), "kitchen");
     assert_eq!(std::fs::read_dir(scope.join("comics").join("pages")).map(|d| d.count()).unwrap(), 3);
     // A swap of two numbered pages.
-    shared.order = comic::placed_order(scope, "Page 3 — The hook", 1).unwrap().unwrap();
+    shared.order = comic::placed_order(scope, "Page 2 — The hook", 1).unwrap().unwrap();
     comic::save_comic(scope, &shared).unwrap();
     comic::renumber_pages(scope).unwrap();
-    assert_eq!(names(scope), ["Cover", "Page 2 — The hook", "Page 3"]);
+    assert_eq!(names(scope), ["Cover", "Page 1 — The hook", "Page 2"]);
     assert_eq!(comic::pages(scope).len(), 3);
 }
 
@@ -700,7 +701,7 @@ fn script_pages_replace_a_chosen_page_or_are_added_at_the_end() {
     comic::put_pages(scope, &script.pages, &[Some(first.id().to_string()), None, None]).unwrap();
     let pages = comic::pages(scope);
     let names: Vec<_> = pages.iter().map(|p| p.name.as_str()).collect();
-    assert_eq!(names, ["Cover", "Page 2", "Page 3", "Page 4"]);
+    assert_eq!(names, ["Cover", "Page 1", "Page 2", "Page 3"]);
     let replaced = pages.iter().find(|p| p.id() == first.id()).unwrap();
     assert_eq!(replaced.text(0), "New shot");
     assert_eq!(replaced.chapter, "Part One");
@@ -791,4 +792,28 @@ fn a_style_lab_test_goes_to_the_comic_trash_and_comes_back() {
     assert_eq!((bin.len(), bin[0].kind), (1, comic::TrashKind::StyleTest));
     comic::restore(data, &bin[0].id).unwrap();
     assert_eq!(comic::renders(&lab, page.id()).len(), 1);
+}
+
+#[test]
+fn a_new_comic_starts_on_a_cover_with_its_title() {
+    let temp = tempfile::tempdir().unwrap();
+    let id = projects::create(temp.path(), "The Last Lamp").unwrap();
+    let scope = projects::data_for(temp.path(), &id).unwrap();
+    let pages = comic::pages(&scope);
+    assert_eq!(pages.len(), 1);
+    let cover = &pages[0];
+    assert_eq!((cover.name.as_str(), cover.layout.panels.len()), ("Cover", 1));
+    assert_eq!(cover.lettering(0)[0].text, "The Last Lamp");
+    // The page after it is a story page, in the usual layout: the cover has no number.
+    let next = comic::new_page(&scope, cover).unwrap();
+    assert_eq!(next.name, "Page 1");
+    assert_eq!(comic::new_page(&scope, &next).unwrap().name, "Page 2");
+    assert!(comic::renumber_pages(&scope).unwrap().is_empty());
+    assert!(next.layout.panels.len() > 1);
+}
+
+/// A comic that starts on a plain "Page 1" (no cover), for tests of page order.
+fn plain(library: &std::path::Path, title: &str) -> String {
+    let first = comic::Page::new("Page 1", comic::first_layout(library));
+    projects::create_with_pages(library, title, "", &[first], comic::Book::default()).unwrap()
 }

@@ -103,6 +103,10 @@ pub struct Page {
     /// Art is made panel by panel (Page tab, Art), not as one picture.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub panel_by_panel: bool,
+    /// The art is drawn without the characters' reference pictures (Art
+    /// card, Use reference pictures unticked).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_reference_pictures: bool,
     /// Each panel's own art: its tries, the one used, how it sits in its frame.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub panel_art: Vec<PanelArt>,
@@ -604,6 +608,7 @@ impl Page {
             art_prompt: String::new(),
             chapter: String::new(),
             panel_by_panel: false,
+            no_reference_pictures: false,
             panel_art: Vec::new(),
             original_panels,
             panel_size: None,
@@ -1014,6 +1019,32 @@ impl Page {
     /// Whether this page's shots name their people with @ names.
     pub fn uses_mentions(&self) -> bool {
         self.texts.iter().any(|t| !crate::characters::mentions(t).is_empty())
+    }
+
+    /// Who is drawn, in order of first appearance: in panel `panel`, or in
+    /// every panel. A page written with @ names draws those it names; a page
+    /// without them, its whole cast.
+    pub fn drawn_people<'a>(&self, panel: Option<usize>, people: &'a [Character]) -> Vec<&'a Character> {
+        let mut out: Vec<&Character> = Vec::new();
+        if self.uses_mentions() {
+            let panels: Vec<usize> = match panel { Some(i) => vec![i], None => (0..self.texts.len()).collect() };
+            for i in panels {
+                for c in crate::characters::mentioned(self.text(i), people).0 {
+                    if !out.iter().any(|o| o.id() == c.id()) {
+                        out.push(c);
+                    }
+                }
+            }
+        } else {
+            for cast in &self.cast {
+                if let Some(c) = people.iter().find(|c| c.id() == cast.id) {
+                    if !out.iter().any(|o| o.id() == c.id()) {
+                        out.push(c);
+                    }
+                }
+            }
+        }
+        out
     }
 
     pub fn panel_prompt(&self, i: usize, style: &str, people: &[Character]) -> String {
@@ -1476,10 +1507,56 @@ impl Layout {
         true
     }
 
-    /// A new panel a third of the page wide in the middle of the page, each
-    /// one a step down and right of the last so they do not hide each other.
-    /// Returns its index.
+    /// A new panel at the end of the page, the others making room: a row
+    /// along the bottom, or on a page wider than it is high a column at the
+    /// side reading ends on. The panels there shrink by one share along
+    /// that way and the gutters keep their width. None when a panel would
+    /// be less than `MIN`.
+    fn add_at_end(&self) -> Option<Vec<Rect>> {
+        let wide = self.width > self.height;
+        let (len, across) = if wide { (self.width, self.height) } else { (self.height, self.width) };
+        // Along the way the new panel is added: (start, size) of a panel,
+        // read from the far side on a right-to-left strip.
+        let flip = wide && self.rtl;
+        let along = |r: &Rect| if wide { (if flip { len - r.right() } else { r.x }, r.w) } else { (r.y, r.h) };
+        let room = len - 2.0 * MARGIN;
+        let mut starts: Vec<f64> = self.panels.iter().map(|r| along(r).0).collect();
+        starts.sort_by(f64::total_cmp);
+        starts.dedup_by(|a, b| (*a - *b).abs() < GUTTER);
+        let rows = starts.len() as f64;
+        let new = ((room - rows * GUTTER) / (rows + 1.0)).round();
+        if new < MIN {
+            return None;
+        }
+        // Every line moves toward the start by the share `f`; half a gutter
+        // is given back on each side of one so gutters stay as wide.
+        let f = (room - GUTTER / 2.0 - new) / (room + GUTTER / 2.0);
+        let k = GUTTER * (1.0 - f) / 2.0;
+        let mut panels = Vec::with_capacity(self.panels.len() + 1);
+        for r in &self.panels {
+            let (start, size) = along(r);
+            let from = if (start - MARGIN).abs() < 1.0 { MARGIN } else { (MARGIN + (start - MARGIN) * f + k).round() };
+            let to = (MARGIN + (start + size - MARGIN) * f - k).round();
+            if to - from < MIN {
+                return None;
+            }
+            panels.push(if wide { Rect { x: if flip { len - to } else { from }, w: to - from, ..*r } } else { Rect { y: from, h: to - from, ..*r } });
+        }
+        let from = (MARGIN + room * f - k + GUTTER).round();
+        let (to, wide_way) = (len - MARGIN, across - 2.0 * MARGIN);
+        panels.push(if wide { Rect { x: if flip { MARGIN } else { from }, y: MARGIN, w: to - from, h: wide_way } } else { Rect { x: MARGIN, y: from, w: wide_way, h: to - from } });
+        Some(panels)
+    }
+
+    /// A new panel, last in reading order: at the end of the page with the
+    /// others making room (`add_at_end`). When there is no room for that,
+    /// a third of the page wide in the middle, each one a step down and
+    /// right of the last so they do not hide each other. Returns its index.
     pub fn add(&mut self) -> usize {
+        if let Some(panels) = self.add_at_end() {
+            self.panels = panels;
+            return self.panels.len() - 1;
+        }
         let (w, h) = ((self.width / 3.0).round(), (self.height / 4.0).round());
         let step = 24.0 * (self.panels.len() % 6) as f64;
         let rect = Rect { x: ((self.width - w) / 2.0).round() + step, y: ((self.height - h) / 2.0).round() + step, w, h };
@@ -1527,7 +1604,7 @@ impl Layout {
     /// gutter away from one. The left and top edges are tried first.
     pub fn moved(&self, i: usize, x: f64, y: f64, near: f64) -> Rect {
         let p = self.panels[i];
-        let (xs, ys) = self.lines(i);
+        let (xs, ys) = self.lines(&[i]);
         let x = snap(x, &xs.0, near).or_else(|| snap(x + p.w, &xs.1, near).map(|r| r - p.w)).unwrap_or(x);
         let y = snap(y, &ys.0, near).or_else(|| snap(y + p.h, &ys.1, near).map(|b| b - p.h)).unwrap_or(y);
         self.fit(Rect { x, y, ..p })
@@ -1537,7 +1614,12 @@ impl Layout {
     /// dragged by `dx, dy` from `start`, each snapped as in `moved`. An edge
     /// stops `MIN` short of the one opposite.
     pub fn resized(&self, i: usize, start: Rect, edges: [bool; 4], dx: f64, dy: f64, near: f64) -> Rect {
-        let (xs, ys) = self.lines(i);
+        self.resized_past(i, start, edges, dx, dy, near, &[i])
+    }
+
+    /// `resized`, with the panels in `skip` giving no lines to snap to.
+    fn resized_past(&self, _i: usize, start: Rect, edges: [bool; 4], dx: f64, dy: f64, near: f64, skip: &[usize]) -> Rect {
+        let (xs, ys) = self.lines(skip);
         let (mut l, mut t, mut r, mut b) = (start.x, start.y, start.right(), start.bottom());
         if edges[0] {
             l = snap(l + dx, &xs.0, near).unwrap_or(l + dx).clamp(0.0, r - MIN);
@@ -1554,6 +1636,81 @@ impl Layout {
         Rect { x: l.round(), y: t.round(), w: (r - l).round(), h: (b - t).round() }
     }
 
+    /// The other panels on the gutter line that `edge` (0 left, 1 top,
+    /// 2 right, 3 bottom) of panel `i` is on, each with its own edge on that
+    /// line: the panels across the gutter, and the ones beside `i` that end
+    /// on the same line. A panel is across when its edge is no more than a
+    /// gutter away and the two share some of the line's length.
+    pub fn on_line(&self, i: usize, edge: usize) -> Vec<(usize, usize)> {
+        const CLOSE: f64 = 2.0;
+        let level = edge % 2 == 1;
+        let near = |r: &Rect| if level { r.y } else { r.x };
+        let far = |r: &Rect| if level { r.bottom() } else { r.right() };
+        let share = |a: &Rect, b: &Rect| {
+            let (a0, a1, b0, b1) = if level { (a.x, a.right(), b.x, b.right()) } else { (a.y, a.bottom(), b.y, b.bottom()) };
+            a1.min(b1) - a0.max(b0) > 1.0
+        };
+        let across = |before: &Rect, after: &Rect| (-CLOSE..=GUTTER + CLOSE).contains(&(near(after) - far(before))) && share(before, after);
+        // Before the line: panels whose far edge is on it; after: whose near edge is.
+        let (mut before, mut after) = if edge >= 2 { (vec![i], Vec::new()) } else { (Vec::new(), vec![i]) };
+        loop {
+            let mut grew = false;
+            for (j, r) in self.panels.iter().enumerate() {
+                if before.contains(&j) || after.contains(&j) {
+                    continue;
+                }
+                if before.iter().any(|&k| across(&self.panels[k], r)) {
+                    after.push(j);
+                    grew = true;
+                } else if after.iter().any(|&k| across(r, &self.panels[k])) {
+                    before.push(j);
+                    grew = true;
+                }
+            }
+            if !grew {
+                break;
+            }
+        }
+        let (far_edge, near_edge) = if level { (3, 1) } else { (2, 0) };
+        before.into_iter().map(|j| (j, far_edge)).chain(after.into_iter().map(|j| (j, near_edge))).filter(|(j, _)| *j != i).collect()
+    }
+
+    /// Every panel after the `edges` of panel `i` are dragged by `dx, dy`,
+    /// with the line each edge is on dragged along (see `on_line`): the line
+    /// between panels moves, instead of one panel sliding over the next. It
+    /// stops where a panel on it would be narrower than `MIN`. `self` is the
+    /// layout when the drag began. Also the panels whose edges moved.
+    pub fn line_dragged(&self, i: usize, edges: [bool; 4], dx: f64, dy: f64, near: f64) -> (Vec<Rect>, Vec<usize>) {
+        let lines: Vec<Vec<(usize, usize)>> = (0..4).map(|e| if edges[e] { self.on_line(i, e) } else { Vec::new() }).collect();
+        let mut moved: Vec<usize> = vec![i];
+        moved.extend(lines.iter().flatten().map(|(j, _)| *j));
+        moved.dedup();
+        let start = self.panels[i];
+        let aimed = self.resized_past(i, start, edges, dx, dy, near, &moved);
+        let at = |r: &Rect, e: usize| [r.x, r.y, r.right(), r.bottom()][e];
+        let shift = |r: &mut Rect, e: usize, d: f64| match e {
+            0 => { r.x += d; r.w -= d }
+            1 => { r.y += d; r.h -= d }
+            2 => r.w += d,
+            _ => r.h += d,
+        };
+        let mut out = self.panels.clone();
+        for e in (0..4).filter(|e| edges[*e]) {
+            let (mut least, mut most) = (f64::NEG_INFINITY, f64::INFINITY);
+            for &(j, edge) in &lines[e] {
+                let size = if e % 2 == 1 { self.panels[j].h } else { self.panels[j].w };
+                if edge < 2 { most = most.min(size - MIN) } else { least = least.max(MIN - size) }
+            }
+            let d = at(&aimed, e) - at(&start, e);
+            let d = if least <= most { d.clamp(least, most) } else { 0.0 };
+            shift(&mut out[i], e, d);
+            for &(j, edge) in &lines[e] {
+                shift(&mut out[j], edge, d);
+            }
+        }
+        (out, moved)
+    }
+
     /// The lines panel `skip`'s edges snap to: ((for a left edge, for a
     /// right edge), (for a top edge, for a bottom edge)).
     #[allow(clippy::type_complexity)]
@@ -1561,7 +1718,12 @@ impl Layout {
     /// sit on at `r`: (true for an up-and-down line at x, false for a level
     /// one at y), so the line an edge caught on can be drawn while dragged.
     pub fn snapped_on(&self, i: usize, r: Rect, edges: [bool; 4]) -> Vec<(bool, f64)> {
-        let (xs, ys) = self.lines(i);
+        self.snapped_on_past(r, edges, &[i])
+    }
+
+    /// `snapped_on`, with the panels in `skip` giving no lines.
+    pub fn snapped_on_past(&self, r: Rect, edges: [bool; 4], skip: &[usize]) -> Vec<(bool, f64)> {
+        let (xs, ys) = self.lines(skip);
         let on = |v: f64, lines: &[f64]| lines.iter().any(|l| (l - v).abs() < 0.5);
         let mut found = Vec::new();
         if edges[0] && on(r.x, &xs.0) { found.push((true, r.x)) }
@@ -1571,11 +1733,11 @@ impl Layout {
         found
     }
 
-    fn lines(&self, skip: usize) -> ((Vec<f64>, Vec<f64>), (Vec<f64>, Vec<f64>)) {
+    fn lines(&self, skip: &[usize]) -> ((Vec<f64>, Vec<f64>), (Vec<f64>, Vec<f64>)) {
         let mut xs = (vec![MARGIN], vec![self.width - MARGIN]);
         let mut ys = (vec![MARGIN], vec![self.height - MARGIN]);
         for (j, o) in self.panels.iter().enumerate() {
-            if j == skip {
+            if skip.contains(&j) {
                 continue;
             }
             xs.0.extend([o.x, o.right() + GUTTER]);
@@ -1817,14 +1979,42 @@ pub fn renumbered(name: &str, n: usize) -> Option<String> {
     (digits > 0).then(|| format!("{word}{n}{}", &after[digits..]))
 }
 
+/// A cover page ("Cover"): it has no page number, so the page after it is
+/// Page 1.
+pub fn is_cover(name: &str) -> bool {
+    name.trim().eq_ignore_ascii_case(crate::comic_script::COVER)
+}
+
+/// The page number of each place, in order: covers take none, every
+/// other page counts ("Cover", "Page 1", "Kitchen", "Page 3").
+pub fn page_numbers<S: AsRef<str>>(names: &[S]) -> Vec<usize> {
+    let mut n = 0;
+    names.iter().map(|name| { if !is_cover(name.as_ref()) { n += 1 } n.max(1) }).collect()
+}
+
+/// The number the Assistant's steps call the page at `index`: its page
+/// number, and 0 for a cover.
+pub fn step_number<S: AsRef<str>>(names: &[S], index: usize) -> usize {
+    match names.get(index) {
+        Some(name) if is_cover(name.as_ref()) => 0,
+        _ => names.iter().take(index + 1).filter(|name| !is_cover(name.as_ref())).count(),
+    }
+}
+
+/// The place of the page the Assistant's steps call `number` (0: the cover).
+pub fn step_place<S: AsRef<str>>(names: &[S], number: usize) -> Option<usize> {
+    (0..names.len()).find(|&i| step_number(names, i) == number)
+}
+
 /// After pages are moved: each page named "Page N…" takes the number of its
-/// place in the reading order. Pages with other names (a cover) keep them
-/// but still count as a place. Returns (old name, new name) for each page
-/// renamed.
+/// place in the reading order. Pages with other names keep them but still
+/// count as a place; a cover does not count. Returns (old name, new name)
+/// for each page renamed.
 pub fn renumber_pages(data: &Path) -> io::Result<Vec<(String, String)>> {
     let all = pages(data);
+    let numbers = page_numbers(&all.iter().map(|p| p.name.as_str()).collect::<Vec<_>>());
     let mut changed: Vec<(Page, String)> = all.iter().enumerate()
-        .filter_map(|(i, page)| renumbered(&page.name, i + 1).filter(|new| *new != page.name).map(|new| (page.clone(), new)))
+        .filter_map(|(i, page)| renumbered(&page.name, numbers[i]).filter(|new| *new != page.name).map(|new| (page.clone(), new)))
         .collect();
     // A page that keeps its name keeps its file: a rename onto that file
     // would write over it (" Page 2" is not numbered, its file is Page 2.json).
@@ -2110,9 +2300,17 @@ pub fn new_page(data: &Path, from: &Page) -> std::io::Result<Page> {
         taken.iter().any(|t| t.strip_prefix(&start).is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_digit())))
     };
     // Goes at the end, so the number after the page count, or the next free
-    // one: Cover, Page 2, Page 3 gets Page 4, never a freed Page 1.
-    let n = (pages(data).len() + 1..).find(|&n| !has(n)).unwrap_or(1);
-    let mut page = Page::new(&format!("Page {n}"), from.layout.clone());
+    // one: Cover, Page 1, Page 2 gets Page 3 (a cover has no number);
+    // Page 1, Page 3 gets Page 4, never a freed Page 2.
+    let counted = pages(data).iter().filter(|p| !is_cover(&p.name)).count();
+    let n = (counted + 1..).find(|&n| !has(n)).unwrap_or(1);
+    // After the cover, the first preset of the page's size, not the cover's one panel.
+    let layout = if is_cover(&from.name) {
+        presets_for(from.layout.width, from.layout.height).remove(0)
+    } else {
+        from.layout.clone()
+    };
+    let mut page = Page::new(&format!("Page {n}"), layout);
     page.cast = from.cast.clone();
     page.relation = from.relation.clone();
     page.art_text = from.art_text;

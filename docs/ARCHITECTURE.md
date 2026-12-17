@@ -20,7 +20,7 @@ scripts/         make the icon and the starter characters
 docs/wiki/       the user manual; the GitHub wiki is a copy of this folder
 ```
 
-Run from source with `launch.bat` (or `cargo run -p prompt2panel` in `rust/`). Tests: `cargo test` in `rust/`, and `node --test rust/app/tests/comic-lettering.cjs` (both: `npm test`).
+Run from source with `launch.bat` (or `cargo run -p prompt2panel` in `rust/`). Tests: `cargo test` in `rust/`, and `node --test rust/app/tests/comic-lettering.cjs` (both: `npm test`). To try the running app as a person would, see the head of `rust/app/tests/person.mjs`.
 
 User data is always in `%APPDATA%\prompt2panel\data`, also when run from source. `--user-data-dir=<folder>` points the app at another folder; use that for any experiment.
 

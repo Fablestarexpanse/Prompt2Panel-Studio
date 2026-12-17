@@ -4,14 +4,46 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Page tab, Frames**: drag the line between panels. The panels on both sides follow and the gutter keeps its width; a line can be grabbed from the gutter without choosing a panel first, and lights up under the pointer. Hold Alt to change one panel alone.
+- **Assistant**: the seconds count up beside "Writing…", so a model that thinks before it answers does not look stuck.
+- **For testing**: `rust/app/tests/person.mjs` drives the running app the way a person does (finds things by the words on them, scrolls, clicks, types) and notes what a person would trip on: faint words, cut-off words, small targets, a click that changes nothing.
+- **Assistant, step by step**: change a step's words before Go: the new shot on a Revise card, the page's script on a Write card.
+- **Assistant, step by step**: the characters ticked under Cast are written by @ name and join the cast of the pages that name them. With none ticked the model is told to describe each person in the same words in every shot.
+- **Assistant, step by step**: a drawing step in a comic with no look set says so on its card, with a link to Style Lab.
+- **Assistant, Revise the open page**: an Undo button beside Applied.
+- **Import script**: a new comic made from a script starts on a Cover with its title, as New comic does.
+- **Page tab, Frames**: a "Start from" row shows the starting layouts as small pictures; one click lays the page out.
+- **Assistant, step by step, can make a comic from an empty one**: a Write step puts a whole page's shots and lettering on the page and adds the page when it is the next one; an Undo step takes a change back.
+- **Assistant, step by step**: the newest step's row has Try again (after a failure), Again (after a drawing step) or Undo (after a change to the page); an error after a step has Ask again. The view goes to the Page tab when a step runs.
+- **New comic starts on a Cover**: one panel with the comic's title as Title lettering; the next page added is Page 1, in the usual layout. A page named Cover no longer takes a page number: Cover, Page 1, Page 2.
+- **Assistant, step by step**: a Layout step gives a page another number of panels.
+- **Settings**: Text size (Small to Larger, the whole window), a Light theme, Stop a run after (ComfyUI runs), Give up an answer after (Assistant), and Move data folder (copies the library to an empty folder, checks it, and uses it; the old copy stays).
+- **Reference pictures in page art**: each character drawn on a page (or in the panel, drawn panel by panel) sends their first reference picture with new art, named in the prompt, so they look as in it. A box in the Art card turns it off. Ideogram 4.6 and its family only.
+
 ### Changed
 
+- **Page tab, Frames**: Add panel puts the new panel at the end of the page and the others make room; it used to land in the middle, over them. A panel is moved by dragging only once it is chosen: the first press chooses it.
+- **Assistant**: the Cast list shows the characters already on the open comic's pages as ticked, and folds away when a message is sent; the conversation keeps at least a third of the panel.
+- **Assistant, step by step**: the cover's script is headed "Cover", so the page written after it is Page 1.
+- **Page tab**: a page with no art shows only what helps before the first render (three numbered steps on the page, Prompt and run); Art, Fit to render, Replace characters, Remove text and Approve appear with the first render.
 - **Characters, Make a reference picture**: the size is picked from three tiles with their shape (Portrait, Square, Wide) instead of typed.
 - **Tour**: thirteen short steps in the order a comic is made, now with Characters, Edit and the Assistant; the Generate step also finds a page drawn panel by panel.
 - **Wiki**: a new page, *Your First Comic*, makes a two-page example comic step by step, and every guide page now opens with an annotated picture of its tab.
 
 ### Fixed
 
+- **Light theme**: words that were white or pale on a light ground are dark now: plain buttons, a toolbar button under the pointer, dialog and tour headings, error messages, the Stop button on a step, @ names, the "making art" box, the four art tiles under the pointer, the Edit tool groups' names, and the "no tools" badge in Settings.
+- **Page tab, Art**: the hints on the four art tiles wrap instead of being cut off when the Assistant is open.
+- **Assistant, step by step**: writing the cover without a Title line removed the title from it.
+- **Final proof**: page cards read "1 · Cover", "2 · Page 1". A cover and a "Page N" now show their name alone.
+- **Assistant, step by step**: when the model wrote two steps in one answer ("revise…", then "redraw…") only the last ran, so the panel was redrawn from its old shot. The first step runs now and the rest is dropped.
+- **Assistant, step by step**: a Redraw that failed (ComfyUI not running) left the page switched to Panel by panel.
+- **Assistant, step by step**: with "unload after every answer" on, the request after a quick step could reach the server while it was still unloading and the chat stopped on "Model is unloaded". It waits and asks again.
+- **Assistant**: in a comic just made (nothing written or drawn yet), a script it writes is put in that comic by default instead of a second comic of the same name.
+- **Assistant, Revise the open page**: asking for another number of panels ("make this a 3-panel page") was sent back to the model until it wrote the page's old count. It is now accepted, and the page is laid out again for it when applied.
+- **Assistant**: a message with "picture", "image" or "render" in it ticked Show it the page, and on a page with nothing drawn yet the message was refused. It now goes without a picture.
 - **Characters** opened from Style Lab showed a blank page: Style Lab's layout stayed on and hid it.
 - **Tour**: Next on the Characters, Edit and Final proof steps now opens that tab; before, Characters stayed blank until another tab was opened.
 - **Characters, Make a reference picture**: shown for a new character too (it is saved when Make tries is pressed); tries can be viewed full size and deleted; the picture's size can be picked; a saved style can be used instead of the comic's.

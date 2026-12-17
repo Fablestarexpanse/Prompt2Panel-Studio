@@ -11,12 +11,16 @@ use std::{io::Read, path::PathBuf};
 /// Whether a script goes into the open comic unless the user says
 /// otherwise: when it has Place lines, or when it was written for the comic
 /// being worked on (it starts after Page 1). A script starting at Page 1
-/// with no Place lines is a new comic, wherever it was written.
-fn into_open_first(script: &comic_script::Script, in_comic: bool) -> bool {
+/// with no Place lines is a new comic, wherever it was written, unless
+/// the open comic (`open`: its title, and whether nothing is written or
+/// drawn in it yet) has the script's title or is still empty: a comic
+/// just made, waiting for its pages.
+fn into_open_first(script: &comic_script::Script, in_comic: bool, open: Option<&(String, bool)>) -> bool {
     let placed = script.places.iter().any(|place| *place != comic_script::Place::End);
     let first = script.pages.first().map(|page| page.name.as_str()).unwrap_or_default();
     let starts_new = first == "Page 1" || first.starts_with("Page 1 ");
-    placed || (in_comic && !starts_new)
+    let waiting = open.is_some_and(|(title, empty)| *empty || title.trim().eq_ignore_ascii_case(script.title.trim()));
+    placed || (in_comic && (!starts_new || waiting))
 }
 
 #[component]
@@ -46,6 +50,12 @@ pub fn ImportScript(
     // the Comic view is open (pages written for the comic being worked on).
     let mut into_open = use_signal(|| None::<bool>);
     let in_comic = *use_context::<crate::ui::Ui>().comic_view.peek();
+    // The open comic's title, and whether it has no shot and no render yet.
+    let waiting = use_hook(|| open_comic.as_ref().map(|(_, data, title, _)| {
+        let empty = p2p_core::comic::pages(data).iter()
+            .all(|page| page.texts.iter().all(|shot| shot.trim().is_empty()) && p2p_core::comic::renders(data, page.id()).is_empty());
+        (title.clone(), empty)
+    }));
     // Per script page, what the user picked: "end", "first", "after:<id>"
     // or "replace:<id>". A page not picked follows its Place line.
     let mut picked = use_signal(std::collections::HashMap::<usize, String>::new);
@@ -159,7 +169,7 @@ pub fn ImportScript(
                         let layout = &page.layout;
                         let order = layout.reading_order();
                         let script_pages: Vec<String> = script.pages.iter().map(|p| p.name.clone()).collect();
-                        let into = into_open().unwrap_or(into_open_first(script, in_comic));
+                        let into = into_open().unwrap_or(into_open_first(script, in_comic, waiting.as_ref()));
                         let spots: Vec<String> = open_comic.as_ref().map(|(_, _, _, existing)| spot_values(&script.places, existing, &picked.read())).unwrap_or_default();
                         let becomes = open_comic.as_ref().map(|(_, _, _, existing)| becomes(&script_pages, existing, &spots)).unwrap_or_default();
                         rsx! {
@@ -302,7 +312,7 @@ pub fn ImportScript(
                                     }
                                 }
                             }
-                            match open_comic.as_ref().filter(|_| into_open.peek().unwrap_or(into_open_first(&script, in_comic))) {
+                            match open_comic.as_ref().filter(|_| into_open.peek().unwrap_or(into_open_first(&script, in_comic, waiting.as_ref()))) {
                                 Some((id, data, _, existing)) => {
                                     let values = spot_values(&script.places, existing, &picked.peek());
                                     if let Some((i, name)) = values.iter().enumerate().find_map(|(i, value)| value.strip_prefix("missing:").map(|name| (i, name))) {
@@ -319,7 +329,16 @@ pub fn ImportScript(
                                         }).collect();
                                     p2p_core::comic::place_pages(data, &pages, &spots).map(|()| (id.clone(), true))
                                 }
-                                None => comic_projects::create_with_pages(&library, &script.title, &script.style, &pages, script.book.clone()).map(|id| (id, false)),
+                                None => {
+                                    // A new comic starts on a cover, as New comic's does,
+                                    // unless the script brings its own.
+                                    let mut pages = pages.clone();
+                                    if let Some(first) = pages.first().filter(|_| !pages.iter().any(|page| p2p_core::comic::is_cover(&page.name))) {
+                                        let cover = p2p_core::comic_script::cover_page(&script.title, &first.layout);
+                                        pages.insert(0, cover);
+                                    }
+                                    comic_projects::create_with_pages(&library, &script.title, &script.style, &pages, script.book.clone()).map(|id| (id, false))
+                                }
                             }
                         };
                         match result {
@@ -328,7 +347,7 @@ pub fn ImportScript(
                         }
                     },
                     {
-                        let first = preview.read().as_ref().is_some_and(|script| into_open_first(script, in_comic));
+                        let first = preview.read().as_ref().is_some_and(|script| into_open_first(script, in_comic, waiting.as_ref()));
                         if open_comic.is_some() && into_open().unwrap_or(first) { "Add to comic" } else { "Create comic" }
                     }
                 }
@@ -358,6 +377,10 @@ fn becomes(names: &[String], existing: &[(String, String)], spots: &[String]) ->
             }
         }
     }
+    // Page numbers by place; a cover has none.
+    let name_of = |id: &String| id.strip_prefix('\u{0}').and_then(|i| i.parse::<usize>().ok()).and_then(|i| names.get(i))
+        .or_else(|| existing.iter().find(|(known, _)| known == id).map(|(_, name)| name)).cloned().unwrap_or_default();
+    let numbers = p2p_core::comic::page_numbers(&order.iter().map(name_of).collect::<Vec<_>>());
     names.iter().enumerate().map(|(i, name)| {
         let spot = spots.get(i).map_or("end", String::as_str);
         if let Some(id) = spot.strip_prefix("replace:") {
@@ -365,7 +388,7 @@ fn becomes(names: &[String], existing: &[(String, String)], spots: &[String]) ->
         }
         let me = format!("\u{0}{i}");
         order.iter().position(|id| *id == me)
-            .and_then(|at| p2p_core::comic::renumbered(name, at + 1))
+            .and_then(|at| p2p_core::comic::renumbered(name, numbers[at]))
             .unwrap_or_else(|| name.clone())
     }).collect()
 }

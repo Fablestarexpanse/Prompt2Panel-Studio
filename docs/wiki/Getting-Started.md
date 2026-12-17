@@ -29,13 +29,18 @@ Your data is kept outside that folder: see [Data and Backup](Data-and-Backup).
 
 [Your First Comic](Your-First-Comic) goes through a whole comic with a picture of each step. In short:
 
-1. In **Start**, press **New comic…** and give it a name, or **Import script…** to bring in a script you have.
+1. In **Start**, press **New comic…** and give it a name (it starts on a one-panel Cover with the title), or **Import script…** to bring in a script you have.
 2. In **Style Lab**, pick a workflow, write a test subject and a look, press **Generate test**, and when you like a test press **Use settings for comic**.
 3. In **Characters**, make the cast; in **Page**, lay out the panels, put the characters in them and describe each shot.
 4. Press **Generate page** in **Page**, fix what needs fixing in **Edit**, letter it in **Lettering**, and approve and export it in **Final proof**.
 
 The [Comic Pages](Comic-Pages) guide goes through each tab. A new library starts with four example characters; they are ordinary files, to edit or delete.
 
-**Settings…** in the app menu (☰ at the bottom of the rail), or the gear under it, gathers the choices in one place: the ComfyUI address, the Assistant with every model server it can reach and their models, the page format a new comic starts on, where your data is kept, backups, and the version you are running.
+**Settings…** in the app menu (☰ at the bottom of the rail), or the gear under it, gathers the choices in one place: the ComfyUI address, the Assistant with every model server it can reach and their models, the page format a new comic starts on, where your data is kept, backups, and the version you are running. It also has:
+
+- **Text size** (Small, Normal, Large, Larger) for the whole window, and **Theme** (Dark or Light).
+- **Stop a run after**: a ComfyUI run that takes longer is stopped and taken off ComfyUI's queue. No limit unless you pick one.
+- **Give up an answer after**: how long the Assistant waits when its model server sends nothing (10 minutes unless changed).
+- **Move data folder…**: see [Data and Backup](Data-and-Backup).
 
 The first start offers a short tour. **Restart tour** in the app menu runs it again.

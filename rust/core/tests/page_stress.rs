@@ -540,7 +540,8 @@ fn renumber_with_cover_and_gaps() {
     }
     comic::renumber_pages(data).unwrap();
     check(data);
-    assert_eq!(names(data), ["Cover", "Page 2", "Page 3", "Page 4"]);
+    // The cover has no number.
+    assert_eq!(names(data), ["Cover", "Page 1", "Page 2", "Page 3"]);
     let texts: Vec<String> = comic::pages(data).iter().map(|p| p.text(0).to_string()).collect();
     assert_eq!(texts, ["Cover", "Page 2", "Page 5", "Page 9"]);
 }
@@ -687,9 +688,8 @@ fn many_moves_then_new_page_and_duplicate() {
     assert_eq!(comic::pages(data)[2].id(), copy.id());
 }
 
-/// After a cover is added and pages renumbered (the cover counts as place
-/// 1), "Page 1" is free, so new_page names the new last page "Page 1": the
-/// comic reads Cover, Page 2, Page 3, Page 1. Expected: the next number.
+/// A cover has no page number: with a cover and two pages, the pages stay
+/// Page 1 and Page 2, and a new page is Page 3.
 #[test]
 fn new_page_after_a_cover_takes_the_next_number() {
     let tmp = tempfile::tempdir().unwrap();
@@ -700,11 +700,11 @@ fn new_page_after_a_cover_takes_the_next_number() {
     app_place(data, "Cover", 0);
     // "Cover" already sorts first, so no move happened; the next move renumbers.
     comic::renumber_pages(data).unwrap();
-    assert_eq!(names(data), ["Cover", "Page 2", "Page 3"]);
+    assert_eq!(names(data), ["Cover", "Page 1", "Page 2"]);
     let fresh = app_new_page(data, &made[0]);
     check(data);
     assert_eq!(comic::pages(data).last().unwrap().id(), fresh.id());
-    assert_eq!(fresh.name, "Page 4", "order reads {:?}", names(data));
+    assert_eq!(fresh.name, "Page 3", "order reads {:?}", names(data));
 }
 
 /// Delete Page 2 of 3, then New page: it takes the freed "Page 2" but goes

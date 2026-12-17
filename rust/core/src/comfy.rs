@@ -437,6 +437,51 @@ pub fn loads_moss(workflow: &Map<String, Value>) -> bool {
         })
 }
 
+/// Feed `count` reference pictures to a Flux 2 family graph (Ideogram 4.6,
+/// Flux 2): ComfyUI's ReferenceMultiLatent goes between the prompt and every
+/// BasicGuider, with a LoadImage for each picture. Returns the LoadImage
+/// node ids, in order, to put the uploaded pictures in; None when the graph
+/// is not one that reads reference pictures this way (no Flux 2 empty latent,
+/// no BasicGuider fed a prompt, or no VAE), and then it is left unchanged.
+pub fn add_reference_pictures(workflow: &mut Map<String, Value>, count: usize) -> Option<Vec<String>> {
+    if count == 0 {
+        return None;
+    }
+    let class = |node: &Value| node["class_type"].as_str().unwrap_or("").to_string();
+    if !workflow.values().any(|n| class(n) == "EmptyFlux2LatentImage") {
+        return None;
+    }
+    let vae = workflow.iter().find_map(|(id, n)| match class(n).as_str() {
+        "VAELoader" => Some(json!([id, 0])),
+        "CheckpointLoaderSimple" => Some(json!([id, 2])),
+        _ => None,
+    })?;
+    let guiders: Vec<String> = workflow.iter()
+        .filter(|(_, n)| class(n) == "BasicGuider" && n["inputs"]["conditioning"].is_array())
+        .map(|(id, _)| id.clone()).collect();
+    if guiders.is_empty() {
+        return None;
+    }
+    let free = |taken: &Map<String, Value>, from: usize| (from..).map(|n| n.to_string()).find(|id| !taken.contains_key(id)).unwrap_or_default();
+    let mut loads = Vec::new();
+    for _ in 0..count {
+        let id = free(workflow, 7000);
+        workflow.insert(id.clone(), json!({"class_type": "LoadImage", "inputs": {"image": ""}, "_meta": {"title": "Character reference"}}));
+        loads.push(id);
+    }
+    for guider in guiders {
+        let prompt = workflow[&guider]["inputs"]["conditioning"].clone();
+        let mut inputs = json!({"positive": prompt, "resolution": "resize", "resolution.megapixels": 1.0, "vae": vae});
+        for (i, load) in loads.iter().enumerate() {
+            inputs[format!("images.image{i}")] = json!([load, 0]);
+        }
+        let id = free(workflow, 7100);
+        workflow.insert(id.clone(), json!({"class_type": "ReferenceMultiLatent", "inputs": inputs, "_meta": {"title": "Character references"}}));
+        workflow[&guider]["inputs"]["conditioning"] = json!([id, 0]);
+    }
+    Some(loads)
+}
+
 pub fn put_canvas_size(workflow: &mut Map<String, Value>, size: CanvasSize) -> Option<()> {
     if !size.valid() {
         return None;

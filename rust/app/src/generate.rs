@@ -1260,6 +1260,32 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
             ui.toast("info", format!("Page size not applied: this workflow has no image size Prompt2Panel can set, so the picture comes out at the workflow's own size, not the page's {width:.0} × {height:.0}. Lettering placed by hand may not line up."));
         }
     }
+    // New art of a page goes with the reference picture of each character
+    // drawn in it (the whole page, or the one panel), when the workflow can
+    // read them and the page has not turned them off.
+    let mut art_uploads: Vec<(String, std::path::PathBuf)> = Vec::new();
+    if let Some(run) = comic.as_ref().filter(|run| run.input_render.is_none() && run.style_test.is_none() && run.swap.is_none()) {
+        let library = ui.data.peek().clone();
+        let people = p2p_core::characters::load(&library);
+        let refs: Vec<(String, std::path::PathBuf)> = p2p_core::comic::pages(&run.data).into_iter()
+            .find(|p| p.id() == run.page)
+            .filter(|page| !page.no_reference_pictures)
+            .map(|page| page.drawn_people(run.panel.map(|(i, _)| i), &people).into_iter()
+                .filter_map(|c| Some((c.get("name").trim().to_string(), c.reference_sheet_file(&library)?)))
+                .collect())
+            .unwrap_or_default();
+        if !refs.is_empty() {
+            match comfy::add_reference_pictures(&mut prepared, refs.len()) {
+                Some(loads) => {
+                    let which: Vec<String> = refs.iter().enumerate().map(|(i, (name, _))| format!("image {} is {name}", i + 1)).collect();
+                    let with = format!("Reference pictures: {}. Draw each of them as in their picture.\n\n{prompt}", which.join(", "));
+                    comfy::put_prompt(&mut prepared, &target, &with);
+                    art_uploads = loads.into_iter().zip(refs.into_iter().map(|(_, file)| file)).collect();
+                }
+                None => ui.toast("info", "This workflow takes no reference pictures, so the characters are drawn from their descriptions only. The bundled Ideogram 4.6 art workflow takes them."),
+            }
+        }
+    }
     // A Style Lab test is drawn at the comic's page size, so it shows how a
     // page will look (it ran at the Generate panel's size before).
     if let Some(run) = comic.as_ref().filter(|run| run.style_test.is_some()) {
@@ -1289,6 +1315,7 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
     let unload = crate::assistant::unload_before_generate(ui);
     let references = comic.as_ref().and_then(|run| run.swap.as_ref()).map(|run| run.references.clone()).unwrap_or_default();
     say(ui, if !references.is_empty() { "Uploading page and character sheets…" }
+        else if !art_uploads.is_empty() { "Uploading character reference pictures…" }
         else if upload.is_some() { "Uploading page to ComfyUI…" } else { "Sending to ComfyUI…" }, false);
     let style_run = style_test.is_some();
     // Run for the lifetime of the owning app state, even if the view closes.
@@ -1317,6 +1344,14 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
                 let image = upload_page(&a, file, p2p_core::images::mime_for(&filename), &filename)?;
                 if !comfy::put_input_image(&mut prepared, &(201 + i * 2).to_string(), &image) {
                     return Err("The character reference input is missing from the edit workflow.".into());
+                }
+            }
+            for (i, (node, file)) in art_uploads.iter().enumerate() {
+                let extension = file.extension().and_then(|part| part.to_str()).unwrap_or("png").to_ascii_lowercase();
+                let filename = format!("art-character-{}.{extension}", i + 1);
+                let image = upload_page(&a, file, p2p_core::images::mime_for(&filename), &filename)?;
+                if !comfy::put_input_image(&mut prepared, node, &image) {
+                    return Err("The character reference input is missing from the art workflow.".into());
                 }
             }
             post_json(&a, "/prompt", &json!({"prompt": prepared, "client_id": client}))
@@ -1377,6 +1412,21 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
             // Cancel clears `running`.
             if ui.gen.peek().running.as_deref() != Some(&id) {
                 return;
+            }
+            // Settings, Stop a run after: past it, the run is taken back.
+            let limit = crate::settings::COMFY_LIMIT_SECS.load(std::sync::atomic::Ordering::Relaxed);
+            if limit > 0 && started.elapsed().as_secs() >= limit {
+                let (a, run) = (address.clone(), id.clone());
+                let _ = tokio::task::spawn_blocking(move || {
+                    let _ = post_json(&a, "/queue", &json!({"delete": [&run]}));
+                    let _ = post_json(&a, "/interrupt", &json!({"prompt_id": run}));
+                }).await;
+                {
+                    let mut state = ui.gen.write();
+                    state.running = None;
+                    state.batch = None;
+                }
+                return say(ui, format!("Stopped after {} minutes (Settings, Stop a run after). ComfyUI was told to drop the run.", limit / 60), true);
             }
             let (a, path) = (address.clone(), format!("/history/{id}"));
             let asked = tokio::task::spawn_blocking(move || get_json(&a, &path)).await;

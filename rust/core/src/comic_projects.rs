@@ -37,7 +37,7 @@ pub fn list(library: &Path) -> Vec<(String, String)> {
 }
 
 pub fn create(library: &Path, title: &str) -> io::Result<String> {
-    let first = comic::Page::new("Page 1", comic::first_layout(library));
+    let first = crate::comic_script::cover_page(title, &comic::first_layout(library));
     create_with_pages(library, title, "", &[first], comic::Book::default())
 }
 
@@ -51,9 +51,10 @@ pub fn create_with_pages(
     let title = free_title(library, title, None)?;
     // A script that starts at a later page ("Page 3", written to follow a
     // comic's Page 2) starts this new comic at Page 1.
+    let numbers = comic::page_numbers(&pages.iter().map(|p| p.name.as_str()).collect::<Vec<_>>());
     let pages: Vec<comic::Page> = pages.iter().enumerate().map(|(i, page)| {
         let mut page = page.clone();
-        if let Some(name) = comic::renumbered(&page.name, i + 1) {
+        if let Some(name) = comic::renumbered(&page.name, numbers[i]) {
             page.name = name;
         }
         page

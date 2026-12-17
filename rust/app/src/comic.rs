@@ -1599,6 +1599,7 @@ fn ComicPageTab(
         "" => "not set".to_string(),
         scene => scene.chars().take(48).collect(),
     };
+    let panel_word = if layout.panels.len() == 1 { "panel" } else { "panels" };
     rsx! {
         section { class: "comic-card",
             div { class: "comic-row",
@@ -1631,9 +1632,9 @@ fn ComicPageTab(
                     },
                 }
             }
-            p { class: "comic-hint", "{layout.panels.len()} panels · {layout.width} × {layout.height} px" }
+            p { class: "comic-hint", "{layout.panels.len()} {panel_word} · {layout.width} × {layout.height} px" }
         }
-        {fold(folds, 0, "comicFoldLayout", "Layout and format", format!("{} · {}", layout.name, if layout.rtl { "right to left" } else { "left to right" }))}
+        {fold(folds, 0, "comicFoldLayout", "Layout and format", format!("{}{}", layout.name, if layout.rtl { " · right to left" } else { "" }))}
         if folds()[0] {
             div { class: "comic-layout-controls",
                 section { class: "comic-card",
@@ -2226,7 +2227,26 @@ fn PanelArtBox(store: PageStore, project: Signal<String>, busy: bool) -> Element
             }
         });
     };
+    // The people drawn on this page who have a reference picture: sent with
+    // new art unless the box is unticked.
+    let with_refs: Vec<String> = {
+        let library = ui.data.read().clone();
+        let people = p2p_core::characters::load(&library);
+        page.read().drawn_people(None, &people).into_iter()
+            .filter(|c| c.reference_sheet_file(&library).is_some())
+            .map(|c| c.get("name").trim().to_string()).collect()
+    };
+    let use_refs = !page.read().no_reference_pictures;
+    let refs_list = with_refs.join(", ");
     rsx! {
+        if !with_refs.is_empty() {
+            label { class: "comic-check comic-ref-check", id: "comicUseRefsLabel",
+                title: "Each character's first reference picture (Characters tab) is sent with new art, so they are drawn as in it. With Panel by panel, only the people in that panel.",
+                input { id: "comicUseRefs", r#type: "checkbox", checked: use_refs,
+                    onchange: move |e| { let on = e.checked(); change(&|p| { p.no_reference_pictures = !on; true }); } }
+                span { "Use reference pictures: {refs_list}" }
+            }
+        }
         div { class: "comic-panel-mode", role: "group", aria_label: "How the art is made",
             button { id: "comicWholePageBtn", r#type: "button", class: "control-btn", aria_pressed: "{!on}",
                 title: "Draw the whole page in one picture",
@@ -2581,12 +2601,16 @@ fn ComicGenerateFooter(
                     }
                     if tiles {
                         div { class: "comic-art-tiles", role: "group", aria_label: "Art tools",
-                            p { class: "comic-art-tools-head", "Tools for the render shown" }
+                            // A page with no render yet shows only Prompt and run: the
+                            // tools that work on a render appear with the first one.
+                            if chosen.is_some() {
+                                p { class: "comic-art-tools-head", "Tools for the render shown" }
+                            }
                             for (key, icon, name, hint) in [
                                 ("run", "sliders", "Prompt and run", format!("{mode_label} · seed {seed}")),
                                 ("swap", "users", "Replace characters", "Ideogram".to_string()),
                                 ("remove", "x-square", "Remove text", remove_model.clone()),
-                            ] {
+                            ].into_iter().filter(|(key, ..)| *key == "run" || chosen.is_some()) {
                                 // Replace and Remove work on a render: none yet, nothing to open.
                                 button { key: "{key}", r#type: "button", class: "comic-art-tile tile-{key}", id: "comicTile-{key}",
                                     aria_expanded: "{tool == Some(key)}",
@@ -2598,12 +2622,14 @@ fn ComicGenerateFooter(
                                     span { class: "comic-art-tile-hint", if key != "run" && !on_render { "Needs a render" } else { "{hint}" } }
                                 }
                             }
+                            if chosen.is_some() {
                             button { r#type: "button", class: "comic-art-tile tile-approve", id: "comicTile-approve",
                                 aria_pressed: "{approved}", title: approve_why, disabled: approve.is_none(),
                                 onclick: move |_| toggle_approve.call(()),
                                 Icon { name: "check" }
                                 span { class: "comic-art-tile-name", if approved { "Approved" } else { "Approve page" } }
                                 span { class: "comic-art-tile-hint", if approved { "Click to reopen" } else if approve.is_none() { "Needs a render" } else { "Needs review" } }
+                            }
                             }
                         }
                     }
@@ -2995,6 +3021,18 @@ async fn generate_outcome(ui: Ui) -> Result<(), String> {
     Ok(())
 }
 
+
+/// Everyone a page's shots name by @ joins its cast, so the page's Cast
+/// section shows who is drawn on it.
+fn join_cast(page: &mut Page, library: &std::path::Path) {
+    let people = p2p_core::characters::load(library);
+    let ids: Vec<String> = page.texts.iter().flat_map(|shot| p2p_core::characters::mentioned(shot, &people).0)
+        .map(|c| c.id().to_string()).collect();
+    for id in ids {
+        page.cast_add(&id);
+    }
+}
+
 /// Run one step of the Assistant's "step by step" on the open comic, through
 /// the page store, as the buttons do. What was done, or why not.
 async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::assistant::Step) -> Result<String, String> {
@@ -3003,16 +3041,33 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     let data = scope.peek().clone();
     let Some(number) = step.page() else { return Ok(String::new()) };
     let pages = comic::pages(&data);
-    let Some(target) = pages.get(number.wrapping_sub(1)).cloned() else {
-        return Err(format!("This comic has {} pages; there is no page {number}.", pages.len()));
+    // The model's number is the page's own ("Page 2"); 0 is the cover.
+    let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
+    // Write on the page one past the last adds that page first.
+    let counted = names.iter().filter(|name| !comic::is_cover(name)).count();
+    if matches!(step, Step::Write { .. }) && number == counted + 1 {
+        store.new_page();
+        if page.peek().name != format!("Page {number}") && !page.peek().name.starts_with(&format!("Page {number} ")) {
+            return Err(format!("Page {number} could not be added."));
+        }
+    }
+    let pages = comic::pages(&data);
+    let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
+    let Some(target) = comic::step_place(&names, number).and_then(|at| pages.get(at)).cloned() else {
+        return Err(if number == 0 {
+            "This comic has no cover.".to_string()
+        } else {
+            format!("This comic has {counted} numbered page{}; there is no page {number}. A write step on page {} adds it.", if counted == 1 { "" } else { "s" }, counted + 1)
+        });
     };
     if page.peek().id() != target.id() {
         store.open(target);
     }
+    let shown = if number == 0 { "The cover".to_string() } else { format!("Page {number}") };
     let id = page.peek().id().to_string();
     let order = page.peek().layout.reading_order();
     let panel_index = |panel: usize| order.get(panel.wrapping_sub(1)).copied()
-        .ok_or_else(|| format!("Page {number} has {} panels; there is no panel {panel}.", order.len()));
+        .ok_or_else(|| format!("{shown} has {} panels; there is no panel {panel}.", order.len()));
     let busy = || if ui.gen.peek().busy() || ui.gen.peek().batch.is_some() { Err("A run is going already; wait for it or stop it first.".to_string()) } else { Ok(()) };
     let newest = |data: &std::path::Path| comic::renders(data, &id).into_iter().next();
     let mut show = move |render: String| {
@@ -3021,7 +3076,44 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     };
     match step {
         Step::Done => Ok(String::new()),
-        Step::Open { .. } => Ok(format!("Page {number} is open.")),
+        Step::Open { .. } => Ok(format!("{shown} is open.")),
+        Step::Write { script, .. } => {
+            let mut revised = p2p_core::comic_script::parse(&p2p_core::assistant::page_script(&script)).map_err(|e| e.to_string())?
+                .pages.into_iter().next().ok_or("The script has no page.")?;
+            // A cover written without lettering keeps the title it has.
+            if number == 0 && (0..revised.layout.panels.len()).all(|i| revised.lettering(i).is_empty()) {
+                let (from, to) = (page.peek().layout.reading_order(), revised.layout.reading_order());
+                for (from, to) in from.into_iter().zip(to) {
+                    let rows = page.peek().lettering(from).to_vec();
+                    revised.edit_lettering(to, |kept| *kept = rows);
+                }
+            }
+            p2p_core::comic_script::revise(&mut page.write(), &revised)?;
+            join_cast(&mut page.write(), &ui.data.peek());
+            store.save_page();
+            let now = page.peek();
+            let words: usize = (0..now.layout.panels.len()).map(|i| now.lettering(i).len()).sum();
+            Ok(format!("{shown} now has {} and {words} lettering piece{}. Nothing is drawn yet.",
+                if now.layout.panels.len() == 1 { "1 panel with its shot".to_string() } else { format!("{} panels with their shots", now.layout.panels.len()) },
+                if words == 1 { "" } else { "s" }))
+        }
+        Step::Undo { .. } => {
+            if store.undo.peek().is_empty() {
+                return Err(format!("There is nothing to undo on {}: Undo reaches changes made since the page was opened.", shown.to_lowercase()));
+            }
+            store.step(true);
+            let shots: Vec<String> = page.peek().layout.reading_order().iter().enumerate()
+                .map(|(n, &i)| format!("panel {}: {}", n + 1, page.peek().text(i))).collect();
+            Ok(format!("The last change to {} was taken back. Its shots now: {}", shown.to_lowercase(), shots.join("; ")))
+        }
+        Step::Layout { panels, .. } => {
+            let (w, h) = (page.peek().layout.width, page.peek().layout.height);
+            page.write().set_layout(p2p_core::comic_script::layout_for(panels, w, h));
+            store.save_page();
+            let shots: Vec<String> = page.peek().layout.reading_order().iter().enumerate()
+                .map(|(n, &i)| format!("panel {}: {}", n + 1, page.peek().text(i))).collect();
+            Ok(format!("{shown} now has {panels} panels. Shots in reading order: {}", shots.join("; ")))
+        }
         Step::Revise { panel, shot, .. } => {
             let i = panel_index(panel)?;
             {
@@ -3030,6 +3122,7 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
                     p.texts.resize(i + 1, String::new());
                 }
                 p.texts[i] = shot.clone();
+                join_cast(&mut p, &ui.data.peek());
             }
             store.save_page();
             Ok(format!("Panel {panel}'s shot is now: {shot}"))
@@ -3056,13 +3149,21 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
         Step::Redraw { panel, .. } => {
             busy()?;
             let i = panel_index(panel)?;
-            if !page.peek().panel_by_panel {
+            let was_whole = !page.peek().panel_by_panel;
+            if was_whole {
                 page.write().panel_by_panel = true;
                 store.save_page();
             }
             let before = page.peek().panel_art.iter().find(|art| art.panel == i).and_then(|art| art.chosen.clone());
             crate::generate::generate_panels(ui, data.clone(), id.clone(), vec![i]);
-            generate_outcome(ui).await?;
+            if let Err(why) = generate_outcome(ui).await {
+                // Nothing was drawn: the page stays a whole-page page.
+                if was_whole && page.peek().id() == id {
+                    page.write().panel_by_panel = false;
+                    store.save_page();
+                }
+                return Err(why);
+            }
             // The kept try reaches the open page through its own effect.
             for _ in 0..25 {
                 if page.peek().panel_art.iter().find(|art| art.panel == i).and_then(|art| art.chosen.clone()) != before {
@@ -3098,18 +3199,18 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
             Ok("The lettering was drawn as placed, then the model redrew it: a new lettered take.".into())
         }
         Step::Check { .. } => {
-            let render = newest(&data).ok_or(format!("Page {number} has no render to check yet."))?;
+            let render = newest(&data).ok_or(format!("{shown} has no render to check yet."))?;
             show(render.id);
             Ok(String::new())
         }
         Step::Approve { .. } => {
-            let render = newest(&data).ok_or(format!("Page {number} has no render to approve yet."))?;
+            let render = newest(&data).ok_or(format!("{shown} has no render to approve yet."))?;
             let mut updated = page.peek().clone();
             updated.approve_render(&data, &render.id).and_then(|()| comic::save_page(&data, &updated)).map_err(|e| e.to_string())?;
             page.set(updated);
             show(render.id);
             rail_version.with_mut(|version| *version = version.wrapping_add(1));
-            Ok(format!("Page {number}'s newest render is approved."))
+            Ok(format!("{shown}'s newest render is approved."))
         }
     }
 }
@@ -3211,7 +3312,14 @@ fn ComicStage(
     let editable_art = |render: &&comic::Render| page.read().lettering_plan(render).is_some_and(|plan| plan.editable);
     let mut start = move |e: MouseEvent, panel: usize, edges: Option<[bool; 4]>| {
         e.stop_propagation();
+        // A press on a panel that is not chosen chooses it; only a chosen
+        // panel is moved by dragging it, so a stray drag does not slide a
+        // panel over its neighbours. Its sides can be dragged at once.
+        let chosen = *selected.peek() == Some(panel);
         selected.set(Some(panel));
+        if edges.is_none() && !chosen {
+            return;
+        }
         let at = e.client_coordinates();
         let rect = page.peek().layout.panels[panel];
         // Held at once, so letting go always ends it; it moves nothing until
@@ -3277,10 +3385,12 @@ fn ComicStage(
                         button { id: "comicFramesBtn", class: "control-btn", aria_pressed: "{!show_render}",
                             title: "The panel frames, to draw and split them",
                             onclick: move |_| render_view.set(Some(false)), "Frames" }
+                        // No art yet: Frames is all there is to show.
+                        if chosen.is_some() || page.read().panel_by_panel {
                         button { id: "comicArtBtn", class: "control-btn", aria_pressed: "{show_render}",
-                            disabled: chosen.is_none() && !page.read().panel_by_panel,
                             title: if chosen.is_some() { "The chosen render, to see the art before lettering" } else if page.read().panel_by_panel { "The page with each panel's own art" } else { "No art yet: Generate page first" },
                             onclick: move |_| render_view.set(Some(true)), "Art" }
+                        }
                     }
                     button { id: "comicSnapBtn", class: "control-btn", aria_pressed: "{(store.snap)()}",
                         title: "Snap panel edges to the page margin and to other panels while you drag them; off to place them freely, across other panels too (Alt skips it for one drag)",
@@ -3307,8 +3417,8 @@ fn ComicStage(
                             }
                         },
                         Icon { name: "rotate-ccw" } " Reset panels" }
+                    if chosen.is_some() {
                     button { id: "comicFitPanelsBtn", class: "control-btn",
-                        disabled: chosen.is_none(),
                         title: "Find the panels the model drew in the render shown and move the page's frames onto them (Undo or Reset panels bring them back)",
                         onclick: {
                             let render = chosen.map(|r| r.id.clone());
@@ -3348,6 +3458,7 @@ fn ComicStage(
                             }
                         },
                         Icon { name: "maximize" } " Fit to render" }
+                    }
                     if show_render {
                         span { class: "comic-hint",
                             if page.read().panel_by_panel { "Drag a corner or edge of the chosen panel to resize it; Frames for the rest." }
@@ -3356,11 +3467,45 @@ fn ComicStage(
                 }
             }
             if !show_render && !lettering_preview() && !edit_view() {
+                // The starting layouts as pictures: one click lays the page
+                // out; shots and lettering follow in reading order.
+                div { id: "comicLayoutTiles", class: "comic-row comic-layout-tiles", role: "group", aria_label: "Start from a layout",
+                    span { class: "comic-hint", "Start from" }
+                    for preset in comic::presets_for(lw, lh) {
+                        button {
+                            key: "{preset.name}",
+                            r#type: "button",
+                            class: if preset.panels == layout.panels { "comic-layout-tile chosen" } else { "comic-layout-tile" },
+                            title: "{preset.name}: lay the page out like this. Shots and lettering move along in reading order; Undo puts it back.",
+                            aria_label: "{preset.name}",
+                            onclick: {
+                                let preset = preset.clone();
+                                let mut name = store.name;
+                                move |_| {
+                                    name.set(preset.name.clone());
+                                    selected.set(None);
+                                    change(&|p| {
+                                        p.set_layout(preset.clone());
+                                        true
+                                    });
+                                }
+                            },
+                            span { class: "comic-layout-thumb", style: "aspect-ratio: {lw} / {lh};",
+                                for (i, r) in preset.panels.iter().enumerate() {
+                                    i { key: "{i}", style: "left: {r.x / lw * 100.0}%; top: {r.y / lh * 100.0}%; width: {r.w / lw * 100.0}%; height: {r.h / lh * 100.0}%;" }
+                                }
+                            }
+                            span { class: "comic-layout-count", "{preset.panels.len()}" }
+                        }
+                    }
+                    span { class: "comic-hint", title: "Dragging an edge moves the line between panels: the panel across it gives way. Hold Alt to change one panel alone. Layouts you saved are under Layout and format.",
+                        "then drag the lines, split or add." }
+                }
                 div { class: "comic-row",
                     button {
                         id: "comicAddPanelBtn",
                         class: "control-btn",
-                        title: "Add a panel in the middle of the page",
+                        title: "Add a panel at the end of the page: the others make room for it. It is read last.",
                         onclick: move |_| {
                             let i = page.write().add();
                             selected.set(Some(i));
@@ -3618,10 +3763,10 @@ fn ComicStage(
                 div { class: "comic-stage-fit",
                 // Nothing is written on the page yet: say where to start.
                 if !panel_texts.is_empty() && empty == panel_texts.len() {
-                    p { id: "comicEmptyHint", class: "comic-empty-hint",
-                        "Click a panel and say what it shows. Or let "
-                        strong { "Start ▸ Import script" }
-                        " fill the pages from a script."
+                    ol { id: "comicEmptyHint", class: "comic-empty-hint",
+                        li { "Click a panel and say what it shows; " strong { "@name" } " puts a character in it." }
+                        li { "Press " strong { "Generate page" } " on the right." }
+                        li { "Or let " strong { "Start ▸ Import script" } " fill every page from a script." }
                     }
                 }
                 div {
@@ -3658,9 +3803,6 @@ fn ComicStage(
                                 }
                             }
                             if sel == Some(i) {
-                                for (dir, edges) in HANDLES.into_iter().filter(|(d, _)| d.len() == 1) {
-                                    span { key: "edge{dir}", class: "comic-edge {dir}", onmousedown: move |e| start(e, i, Some(edges)) }
-                                }
                                 for (dir, edges) in HANDLES {
                                     span {
                                         key: "{dir}",
@@ -3668,6 +3810,29 @@ fn ComicStage(
                                         onmousedown: move |e| start(e, i, Some(edges)),
                                     }
                                 }
+                            }
+                        }
+                    }
+                    // Every panel's sides can be dragged, chosen or not, and
+                    // from the gutter too: the line between two panels is
+                    // what a person reaches for. They lie on the sheet, not
+                    // in the panel, which cuts off what sticks out of it.
+                    for (i, p) in layout.panels.iter().copied().enumerate() {
+                        for (dir, edges) in HANDLES.into_iter().filter(|(d, _)| d.len() == 1) {
+                            span {
+                                key: "line{i}{dir}",
+                                class: "comic-line-grip {dir}",
+                                title: "Drag to move this line",
+                                style: {
+                                    let (x, y, w, h) = (p.x / layout.width * 100.0, p.y / layout.height * 100.0, p.w / layout.width * 100.0, p.h / layout.height * 100.0);
+                                    match dir {
+                                        "n" => format!("left: {x}%; width: {w}%; top: {y}%;"),
+                                        "s" => format!("left: {x}%; width: {w}%; top: {}%;", y + h),
+                                        "w" => format!("top: {y}%; height: {h}%; left: {x}%;"),
+                                        _ => format!("top: {y}%; height: {h}%; left: {}%;", x + w),
+                                    }
+                                },
+                                onmousedown: move |e| start(e, i, Some(edges)),
                             }
                         }
                     }
@@ -3735,6 +3900,9 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
     });
     let selected = use_signal(|| None::<usize>);
     let mut grab = use_signal(|| None::<Grab>);
+    // The panels as they were when the drag in `grab` began: an edge drag
+    // moves the line between panels, reckoned from there.
+    let mut drag_from = use_signal(|| None::<(Grab, Vec<Rect>)>);
     let name = use_signal(|| page.peek().layout.name.clone());
     let sheet: Signal<Option<std::rc::Rc<MountedData>>> = use_signal(|| None);
     // No inspector tabs any more: panel picking on the art is always on.
@@ -4143,6 +4311,28 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
                 if g.panel >= p.layout.panels.len() {
                     return;
                 }
+                // An edge takes its line along: the panels across the
+                // gutter give way, so no panel slides over the next. Alt
+                // drags this panel's edge alone.
+                if let Some(edges) = g.edges.filter(|_| !e.modifiers().alt()) {
+                    if drag_from.peek().as_ref().is_none_or(|(held, _)| *held != g) {
+                        drag_from.set(Some((g, p.layout.panels.clone())));
+                    }
+                    let began = comic::Layout { panels: drag_from.peek().as_ref().map(|(_, panels)| panels.clone()).unwrap_or_default(), ..p.layout.clone() };
+                    if g.panel >= began.panels.len() {
+                        return;
+                    }
+                    let (panels, moved) = began.line_dragged(g.panel, edges, dx, dy, near);
+                    if p.layout.panels == panels {
+                        return;
+                    }
+                    let on = if near > 0.0 { p.layout.snapped_on_past(panels[g.panel], edges, &moved) } else { Vec::new() };
+                    drop(p);
+                    page.write().layout.panels = panels;
+                    let mut guides = store.guides;
+                    if *guides.peek() != on { guides.set(on); }
+                    return;
+                }
                 let rect = match g.edges {
                     None => p.layout.moved(g.panel, g.start.x + dx, g.start.y + dy, near),
                     Some(edges) => p.layout.resized(g.panel, g.start, edges, dx, dy, near),
@@ -4157,6 +4347,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
                 if *guides.peek() != on { guides.set(on); }
             },
             onmouseup: move |_| {
+                drag_from.set(None);
                 if grab.take().is_some() {
                     store.guides.clone().set(Vec::new());
                     save_page();

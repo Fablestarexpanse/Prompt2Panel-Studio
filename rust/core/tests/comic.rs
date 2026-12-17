@@ -351,6 +351,67 @@ fn a_moved_panel_snaps_to_margins_edges_and_gutters_and_stays_on_the_page() {
 }
 
 #[test]
+fn a_new_panel_goes_at_the_end_and_the_others_make_room() {
+    let mut l = tiers("x", &[1, 2, 1]);
+    let before = l.clone();
+    let i = l.add();
+    assert_eq!(i, 4);
+    let new = l.panels[4];
+    assert_eq!((new.x, new.right(), new.bottom()), (MARGIN, WIDTH - MARGIN, HEIGHT - MARGIN));
+    assert!(new.h >= MIN);
+    assert_eq!(l.reading_order().last(), Some(&4), "the new panel is read last");
+    // Nothing overlaps, the first row stays on the margin, gutters stay as wide.
+    for (a, ra) in l.panels.iter().enumerate() {
+        for rb in l.panels.iter().skip(a + 1) {
+            let apart = ra.right() <= rb.x || rb.right() <= ra.x || ra.bottom() <= rb.y || rb.bottom() <= ra.y;
+            assert!(apart, "{ra:?} is over {rb:?}");
+        }
+    }
+    assert_eq!(l.panels[0].y, MARGIN);
+    assert_eq!(l.panels[1].y - l.panels[0].bottom(), GUTTER);
+    assert_eq!(new.y - l.panels[3].bottom(), GUTTER);
+    assert_eq!((l.panels[1].x, l.panels[1].w), (before.panels[1].x, before.panels[1].w), "widths are not touched");
+    // A page with no room left takes the panel in the middle, as before.
+    let mut full = tiers("x", &[1; 12]);
+    while full.panels.iter().all(|p| p.h > MIN * 1.2) && full.panels.len() < 40 { full.add(); }
+    let n = full.panels.len();
+    full.add();
+    assert_eq!(full.panels.len(), n + 1);
+}
+
+#[test]
+fn dragging_an_edge_moves_the_line_between_panels() {
+    // Three tiers: the bottom of the first is one gutter over the second.
+    let l = tiers("x", &[1, 1, 1]);
+    let (a, b, c) = (l.panels[0], l.panels[1], l.panels[2]);
+    let (after, moved) = l.line_dragged(0, [false, false, false, true], 0.0, 100.0, 0.0);
+    assert_eq!(after[0].bottom(), a.bottom() + 100.0);
+    assert_eq!((after[1].y, after[1].bottom()), (b.y + 100.0, b.bottom()), "the panel below gives way");
+    assert_eq!(after[1].y - after[0].bottom(), GUTTER);
+    assert_eq!(after[2], c);
+    assert_eq!(moved, vec![0, 1]);
+    // It stops where the panel below would be less than MIN high.
+    let (after, _) = l.line_dragged(0, [false, false, false, true], 0.0, 5000.0, 0.0);
+    assert_eq!(after[1].h, MIN);
+    assert_eq!(after[1].y - after[0].bottom(), GUTTER);
+    // Two panels over one: the line under both moves with either.
+    let l = tiers("x", &[2, 1]);
+    let (after, _) = l.line_dragged(0, [false, false, false, true], 0.0, -80.0, 0.0);
+    assert_eq!(after[0].bottom(), after[1].bottom());
+    assert_eq!(after[2].y, l.panels[2].y - 80.0);
+    // The line between the two: only they move.
+    let (after, moved) = l.line_dragged(0, [false, false, true, false], 60.0, 0.0, 0.0);
+    assert_eq!((after[0].right(), after[1].x), (l.panels[0].right() + 60.0, l.panels[1].x + 60.0));
+    assert_eq!(after[1].right(), l.panels[1].right());
+    assert_eq!(after[2], l.panels[2]);
+    assert_eq!(moved, vec![0, 1]);
+    // An edge on the page margin has nothing across it: only that panel changes.
+    let (after, moved) = l.line_dragged(2, [false, false, false, true], 0.0, -200.0, 0.0);
+    assert_eq!(after[2].bottom(), l.panels[2].bottom() - 200.0);
+    assert_eq!(moved, vec![2]);
+}
+
+#[test]
 fn a_resize_moves_only_the_dragged_edges_and_stops_at_the_minimum() {
     let mut l = tiers("x", &[1]);
     l.panels[0] = Rect { x: 16.0, y: 16.0, w: 400.0, h: 400.0 };
@@ -904,4 +965,24 @@ fn a_panel_drawn_alone_asks_for_no_space_for_balloons() {
     page.edit_lettering(0, |rows| rows.push(Lettering { kind: LetteringKind::Balloon, text: "Don't touch it.".into(), ..Lettering::default() }));
     let prompt = page.panel_prompt(0, "ink comic", &[]);
     assert!(prompt.contains("frozen face") && !prompt.contains("upper third"), "{prompt}");
+}
+
+#[test]
+fn reference_pictures_go_to_the_people_drawn_in_order_of_first_appearance() {
+    use p2p_core::{characters, comic};
+    let people = ["Rosa Quintero", "Dex Okafor", "Mira Hale"].map(|name| {
+        let mut character = characters::new_character();
+        character.data.insert("name".into(), serde_json::json!(name));
+        character
+    });
+    let mut page = Page::new("Test", tiers("test", &[1, 1]));
+    page.cast = people.iter().map(|person| comic::Cast { id: person.id().into(), note: String::new() }).collect();
+    // Without @ names, the whole cast.
+    page.texts = vec!["A street.".into(), "Rain.".into()];
+    let names = |list: Vec<&characters::Character>| list.iter().map(|c| c.get("name").to_string()).collect::<Vec<_>>();
+    assert_eq!(names(page.drawn_people(None, &people)), ["Rosa Quintero", "Dex Okafor", "Mira Hale"]);
+    // With them, only those @-named, each once; one panel, only its own.
+    page.texts = vec!["@mira looks at Dex.".into(), "@rosa and @mira run.".into()];
+    assert_eq!(names(page.drawn_people(None, &people)), ["Mira Hale", "Rosa Quintero"]);
+    assert_eq!(names(page.drawn_people(Some(0), &people)), ["Mira Hale"]);
 }

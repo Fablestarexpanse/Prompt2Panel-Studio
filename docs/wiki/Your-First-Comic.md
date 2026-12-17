@@ -15,7 +15,7 @@ You need Prompt2Panel running ([Getting Started](Getting-Started)) and ComfyUI o
 1. Open **Comic** on the rail. It opens on **Start**.
 2. Press **Import script…**.
 3. Paste the script below into the box, or write your own. The preview on the right shows each page's panels as you type.
-4. Leave **Put it in** on **A new comic** and press **Create comic**.
+4. Leave **Put it in** on **A new comic** and press **Create comic**. The comic opens on a **Cover** with its title; the script's pages follow as Page 1, Page 2.
 
 ![Import a script](images/import.png)
 
