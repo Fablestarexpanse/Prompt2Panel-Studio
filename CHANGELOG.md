@@ -52,6 +52,13 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Characters lost their description when a page named them two ways.** A page from a script or from "Write a new comic" named people plainly ("Mira"); one @ name added to it, by an Assistant step or the @ buttons under the shot box, made every plainly named person on the page be drawn alone with no description and no reference picture. Now such a page's names are turned into @ names: on import, when a step or a revision lands on it, and in the other panels when the first @ name is typed. A name counts where it starts with a capital, so "a black cat" does not name Rose Black. Pages that already mix the two are not changed; write their names with @.
+- **Someone only talked about was drawn.** Import put a character on a page's cast when a balloon merely said their name, and the page prompt then described them. A character now joins a page when a shot names them or when they speak.
+- **A new comic from a script had two covers.** A script's cover ("Page 1 — Cover", as the Assistant writes it) became a numbered page behind an empty Cover. A first page titled Cover, or headed `Cover` in place of a Page line, is now the comic's cover, and the page after it is Page 1. Imported into a comic that has a cover, it is set to replace that cover.
+- **Assistant, step by step: a page added by a Write step took the open page's cast**, with what each wore there. It now starts with nobody; the script's own names and Wears lines fill it.
+- **`Wears <name>: none` was read as no clothes.** It now means the usual outfit; `nothing` is no clothes.
+- **@ names from "The" or a title.** "The Choir" was `@the`; it is `@choir`, and "Dr Mira Hale" is `@mira`. A character with an @ name of their own keeps it. A duplicated character gets an @ name of its own (`@mira2`) in place of sharing the original's.
+
 - **Assistant, step by step: a Write step no longer loses a page's lettering.** The Assistant now sees each page's lettering under its panels, so a rewrite carries the balloons over. A script with no lettering lines at all leaves the page's lettering as it is, and the card says so; a script with fewer pieces than the page has says how many go, in orange, before Go. The step's result says what was kept or went.
 - **Assistant: Stop frees the graphics card.** With "unload after every answer" on, a stopped answer left its model loaded, holding the memory ComfyUI needs; Stop now unloads it as a finished answer does.
 - **Assistant, step by step**: the page form it is given named the speaker line "Name:", and a model copied that word as the speaker. The form now says "<the speaker's name>:" and shows a thought line.

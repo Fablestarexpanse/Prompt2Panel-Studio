@@ -733,7 +733,8 @@ fn script_pages_go_first_after_a_page_or_replace_one_by_their_place_lines() {
     let names: Vec<_> = pages.iter().map(|p| p.name.as_str()).collect();
     // The cover went first, the inset after the old Page 2, Page 3 kept its
     // place and took Rain, and the last page went to the end; then numbered.
-    assert_eq!(names, ["Page 1 — Cover", "Page 2", "Page 3", "Page 4 — Inset", "Page 5", "Page 6"]);
+    // The cover is "Cover" and takes no number.
+    assert_eq!(names, ["Cover", "Page 1", "Page 2", "Page 3 — Inset", "Page 4", "Page 5"]);
     assert_eq!(pages[3].text(0), "A map.");
     assert_eq!(pages[4].id(), third.id());
     assert_eq!(pages[4].text(0), "Rain.");
@@ -751,7 +752,7 @@ fn script_pages_go_first_after_a_page_or_replace_one_by_their_place_lines() {
     let more = p2p_core::comic_script::parse("Issue: X\nPage 1 — Kitchen\nPanel 1: A table.\nPanel 2: A cat.\n").unwrap();
     comic::place_pages(scope, &more.pages, &[comic::Spot::End]).unwrap();
     let open = comic::load_page(scope);
-    assert_eq!((open.name.as_str(), open.layout.panels.len()), ("Page 7 — Kitchen", 2));
+    assert_eq!((open.name.as_str(), open.layout.panels.len()), ("Page 6 — Kitchen", 2));
 }
 
 #[test]

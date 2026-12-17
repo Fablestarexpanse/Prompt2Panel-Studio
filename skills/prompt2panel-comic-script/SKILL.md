@@ -58,7 +58,8 @@ Every line is one of these, in this order:
    `Wears <name>: <outfit>` — optional, one per character, under the Page
    line: what one of the user's characters wears on this page when it is
    not their usual outfit ("Wears Mira: striped pyjamas, bare feet").
-   `Wears <name>: nothing` for no clothes; `Wears <name>: in the shots`
+   `Wears <name>: nothing` for no clothes (`none` is not that: it means
+   the usual outfit); `Wears <name>: in the shots`
    when they change partway through the page, and then each shot says what
    they wear. With no Wears line the app draws them in their usual outfit,
    so never describe that outfit in a shot.
@@ -115,7 +116,9 @@ art, at most 3 across a row; the hard limit is 24.
 
 ## Covers
 
-A cover is one page with `Layout: 1` and a single panel. The shot describes
+A cover is the script's first page, headed `Cover` in place of a Page line,
+with `Layout: 1` and a single panel. It has no page number: the page after it
+is `Page 1`. The shot describes
 the cover art the way a real comic cover looks: the main characters large, in
 a strong pose or a striking moment, the setting behind them, with clear space
 at the top for the title and at the bottom for the credits. No panel borders,
@@ -129,11 +132,13 @@ No captions, balloons, thought bubbles or narration on a cover.
 
 ```text
 Issue: The Horizon's Whisper
-Page 1 — Cover
+Cover
 Layout: 1
 Panel 1: Mara stands on a rocky shore at sunset, wind in her braid, hand on her sword, the sea glowing behind her; open sky at the top, dark rocks along the bottom.
 Title: THE HORIZON'S WHISPER
 Subtitle: Issue 1
+Page 1 — The shore
+Panel 1: Mara wades out to a beached rowing boat.
 ```
 
 ## Adding pages to a comic that has pages
@@ -146,7 +151,9 @@ then Page 4), and use the comic's own title as the `Issue` line. Under
 each Page line, before its first panel, say where it goes:
 
 - `Place: replaces Page 3` writes over that page of the comic.
-- `Place: first` puts a new page at the front (a cover goes here).
+- `Place: first` puts a new page at the front.
+- A `Cover` page needs no Place line: it takes the place of the comic's
+  cover, or goes at the front of a comic that has none.
 - `Place: after Page 2` puts a new page after that page of the comic.
 - `Place: end` puts a new page at the end (the same as no Place line).
 

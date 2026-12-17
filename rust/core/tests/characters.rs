@@ -372,3 +372,29 @@ fn at_names_are_read_and_spoken_as_names() {
     f[13] = "dexb".into();
     assert!(characters::check_save(&f, "other", &saved).is_ok());
 }
+
+/// An @ name is what the character is called by: never "The" or a title.
+/// Names in a shot become @ names where they stand as names.
+#[test]
+fn names_in_a_shot_become_at_names() {
+    let person = |name: &str| {
+        let mut c = characters::new_character();
+        c.data.insert("name".into(), serde_json::json!(name));
+        c
+    };
+    let mut people = [person("Mira Hale"), person("The Choir"), person("Rose Black"), person("Dr Dex Okafor"), person("Mira Stone"), person("Daisy 1")];
+    // Two saved characters never share an @ name: the second Mira has her own.
+    people[4].data.insert("handle".into(), serde_json::json!("stone"));
+    assert_eq!(characters::handle(&people[1]), "choir");
+    assert_eq!(characters::handle(&people[3]), "dex");
+    assert_eq!(characters::handle(&people[5]), "daisy");
+    // A whole name, one part of it, a possessive; "black" in small letters
+    // is a colour; "Mira" alone is two people, so nobody.
+    assert_eq!(
+        characters::by_handle("Mira Hale and Okafor's torch light a black cat. Rose waits by the Choir. Mira nods. Daisy 1 runs.", &people),
+        "@mira and @dex's torch light a black cat. @rose waits by the @choir. Mira nods. @daisy runs.");
+    // What is an @ name already stays, and so does a word inside another.
+    assert_eq!(characters::by_handle("@rose and Rosewood", &people), "@rose and Rosewood");
+    // Read back for the image model, "the @choir" does not say "the" twice.
+    assert_eq!(characters::spoken("the @choir sings; @choir waits", &people), "the Choir sings; The Choir waits");
+}
