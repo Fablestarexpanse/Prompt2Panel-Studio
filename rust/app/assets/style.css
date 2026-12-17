@@ -4884,7 +4884,7 @@ button.comic-page-entry:hover,
 .comic-pane:has(.comic-proof) .comic-inspector { display: none; }
 .comic-pane:has(.comic-proof) .comic-workspace { grid-column: 2 / -1; grid-template-rows: auto minmax(0, 1fr); }
 .comic-workspace:has(.comic-proof) > :not(.comic-workspace-head, .comic-proof),
-.comic-workspace-head:has(~ .comic-proof) > :not(h2, .comic-view-toggle, .comic-head-tools) { display: none; }
+.comic-workspace-head:has(~ .comic-proof) > :not(h2, .comic-view-toggle, .comic-head-tools, .comic-head-assistant) { display: none; }
 .comic-proof {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(260px, 26%, 340px);
@@ -5211,7 +5211,7 @@ button.comic-page-entry:hover,
   grid-template-rows: auto minmax(0, 1fr);
 }
 .comic-workspace.in-style-lab > :not(.comic-workspace-head, .comic-style-lab),
-.in-style-lab .comic-workspace-head > :not(h2, .comic-view-toggle, .comic-head-tools) { display: none; }
+.in-style-lab .comic-workspace-head > :not(h2, .comic-view-toggle, .comic-head-tools, .comic-head-assistant) { display: none; }
 .comic-style-lab {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(220px, 43%, 382px);
@@ -6834,3 +6834,10 @@ details.comic-tool-box:not([open]) { display: none; }
    the rail is 56px (was 44px) and its two view buttons reach nearer its edges. */
 .sidebar.rail { width: 56px; min-width: 56px; }
 .sidebar.rail .view-switch-btn { font-size: 0.6875rem; width: calc(100% + 8px); margin-inline: -4px; }
+
+/* Light theme, Edit tool list: a group's colour is a pastel made for the
+   dark panel; as words or an icon on white it was 2.5 to 1. Darkened here,
+   as the group captions already are. */
+:root[data-theme="light"] .comic-edit-tools .comic-edit-tool:hover,
+:root[data-theme="light"] .comic-edit-tools .comic-edit-tool[aria-pressed="true"],
+:root[data-theme="light"] .comic-edit-tool[aria-pressed="true"] .comic-edit-tool-key { color: color-mix(in srgb, var(--group) 55%, #000); }
