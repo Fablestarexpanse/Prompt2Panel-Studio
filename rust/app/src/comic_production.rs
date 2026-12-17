@@ -358,6 +358,10 @@ fn becomes(names: &[String], existing: &[(String, String)], spots: &[String]) ->
             }
         }
     }
+    // Page numbers by place; a cover has none.
+    let name_of = |id: &String| id.strip_prefix('\u{0}').and_then(|i| i.parse::<usize>().ok()).and_then(|i| names.get(i))
+        .or_else(|| existing.iter().find(|(known, _)| known == id).map(|(_, name)| name)).cloned().unwrap_or_default();
+    let numbers = p2p_core::comic::page_numbers(&order.iter().map(name_of).collect::<Vec<_>>());
     names.iter().enumerate().map(|(i, name)| {
         let spot = spots.get(i).map_or("end", String::as_str);
         if let Some(id) = spot.strip_prefix("replace:") {
@@ -365,7 +369,7 @@ fn becomes(names: &[String], existing: &[(String, String)], spots: &[String]) ->
         }
         let me = format!("\u{0}{i}");
         order.iter().position(|id| *id == me)
-            .and_then(|at| p2p_core::comic::renumbered(name, at + 1))
+            .and_then(|at| p2p_core::comic::renumbered(name, numbers[at]))
             .unwrap_or_else(|| name.clone())
     }).collect()
 }

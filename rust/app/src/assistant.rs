@@ -814,11 +814,15 @@ fn send(mut ui: Ui, text: String) -> bool {
         let named = assistant::named_pages(&text);
         let library = ui.data.peek().clone();
         let open = comic_projects::data_for(&library, &comic_projects::active(&library))
-            .and_then(|data| p2p_core::comic::pages(&data).iter().position(|page| page.id() == id.as_str()))
-            .map(|at| at + 1);
+            .and_then(|data| {
+                let pages = p2p_core::comic::pages(&data);
+                let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
+                pages.iter().position(|page| page.id() == id.as_str()).map(|at| p2p_core::comic::step_number(&names, at))
+            });
         if let (Some(open), Some(&other)) = (open, named.first()) {
             if !named.contains(&open) {
-                say(ui, format!("You named page {other}, but page {open} is open, and Revise changes the open page. Open page {other}, then send again."), true);
+                let open = if open == 0 { "the cover".to_string() } else { format!("page {open}") };
+                say(ui, format!("You named page {other}, but {open} is open, and Revise changes the open page. Open page {other}, then send again."), true);
                 return false;
             }
         }
@@ -1085,7 +1089,8 @@ fn steps_note(library: &std::path::Path) -> String {
             panel_by_panel: page.panel_by_panel,
         }
     }).collect();
-    let at = pages.iter().position(|page| page.id() == open.id()).map(|i| i + 1);
+    let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
+    let at = pages.iter().position(|page| page.id() == open.id()).map(|i| comic::step_number(&names, i));
     let people = p2p_core::characters::load(library);
     let mut cast: Vec<(String, String, String)> = Vec::new();
     for c in pages.iter().flat_map(|page| page.cast.iter()).filter_map(|k| people.iter().find(|c| c.id() == k.id)) {

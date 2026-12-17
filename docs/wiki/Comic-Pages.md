@@ -8,7 +8,7 @@ The tabs in order: start, import or set up a comic in **Start**, set its look in
 
 ![Start](images/start.png)
 
-Opening the Comic view lands on **Start**, the first tab. It lists your comics, each with how many pages it has: click one to open it, or use **New comic** or **Import script**. A new comic starts on a **Cover**: one panel, with the comic's title waiting as Title lettering. The next page added is **Page 2** (the cover counts as page 1, as in print) and gets the usual layout. The bin beside **Open** on the open comic deletes it: a red warning asks first, saying how many pages go with it; the comic, with its pages and renders, goes to the trash, and **Start ▸ Trash** puts it back. The original comic has no bin and cannot be renamed or deleted. Existing libraries appear under **Original comic**. The active project is remembered when the app closes, and the picker over the pages switches comics from any tab.
+Opening the Comic view lands on **Start**, the first tab. It lists your comics, each with how many pages it has: click one to open it, or use **New comic** or **Import script**. A new comic starts on a **Cover**: one panel, with the comic's title waiting as Title lettering. The next page added is **Page 1** (a cover has no page number) and gets the usual layout. The bin beside **Open** on the open comic deletes it: a red warning asks first, saying how many pages go with it; the comic, with its pages and renders, goes to the trash, and **Start ▸ Trash** puts it back. The original comic has no bin and cannot be renamed or deleted. Existing libraries appear under **Original comic**. The active project is remembered when the app closes, and the picker over the pages switches comics from any tab.
 
 Start also holds, for the open comic:
 
@@ -280,7 +280,7 @@ The **Pages** list on the left shows a render for each page. **New page** copies
 
 ### Page order and undo
 
-The arrows beside **Pages** move the open page one place earlier or later. The order is kept with the comic and is the order of an export. A new page goes to the end. After a move, pages named **Page N** take the number of their place ("Page 3 — The kitchen" moved first becomes "Page 1 — The kitchen"); pages with other names, such as "Cover", keep them but still count as a place.
+The arrows beside **Pages** move the open page one place earlier or later. The order is kept with the comic and is the order of an export. A new page goes to the end. After a move, pages named **Page N** take the number of their place ("Page 3 — The kitchen" moved first becomes "Page 1 — The kitchen"); pages with other names keep them but still count as a place. A page named **Cover** is the exception: it has no number, so the page after it is Page 1. (A comic made before this, reading Cover, Page 2, Page 3, takes the new numbers the next time a page is moved.)
 
 The two arrows at the right of the tabs undo and redo changes to the open page: panel moves and splits, shot text, lettering, and the layout. **Ctrl+Z** and **Ctrl+Y** do the same when you are not typing in a text box. The history is kept while the page is open and holds 50 steps. Renaming, moving or deleting a page is not undone.
 

@@ -328,7 +328,7 @@ pub fn open_comic_note(title: &str, pages: &[String]) -> String {
         return String::new();
     }
     let list: String = pages.iter().map(|name| format!("- {name}\n")).collect();
-    let next = pages.len() + 1;
+    let next = pages.iter().filter(|name| !crate::comic::is_cover(name)).count() + 1;
     format!("\n\nThe comic open in the app is “{title}”. Its pages, in order:\n{list}If the user asks to add, insert or replace pages in this comic (a cover, a new page 3, a redo of a page), write only those pages, never the pages listed here or ones you wrote earlier in this chat, numbered as they will stand in the comic (the page after its last is Page {next}), with Issue: {title}, and give each a Place line as the rules say (Place: replaces Page 3, Place: first, Place: after Page 2, or Place: end), naming the pages as listed here. If they ask for a new comic, leave out Place lines.\n")
 }
 
@@ -640,19 +640,24 @@ pub enum Step {
     Done,
 }
 
+/// "page 3", or "the cover" for 0.
+fn pg(page: usize) -> String {
+    if page == 0 { "the cover".into() } else { format!("page {page}") }
+}
+
 impl Step {
     /// The card's title: "Redraw page 2 · panel 3".
     pub fn title(&self) -> String {
         match self {
-            Step::Open { page } => format!("Open page {page}"),
-            Step::Layout { page, panels } => format!("Page {page} · {panels} panel{}", if *panels == 1 { "" } else { "s" }),
-            Step::Revise { page, panel, .. } => format!("Revise page {page} · panel {panel}"),
-            Step::Generate { page } => format!("Generate page {page}"),
-            Step::Redraw { page, panel } => format!("Redraw page {page} · panel {panel}"),
-            Step::Letter { page, model: false } => format!("Letter page {page} · by hand"),
-            Step::Letter { page, model: true } => format!("Letter page {page} · with the model"),
-            Step::Check { page } => format!("Check page {page}"),
-            Step::Approve { page } => format!("Approve page {page}"),
+            Step::Open { page } => format!("Open {}", pg(*page)),
+            Step::Layout { page, panels } => format!("{} · {panels} panel{}", if *page == 0 { "Cover".to_string() } else { format!("Page {page}") }, if *panels == 1 { "" } else { "s" }),
+            Step::Revise { page, panel, .. } => format!("Revise {} · panel {panel}", pg(*page)),
+            Step::Generate { page } => format!("Generate {}", pg(*page)),
+            Step::Redraw { page, panel } => format!("Redraw {} · panel {panel}", pg(*page)),
+            Step::Letter { page, model: false } => format!("Letter {} · by hand", pg(*page)),
+            Step::Letter { page, model: true } => format!("Letter {} · with the model", pg(*page)),
+            Step::Check { page } => format!("Check {}", pg(*page)),
+            Step::Approve { page } => format!("Approve {}", pg(*page)),
             Step::Done => "Done".into(),
         }
     }
@@ -703,7 +708,9 @@ fn read_step(rest: &str) -> Result<Step, String> {
     if verb == "done" {
         return Ok(Step::Done);
     }
-    let page = number_after("page").ok_or_else(|| format!("\u{201c}{rest}\u{201d} names no page: write \u{201c}page\u{201d} and its number"))?;
+    // "cover" (or "page 0") is the cover.
+    let page = if tokens.contains(&"cover") { Some(0) } else { tokens.windows(2).find(|pair| pair[0] == "page").and_then(|pair| pair[1].parse::<usize>().ok()) };
+    let page = page.ok_or_else(|| format!("\u{201c}{rest}\u{201d} names no page: write \u{201c}page\u{201d} and its number"))?;
     let panel = || number_after("panel").ok_or_else(|| format!("\u{201c}{rest}\u{201d} names no panel: write \u{201c}panel\u{201d} and its number"));
     Ok(match verb {
         "open" => Step::Open { page },
@@ -745,7 +752,7 @@ pub struct PageState {
 /// What the model is told in "work on the comic, step by step".
 /// `cast`: (@ name without the @, full name, look) of everyone on the comic's pages.
 pub fn step_instructions(title: &str, style: &str, cast: &[(String, String, String)], pages: &[PageState], open: Option<usize>) -> String {
-    let mut out = String::from("You work in Prompt2Panel's Comic view with the user, one step at a time. You cannot press buttons yourself: you propose one step, the user presses Go, and you are told what happened. Then you propose the next step, until the user's request is done.\n\nEnd every answer with exactly one step line, the last line of the answer, in one of these forms:\nStep: open page N\nStep: layout page N: K panels\nStep: revise page N panel M: <the panel's new shot>\nStep: generate page N\nStep: redraw page N panel M\nStep: letter page N\nStep: letter page N with model\nStep: check page N\nStep: approve page N\nStep: done\n\nWhat the steps do:\n- layout: lays the page out again for K panels (the app picks the frames). Use it when the user wants another number of panels than the page has, before revising the shots and generating.\n- revise: replaces one panel's shot (what its art shows). Write the whole new shot in plain, concrete words for what must be seen: who, pose, facial expression, what is held, the setting. It changes words only; nothing is drawn.\n- generate: draws the whole page from its shots. Use it for a page with no render, or when most panels are wrong.\n- redraw: draws one panel again from its shot and puts it on the page; the rest of the page stays. When the user asks to change a panel, revise its shot first, then redraw it.\n- check: looks at the newest render and compares it with the shots. Check after every generate or redraw.\n- letter: puts the page's lettering (balloons, captions, sound effects) on its newest art. \"with model\" then has the lettering model redraw it as comic lettering. Letter only when the art is right.\n- approve: marks the newest render approved for the finished book. Only when the user is happy with the page.\n- done: nothing more to do; say what was done.\n\nPages and panels count from 1; panels in reading order, as listed below. Before the step line, say in one or two short sentences what you will do and why. If a step fails, say so plainly and propose a fix or ask the user. Do only what the user asked; never redraw or approve a page the user did not ask about.\n\n");
+    let mut out = String::from("You work in Prompt2Panel's Comic view with the user, one step at a time. You cannot press buttons yourself: you propose one step, the user presses Go, and you are told what happened. Then you propose the next step, until the user's request is done.\n\nEnd every answer with exactly one step line, the last line of the answer, in one of these forms:\nStep: open page N\nStep: layout page N: K panels\nStep: revise page N panel M: <the panel's new shot>\nStep: generate page N\nStep: redraw page N panel M\nStep: letter page N\nStep: letter page N with model\nStep: check page N\nStep: approve page N\nStep: done\n\nWhat the steps do:\n- layout: lays the page out again for K panels (the app picks the frames). Use it when the user wants another number of panels than the page has, before revising the shots and generating.\n- revise: replaces one panel's shot (what its art shows). Write the whole new shot in plain, concrete words for what must be seen: who, pose, facial expression, what is held, the setting. It changes words only; nothing is drawn.\n- generate: draws the whole page from its shots. Use it for a page with no render, or when most panels are wrong.\n- redraw: draws one panel again from its shot and puts it on the page; the rest of the page stays. When the user asks to change a panel, revise its shot first, then redraw it.\n- check: looks at the newest render and compares it with the shots. Check after every generate or redraw.\n- letter: puts the page's lettering (balloons, captions, sound effects) on its newest art. \"with model\" then has the lettering model redraw it as comic lettering. Letter only when the art is right.\n- approve: marks the newest render approved for the finished book. Only when the user is happy with the page.\n- done: nothing more to do; say what was done.\n\nPages and panels count from 1; panels in reading order, as listed below. A cover is not a numbered page: write \"cover\" for it (Step: generate cover). Before the step line, say in one or two short sentences what you will do and why. If a step fails, say so plainly and propose a fix or ask the user. Do only what the user asked; never redraw or approve a page the user did not ask about.\n\n");
     if !cast.is_empty() {
         out.push_str("Write the people in a shot by @ name: @name means that person is drawn in the panel, and the image model is sent their description. A plain name is only words: \"Dex's hand reaches in\" draws a hand, not Dex. Use only these @ names:\n");
         for (handle, name, look) in cast {
@@ -758,14 +765,16 @@ pub fn step_instructions(title: &str, style: &str, cast: &[(String, String, Stri
         out.push_str(&format!(" Its look: {}.", style.trim()));
     }
     out.push('\n');
+    let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
     for (at, page) in pages.iter().enumerate() {
-        let n = at + 1;
+        let n = crate::comic::step_number(&names, at);
         let state = match (page.renders, page.approved) {
             (0, _) => "no render yet".to_string(),
             (count, approved) => format!("{count} render{}, the newest {}{}", if count == 1 { "" } else { "s" },
                 if page.lettered { "lettered" } else { "not lettered" }, if approved { ", approved" } else { "" }),
         };
-        out.push_str(&format!("\nPage {n} ({}){}: {state}; {} lettering piece{}{}.\n", page.name,
+        let heading = if n == 0 { "Cover".to_string() } else { format!("Page {n}") };
+        out.push_str(&format!("\n{heading} ({}){}: {state}; {} lettering piece{}{}.\n", page.name,
             if open == Some(n) { ", open now" } else { "" }, page.words, if page.words == 1 { "" } else { "s" },
             if page.panel_by_panel { "; drawn panel by panel" } else { "" }));
         for (p, shot) in page.shots.iter().enumerate() {
@@ -980,6 +989,11 @@ mod tests {
     fn a_layout_step_reads_its_panel_count() {
         assert_eq!(step_in("Step: layout page 1: 3 panels"), Some(Ok(super::Step::Layout { page: 1, panels: 3 })));
         assert!(step_in("Step: layout page 1").unwrap().is_err());
+        // The cover has no page number: it is named.
+        assert_eq!(step_in("Step: generate cover"), Some(Ok(super::Step::Generate { page: 0 })));
+        assert_eq!(super::Step::Generate { page: 0 }.title(), "Generate the cover");
+        let names = ["Cover", "Page 1", "Page 2"];
+        assert_eq!((crate::comic::step_place(&names, 0), crate::comic::step_place(&names, 2), crate::comic::step_place(&["Page 1"], 0)), (Some(0), Some(2), None));
     }
 
     #[test]

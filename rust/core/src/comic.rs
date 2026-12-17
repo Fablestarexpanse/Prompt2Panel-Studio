@@ -1848,14 +1848,42 @@ pub fn renumbered(name: &str, n: usize) -> Option<String> {
     (digits > 0).then(|| format!("{word}{n}{}", &after[digits..]))
 }
 
+/// A cover page ("Cover"): it has no page number, so the page after it is
+/// Page 1.
+pub fn is_cover(name: &str) -> bool {
+    name.trim().eq_ignore_ascii_case(crate::comic_script::COVER)
+}
+
+/// The page number of each place, in order: covers take none, every
+/// other page counts ("Cover", "Page 1", "Kitchen", "Page 3").
+pub fn page_numbers<S: AsRef<str>>(names: &[S]) -> Vec<usize> {
+    let mut n = 0;
+    names.iter().map(|name| { if !is_cover(name.as_ref()) { n += 1 } n.max(1) }).collect()
+}
+
+/// The number the Assistant's steps call the page at `index`: its page
+/// number, and 0 for a cover.
+pub fn step_number<S: AsRef<str>>(names: &[S], index: usize) -> usize {
+    match names.get(index) {
+        Some(name) if is_cover(name.as_ref()) => 0,
+        _ => names.iter().take(index + 1).filter(|name| !is_cover(name.as_ref())).count(),
+    }
+}
+
+/// The place of the page the Assistant's steps call `number` (0: the cover).
+pub fn step_place<S: AsRef<str>>(names: &[S], number: usize) -> Option<usize> {
+    (0..names.len()).find(|&i| step_number(names, i) == number)
+}
+
 /// After pages are moved: each page named "Page N…" takes the number of its
-/// place in the reading order. Pages with other names (a cover) keep them
-/// but still count as a place. Returns (old name, new name) for each page
-/// renamed.
+/// place in the reading order. Pages with other names keep them but still
+/// count as a place; a cover does not count. Returns (old name, new name)
+/// for each page renamed.
 pub fn renumber_pages(data: &Path) -> io::Result<Vec<(String, String)>> {
     let all = pages(data);
+    let numbers = page_numbers(&all.iter().map(|p| p.name.as_str()).collect::<Vec<_>>());
     let mut changed: Vec<(Page, String)> = all.iter().enumerate()
-        .filter_map(|(i, page)| renumbered(&page.name, i + 1).filter(|new| *new != page.name).map(|new| (page.clone(), new)))
+        .filter_map(|(i, page)| renumbered(&page.name, numbers[i]).filter(|new| *new != page.name).map(|new| (page.clone(), new)))
         .collect();
     // A page that keeps its name keeps its file: a rename onto that file
     // would write over it (" Page 2" is not numbered, its file is Page 2.json).
@@ -2141,10 +2169,12 @@ pub fn new_page(data: &Path, from: &Page) -> std::io::Result<Page> {
         taken.iter().any(|t| t.strip_prefix(&start).is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_digit())))
     };
     // Goes at the end, so the number after the page count, or the next free
-    // one: Cover, Page 2, Page 3 gets Page 4, never a freed Page 1.
-    let n = (pages(data).len() + 1..).find(|&n| !has(n)).unwrap_or(1);
+    // one: Cover, Page 1, Page 2 gets Page 3 (a cover has no number);
+    // Page 1, Page 3 gets Page 4, never a freed Page 2.
+    let counted = pages(data).iter().filter(|p| !is_cover(&p.name)).count();
+    let n = (counted + 1..).find(|&n| !has(n)).unwrap_or(1);
     // After the cover, the first preset of the page's size, not the cover's one panel.
-    let layout = if from.name.eq_ignore_ascii_case(crate::comic_script::COVER) {
+    let layout = if is_cover(&from.name) {
         presets_for(from.layout.width, from.layout.height).remove(0)
     } else {
         from.layout.clone()

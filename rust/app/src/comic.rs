@@ -3029,16 +3029,19 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     let data = scope.peek().clone();
     let Some(number) = step.page() else { return Ok(String::new()) };
     let pages = comic::pages(&data);
-    let Some(target) = pages.get(number.wrapping_sub(1)).cloned() else {
-        return Err(format!("This comic has {} pages; there is no page {number}.", pages.len()));
+    // The model's number is the page's own ("Page 2"); 0 is the cover.
+    let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
+    let Some(target) = comic::step_place(&names, number).and_then(|at| pages.get(at)).cloned() else {
+        return Err(if number == 0 { "This comic has no cover.".to_string() } else { format!("This comic has {} pages; there is no page {number}.", pages.len()) });
     };
     if page.peek().id() != target.id() {
         store.open(target);
     }
+    let shown = if number == 0 { "The cover".to_string() } else { format!("Page {number}") };
     let id = page.peek().id().to_string();
     let order = page.peek().layout.reading_order();
     let panel_index = |panel: usize| order.get(panel.wrapping_sub(1)).copied()
-        .ok_or_else(|| format!("Page {number} has {} panels; there is no panel {panel}.", order.len()));
+        .ok_or_else(|| format!("{shown} has {} panels; there is no panel {panel}.", order.len()));
     let busy = || if ui.gen.peek().busy() || ui.gen.peek().batch.is_some() { Err("A run is going already; wait for it or stop it first.".to_string()) } else { Ok(()) };
     let newest = |data: &std::path::Path| comic::renders(data, &id).into_iter().next();
     let mut show = move |render: String| {
@@ -3047,14 +3050,14 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     };
     match step {
         Step::Done => Ok(String::new()),
-        Step::Open { .. } => Ok(format!("Page {number} is open.")),
+        Step::Open { .. } => Ok(format!("{shown} is open.")),
         Step::Layout { panels, .. } => {
             let (w, h) = (page.peek().layout.width, page.peek().layout.height);
             page.write().set_layout(p2p_core::comic_script::layout_for(panels, w, h));
             store.save_page();
             let shots: Vec<String> = page.peek().layout.reading_order().iter().enumerate()
                 .map(|(n, &i)| format!("panel {}: {}", n + 1, page.peek().text(i))).collect();
-            Ok(format!("Page {number} now has {panels} panels. Shots in reading order: {}", shots.join("; ")))
+            Ok(format!("{shown} now has {panels} panels. Shots in reading order: {}", shots.join("; ")))
         }
         Step::Revise { panel, shot, .. } => {
             let i = panel_index(panel)?;
@@ -3132,18 +3135,18 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
             Ok("The lettering was drawn as placed, then the model redrew it: a new lettered take.".into())
         }
         Step::Check { .. } => {
-            let render = newest(&data).ok_or(format!("Page {number} has no render to check yet."))?;
+            let render = newest(&data).ok_or(format!("{shown} has no render to check yet."))?;
             show(render.id);
             Ok(String::new())
         }
         Step::Approve { .. } => {
-            let render = newest(&data).ok_or(format!("Page {number} has no render to approve yet."))?;
+            let render = newest(&data).ok_or(format!("{shown} has no render to approve yet."))?;
             let mut updated = page.peek().clone();
             updated.approve_render(&data, &render.id).and_then(|()| comic::save_page(&data, &updated)).map_err(|e| e.to_string())?;
             page.set(updated);
             show(render.id);
             rail_version.with_mut(|version| *version = version.wrapping_add(1));
-            Ok(format!("Page {number}'s newest render is approved."))
+            Ok(format!("{shown}'s newest render is approved."))
         }
     }
 }

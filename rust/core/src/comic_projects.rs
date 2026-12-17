@@ -51,9 +51,10 @@ pub fn create_with_pages(
     let title = free_title(library, title, None)?;
     // A script that starts at a later page ("Page 3", written to follow a
     // comic's Page 2) starts this new comic at Page 1.
+    let numbers = comic::page_numbers(&pages.iter().map(|p| p.name.as_str()).collect::<Vec<_>>());
     let pages: Vec<comic::Page> = pages.iter().enumerate().map(|(i, page)| {
         let mut page = page.clone();
-        if let Some(name) = comic::renumbered(&page.name, i + 1) {
+        if let Some(name) = comic::renumbered(&page.name, numbers[i]) {
             page.name = name;
         }
         page
