@@ -185,7 +185,8 @@ impl Settings {
     /// remembered): the known ones first, then the list, then the current
     /// address if it is in neither.
     pub fn server_list(&self) -> Vec<(String, String, bool)> {
-        let same = |a: &str, b: &str| crate::comfy::base(a) == crate::comfy::base(b);
+        // By the address requests go to: with or without /v1 is one server.
+        let same = |a: &str, b: &str| url(a, "") == url(b, "");
         let mut list: Vec<(String, String, bool)> = KNOWN_SERVERS.iter().map(|(name, address)| (name.to_string(), address.to_string(), false)).collect();
         for s in &self.servers {
             if !list.iter().any(|(_, address, _)| same(address, &s.address)) {
@@ -1182,6 +1183,16 @@ mod tests {
 
         s.address = "http://10.0.0.5:8080".into();
         assert_eq!(s.server_list().last().map(|x| x.1.clone()), Some("http://10.0.0.5:8080".into()), "the current address is shown even if not listed");
+    }
+
+    #[test]
+    fn a_known_server_written_without_v1_is_listed_once() {
+        // LM Studio is known as ...:1234/v1; the same server typed or
+        // remembered without /v1 is that server, not a second one.
+        let mut s = Settings { address: "http://127.0.0.1:1234".into(), model: "qwen".into(), ..Default::default() };
+        s.remember();
+        let names: Vec<String> = s.server_list().into_iter().map(|(name, _, _)| name).collect();
+        assert_eq!(names, ["LM Studio", "Ollama"]);
     }
 
     #[test]

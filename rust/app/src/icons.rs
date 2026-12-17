@@ -6,7 +6,11 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 static ICONS: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../assets/feather-icons.json")).expect("bundled icons.json")
+    let mut icons: HashMap<String, String> = serde_json::from_str(include_str!("../assets/feather-icons.json")).expect("bundled icons.json");
+    // Our own, in Feather's stroke: a caption box with its lines of text
+    // (Feather's plain square reads as an unticked box in a list).
+    icons.insert("caption".into(), r#"<rect x="3" y="5" width="18" height="14" rx="2"></rect><line x1="7" y1="10" x2="17" y2="10"></line><line x1="7" y1="14" x2="14" y2="14"></line>"#.into());
+    icons
 });
 
 #[component]

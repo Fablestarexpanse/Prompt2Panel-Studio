@@ -26,6 +26,12 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Changed
 
+- **One row of tools over the page** (from a design review of the whole app, 2026-12-17). The Assistant button sits in the tab row before undo, redo and Fit; it had a row to itself on Page, Edit and Lettering. In **Frames**, Add panel, the two Splits and Remove follow Frames, Art, Snap and Reset on the same row. The **Start from** layout pictures moved to the right panel, above Layout and format, and the chosen panel's size and place are shown beside the **Panels** buttons. The page is about 140 px taller on a 1080-high screen. In a narrow window the rows wrap as before.
+- **Final proof** leads with **Export**: the format, any warning, then **Export book**. **Book details** is folded under them (the same details are open in Start); the formats used to sit below the details and off the bottom of a 1080-high window. "Bundle" is now "Export".
+- **Settings** has a list of its sections down the left side; a click jumps to one. **Appearance** and **Comic** come before **Assistant**. **Text size** and **Theme** are buttons, one click each. A model server shows the chosen model and **Change model…** in place of every model it offers (all of them are listed while none is chosen).
+- **Edit**: the tool box is a list, each tool with its icon, name and key (19 icons without words before). The options row over the page starts with the tool in use and a few words on how to use it. In a narrow window it folds back to icons.
+- **Page tab, Art card**: the pressed half of Whole page / Panel by panel is grey, so **Generate page** is the card's one bright button. The four tools under it (Prompt and run, Replace characters, Remove text, Approve page) keep their colour on the icon and on the edge they light when pointed at or open; the tiles themselves are the card's grey.
+- **Lettering**: a caption's icon is a box with lines of text in the tool list, Layers and **On this page**; the plain square read as an unticked box. The icons and bins in **On this page** are smaller, the bin turns red under the pointer, the opacity figures are grey rather than orange, and every slider in the tab is the same colour.
 - **Page tab, Frames**: Add panel puts the new panel at the end of the page and the others make room; it used to land in the middle, over them. A panel is moved by dragging only once it is chosen: the first press chooses it.
 - **Assistant**: the Cast list shows the characters already on the open comic's pages as ticked, and folds away when a message is sent; the conversation keeps at least a third of the panel.
 - **Assistant, step by step**: the cover's script is headed "Cover", so the page written after it is Page 1.
@@ -36,6 +42,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Settings, Assistant**: LM Studio or Ollama remembered without `/v1` at the end of its address was listed a second time under its address, with "chosen" on that copy only. It is one server, listed once.
 - **Lettering**: Escape lets go of the chosen piece on the page as well as in the row above it, when a box beside the page had the keys.
 - **Light theme**: words that were white or pale on a light ground are dark now: plain buttons, a toolbar button under the pointer, dialog and tour headings, error messages, the Stop button on a step, @ names, the "making art" box, the four art tiles under the pointer, the Edit tool groups' names, and the "no tools" badge in Settings.
 - **Page tab, Art**: the hints on the four art tiles wrap instead of being cut off when the Assistant is open.

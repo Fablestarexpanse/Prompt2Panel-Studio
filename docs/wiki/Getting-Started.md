@@ -36,9 +36,9 @@ Your data is kept outside that folder: see [Data and Backup](Data-and-Backup).
 
 The [Comic Pages](Comic-Pages) guide goes through each tab. A new library starts with four example characters; they are ordinary files, to edit or delete.
 
-**Settings…** in the app menu (☰ at the bottom of the rail), or the gear under it, gathers the choices in one place: the ComfyUI address, the Assistant with every model server it can reach and their models, the page format a new comic starts on, where your data is kept, backups, and the version you are running. It also has:
+**Settings…** in the app menu (☰ at the bottom of the rail), or the gear under it, gathers the choices in one place: the ComfyUI address, the Assistant with every model server it can reach and their models, the page format a new comic starts on, where your data is kept, backups, and the version you are running. The list down its left side jumps to a section. Under **Assistant**, a server shows the model you chose; **Change model…** lists the rest. It also has:
 
-- **Text size** (Small, Normal, Large, Larger) for the whole window, and **Theme** (Dark or Light).
+- **Text size** (Small, Normal, Large, Larger) for the whole window, and **Theme** (Dark or Light): a button each, under **Appearance**.
 - **Stop a run after**: a ComfyUI run that takes longer is stopped and taken off ComfyUI's queue. No limit unless you pick one.
 - **Give up an answer after**: how long the Assistant waits when its model server sends nothing (10 minutes unless changed).
 - **Move data folder…**: see [Data and Backup](Data-and-Backup).

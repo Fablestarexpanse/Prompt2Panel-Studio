@@ -13,6 +13,7 @@ Where the project stands, for someone picking it up. Keep this file short and cu
 
 Each of these passes its unit tests, or was driven by script, but nobody has done it at the screen:
 
+- Design review changes of 2026-12-17 (one row of tools over the page, Final proof with Export first, Settings with a section list and folded model lists, Lettering list icons, Edit tools as a named list, the Art card in grey): clicked through by script in a test copy at 1920 wide, with the Assistant panel open, and at text size Larger; the Edit list also at 1280 and 1150 wide and in the Light theme. Not looked at: the Light theme on the other four, a window under 760 wide (Settings hides its section list there), a server with no model chosen.
 - Restore and Verify backup in Settings; backup and restore of a comic with imported pictures.
 - Script import and export with a `Chapter:` line; a chaptered EPUB in a real e-reader; `epubcheck` on any EPUB.
 - Trash: deleting and putting back a render, a saved layout, a whole comic; Empty trash; a refused Put back.

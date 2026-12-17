@@ -6690,3 +6690,123 @@ details.comic-tool-box:not([open]) { display: none; }
 .comic-letter-list-row[data-layer="hidden"] .comic-letter-list-pick { color: var(--text-secondary); }
 .comic-letter-list-kind svg { width: 11px; height: 11px; vertical-align: -1px; }
 .comic-panel-editor > .comic-letter-layers { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+
+/* ---- Design review 2026-12-17: one row of tools over the page ---- */
+/* The Assistant button sits in the tab row, before undo, redo and Fit; it
+   had a row of its own on Page, Edit and Lettering. */
+.comic-workspace-head .comic-view-toggle { grid-row: 1; grid-column: 1; }
+.comic-workspace-head .comic-head-tools { grid-row: 1; }
+.comic-head-assistant { grid-row: 1; grid-column: 2; justify-self: end; margin: 0; }
+.comic-workspace:has(.comic-start) .comic-head-assistant { margin: 0; }
+/* Too narrow for tabs, Assistant and undo in one row (a 1280 window, or a
+   large text size): the Assistant button goes back under the tabs. */
+@container workspace (max-width: 900px) {
+  .comic-head-assistant { grid-row: 2; grid-column: 1 / -1; justify-self: start; }
+}
+/* Add, split and remove follow the Frames row after a seam; on a narrow
+   canvas they wrap under it and the seam goes. */
+.comic-panel-actions { align-items: center; padding-left: 14px; border-left: 1px solid var(--border-medium); }
+@container workspace (max-width: 1080px) {
+  .comic-panel-actions { padding-left: 0; border-left: 0; }
+}
+/* The starting layouts, in the inspector above Layout and format. */
+.comic-layout-start { display: grid; gap: 6px; }
+.comic-layout-tiles-label { margin: 0; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+/* The chosen panel's size and place, beside the panel buttons it describes. */
+.comic-panel-picker-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.comic-panel-picker-head .comic-readout { margin: 0; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+
+/* ---- Design review 2026-12-17: Final proof leads with Export ---- */
+.comic-proof-export { position: static; margin: 6px 0 0; padding: 0; border-top: 0; background: none; }
+.comic-proof-details { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--border-subtle); }
+.comic-proof-details > summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding: 8px 0; cursor: pointer; font-size: 0.86rem; font-weight: 650; color: var(--text-primary); list-style: none; }
+.comic-proof-details > summary::-webkit-details-marker { display: none; }
+.comic-proof-details > summary::before { content: ""; flex: none; align-self: center; width: 6px; height: 6px; margin: 0 4px 0 2px; border-right: 1.5px solid var(--text-secondary); border-bottom: 1.5px solid var(--text-secondary); transform: rotate(-45deg); transition: transform 120ms ease-out; }
+.comic-proof-details[open] > summary::before { transform: rotate(45deg); }
+.comic-proof-details > summary small { font-size: 0.74rem; font-weight: 400; color: var(--text-secondary); }
+.comic-proof-details > summary:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: 4px; }
+.comic-proof-details[open] { display: flex; flex-direction: column; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .comic-proof-details > summary::before { transition: none; } }
+
+/* ---- Design review 2026-12-17: Settings with a section list ---- */
+.modal .modal-content.settings-dialog { width: min(980px, 94vw); }
+.settings-body { display: flex; gap: 20px; min-height: 0; flex: 1; }
+.settings-body .settings-scroll { flex: 1; min-width: 0; padding-right: 6px; }
+.settings-scroll section:first-child { padding-top: 4px; }
+.settings-nav { flex: none; width: 148px; display: flex; flex-direction: column; gap: 2px; padding-right: 12px; border-right: 1px solid var(--border-subtle); }
+.settings-nav-btn { margin: 0; min-height: 32px; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
+.settings-nav-btn:hover { background: var(--bg-hover); color: var(--text-primary); box-shadow: none; transform: none; }
+.settings-nav-btn[aria-current="true"] { background: var(--bg-input); color: var(--text-primary); }
+.settings-nav-btn:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+/* A few choices in a row: the pressed one is raised, not coloured. */
+.settings-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-md); background: var(--bg-input); }
+.settings-seg button { margin: 0; min-height: 28px; padding: 4px 14px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.settings-seg button:hover { color: var(--text-primary); background: none; box-shadow: none; transform: none; }
+.settings-seg button[aria-pressed="true"] { background: var(--bg-active, #40444b); border-color: var(--border-medium); color: var(--text-primary); }
+.settings-seg button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+/* A server folded to its chosen model: Change model… and how many more. */
+.llm-more { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding-left: 4px; }
+.settings-dialog .llm-more .generate-btn { padding: 3px 10px; font-size: 0.82rem; }
+@media (max-width: 760px) {
+  .settings-nav { display: none; }
+}
+
+/* ---- Design review 2026-12-17: Lettering's lists ---- */
+/* Kind icons at the size of the words; the bin quiet until pointed at. */
+.comic-letter-list-pick svg { width: 15px; height: 15px; flex: none; color: var(--text-secondary); }
+.comic-letter-list-row[aria-current="true"] .comic-letter-list-pick svg { color: inherit; }
+.comic-letter-list-remove svg { width: 14px; height: 14px; }
+.comic-letter-list-remove:hover { color: var(--danger-text); }
+/* One slider colour in the Lettering tab. */
+.comic-letter-layers .comic-letter-layer-fade,
+.comic-appearance-opacity input[type=range],
+.comic-letter-quick-opacity input[type=range] { accent-color: var(--accent-primary); }
+
+/* ---- Design review 2026-12-17: Edit tools say their name and key ---- */
+/* A list, one tool a row: icon, name, key. Groups and colours as before. */
+.comic-stage-fit:has(.comic-edit-tools) { padding-left: 216px; }
+.comic-edit-tools { width: 192px; }
+.comic-edit-tools .comic-edit-grid { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.comic-edit-tools .comic-edit-tool {
+  width: auto; height: 27px; margin: 0; padding: 0 5px 0 7px;
+  grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 8px; place-items: center start;
+  font: inherit; font-size: 12px; text-align: left;
+}
+.comic-edit-tools .comic-edit-tool svg { width: 15px; height: 15px; }
+.comic-edit-tool-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+.comic-edit-tool[aria-pressed="true"] .comic-edit-tool-name { color: var(--text-primary); }
+.comic-edit-tool-key {
+  min-width: 16px; padding: 0 3px; border: 1px solid var(--border-medium); border-radius: 4px;
+  font: inherit; font-size: 11px; line-height: 15px; text-align: center; color: var(--text-secondary);
+}
+.comic-edit-tool[aria-pressed="true"] .comic-edit-tool-key { border-color: color-mix(in srgb, var(--group) 50%, transparent); color: var(--group); }
+/* The options row starts with the tool in use and how to use it. */
+.comic-edit-now { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; font-size: 0.82rem; }
+.comic-edit-now strong { font-weight: 600; color: var(--text-primary); }
+.comic-edit-now span { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
+@media (max-height: 900px) {
+  .comic-edit-tools .comic-edit-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .comic-edit-tools .comic-edit-tool { width: auto; height: 24px; }
+  .comic-stage-fit:has(.comic-edit-tools) { padding-left: 216px; }
+}
+/* No room for a list beside the page (the Assistant open, a small window):
+   the squares as before, names in the tooltips. */
+@container workspace (max-width: 1000px) {
+  .comic-stage-fit:has(.comic-edit-tools) { padding-left: 124px; }
+  .comic-edit-tools { width: auto; }
+  .comic-edit-tools .comic-edit-grid { grid-template-columns: 34px 34px; gap: 3px; }
+  .comic-edit-tools .comic-edit-tool { width: 34px; height: 34px; padding: 0; grid-template-columns: auto; place-items: center; }
+  .comic-edit-tools .comic-edit-tool svg { width: 17px; height: 17px; }
+  .comic-edit-tool-name, .comic-edit-tool-key, #editToolHow { display: none; }
+}
+
+/* ---- Design review 2026-12-17: the Art card has one bright button ---- */
+/* The pressed half of Whole page / Panel by panel is raised, not indigo:
+   Generate is the card's one filled button. */
+.comic-panel-mode .control-btn[aria-pressed="true"] { background: var(--bg-active); border-color: var(--border-medium); color: var(--text-primary); }
+/* The four tools keep their colour on the icon and the edge they light
+   when open; the tile itself is the card's own grey. */
+.comic-art-tile { border-color: var(--border-medium); background: var(--bg-panel); color: var(--text-primary); }
+.comic-art-tile svg { color: var(--tile-edge); }
+.comic-art-tile-hint { color: var(--text-secondary); }
+.comic-art-tile:hover:not(:disabled) { filter: none; background: var(--bg-hover); border-color: var(--tile-edge); color: var(--text-primary); }

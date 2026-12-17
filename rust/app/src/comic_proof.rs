@@ -215,8 +215,8 @@ pub fn FinalProof(
                 }
             }
             aside { class: "comic-proof-book", aria_label: "Book",
-                BookDetails { data: scope.read().clone(), title: title.clone(), shared }
-                h3 { "Bundle" }
+                // What this tab is for comes first: the format, then Export.
+                h3 { "Export" }
                 div { class: "comic-proof-formats", role: "radiogroup", aria_label: "Format",
                     for choice in Format::ALL {
                         label { class: "comic-proof-check",
@@ -227,7 +227,6 @@ pub fn FinalProof(
                         }
                     }
                 }
-                // Stays at the foot of the column while the details scroll.
                 div { class: "comic-proof-export",
                 if !stale.is_empty() {
                     p { class: "comic-proof-warning", role: "status",
@@ -301,6 +300,12 @@ pub fn FinalProof(
                     if exporting() { "Exporting…" } else { "Export book" }
                 }
                 }
+                // The same details as on Start, folded: optional, and rarely
+                // what someone came to this tab for.
+                details { class: "comic-proof-details",
+                    summary { "Book details" small { "optional · title, credits, series, tags" } }
+                    BookDetails { data: scope.read().clone(), title: title.clone(), shared, heading: false }
+                }
             }
         }
     }
@@ -308,7 +313,10 @@ pub fn FinalProof(
 
 /// The details written into an exported book: in Final proof and in Start.
 #[component]
-pub fn BookDetails(data: ReadSignal<PathBuf>, title: String, shared: Signal<Comic>) -> Element {
+pub fn BookDetails(data: ReadSignal<PathBuf>, title: String, shared: Signal<Comic>,
+    /// Off where a fold's own title already names them.
+    #[props(default = true)] heading: bool,
+) -> Element {
     let mut ui = use_context::<Ui>();
     let mut set_book = move |change: &dyn Fn(&mut Book)| {
         change(&mut shared.write().book);
@@ -338,7 +346,7 @@ pub fn BookDetails(data: ReadSignal<PathBuf>, title: String, shared: Signal<Comi
     ];
     let rating = book.age_rating.clone();
     rsx! {
-        h3 { "Book details" }
+        if heading { h3 { "Book details" } }
         p { class: "comic-hint", "Written into the EPUB, CBZ and PDF you export. All optional." }
         div { class: "comic-book-grid",
             for (id, name, hint, wide, value, set) in fields {
