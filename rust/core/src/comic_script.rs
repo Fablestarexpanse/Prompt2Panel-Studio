@@ -99,6 +99,8 @@ struct PageDraft {
     placed: bool,
     /// Where the page happens, from its `Scene:` line.
     scene: String,
+    /// Its `Wears <who>:` lines, as `Page::script_wears`.
+    wears: Vec<(String, comic::Wears, String)>,
 }
 
 impl PageDraft {
@@ -133,6 +135,7 @@ impl PageDraft {
         }
         page.chapter = self.chapter;
         page.scene = self.scene;
+        page.script_wears = self.wears;
         Ok(page)
     }
 }
@@ -358,6 +361,7 @@ pub fn parse(input: &str) -> Result<Script, ScriptError> {
                 place: Place::End,
                 placed: false,
                 scene: String::new(),
+                wears: Vec::new(),
             });
             last_letter = false;
             continue;
@@ -410,7 +414,8 @@ pub fn parse(input: &str) -> Result<Script, ScriptError> {
         // colon or not, unless that line is plainly lettering. After that,
         // a line with no label carries on the shot or lettering above it.
         let labelled = text.split_once(':').map(|(label, _)| label.trim().to_ascii_lowercase());
-        let reserved = matches!(labelled.as_deref(), Some("caption" | "narration" | "thought" | "radio" | "sfx" | "title" | "subtitle" | "credits" | "place" | "scene"));
+        let reserved = matches!(labelled.as_deref(), Some("caption" | "narration" | "thought" | "radio" | "sfx" | "title" | "subtitle" | "credits" | "place" | "scene"))
+            || labelled.as_deref().is_some_and(|label| label == "wears" || label.starts_with("wears "));
         if let Some(panel) = draft.as_mut().and_then(|page| page.panels.last_mut()) {
             if panel.shot.is_empty() && panel.lettering.is_empty() && !reserved {
                 panel.shot = text.into();
@@ -517,6 +522,20 @@ pub fn parse(input: &str) -> Result<Script, ScriptError> {
                 }
                 page.scene = content.chars().take(400).collect();
             }
+            // What a character wears on this page, in place of their usual
+            // outfit: "Wears @mira: striped pyjamas", "nothing", "in the
+            // shots", "usual". Anywhere under the Page line.
+            wears if wears == "wears" || wears.starts_with("wears ") => {
+                let page = draft.as_mut().ok_or_else(|| error(line, "Put Wears under a Page line"))?;
+                let who = label[5..].trim();
+                if who.trim_start_matches('@').is_empty() {
+                    return Err(error(line, "Say who: Wears @name: what they wear on this page"));
+                }
+                let (wears, outfit) = comic::Wears::read(content);
+                page.wears.retain(|(known, ..)| !known.eq_ignore_ascii_case(who));
+                page.wears.push((who.to_string(), wears, outfit));
+                last_letter = false;
+            }
             "layout" => {
                 let page = draft
                     .as_mut()
@@ -588,8 +607,9 @@ const NO_SHOT: &str = "(no shot written yet)";
 
 /// One page as a script the importer reads back: its panels in reading
 /// order with their shots and lettering. The layout is left out; a revision
-/// changes words, not the page's shape.
-pub fn write_page(title: &str, style: &str, page: &Page) -> String {
+/// changes words, not the page's shape. `people`: the library, for the @
+/// names of the `Wears` lines.
+pub fn write_page(title: &str, style: &str, page: &Page, people: &[crate::characters::Character]) -> String {
     let line = |text: &str| text.trim().lines().map(str::trim).collect::<Vec<_>>().join("\n| ");
     let one = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
     let built_ins = comic_styles::built_ins();
@@ -606,6 +626,12 @@ pub fn write_page(title: &str, style: &str, page: &Page) -> String {
     out.push_str("Page 1\n");
     if !page.scene.trim().is_empty() {
         out.push_str(&format!("Scene: {}\n", one(&page.scene)));
+    }
+    for cast in &page.cast {
+        let handle = people.iter().find(|c| c.id() == cast.id).map(crate::characters::handle).unwrap_or_default();
+        if let Some(worn) = cast.wears.written(&cast.outfit).filter(|_| !handle.is_empty()) {
+            out.push_str(&format!("Wears @{handle}: {}\n", one(&worn)));
+        }
     }
     for (number, panel) in page.layout.reading_order().into_iter().enumerate() {
         let shot = page.text(panel).trim();
@@ -664,8 +690,8 @@ pub fn layout_for(count: usize, width: f64, height: f64) -> Layout {
 }
 
 /// Put a revised page's words on `page`: each panel's shot and lettering,
-/// panel for panel in reading order. The layout, the cast and everything
-/// else stay. A lettering item keeps its place and look when the revision
+/// panel for panel in reading order, and what its `Wears` lines say (for
+/// `Page::settle_wears`). The layout, the cast and everything else stay. A lettering item keeps its place and look when the revision
 /// has one of the same kind in the same row; others come in unplaced.
 /// With another panel count, the page first gets the layout the app picks
 /// for that many panels (the panels' own art goes, as when the layout is
@@ -681,6 +707,9 @@ pub fn revise(page: &mut Page, revised: &Page) -> Result<(), String> {
     let old = page.layout.reading_order();
     if !revised.scene.trim().is_empty() {
         page.scene = revised.scene.trim().to_string();
+    }
+    if !revised.script_wears.is_empty() {
+        page.script_wears = revised.script_wears.clone();
     }
     for (to, from) in old.into_iter().zip(new) {
         let shot = revised.text(from).trim();

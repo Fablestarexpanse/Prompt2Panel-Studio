@@ -283,7 +283,7 @@ fn script_scene_genre_rating_and_described_sounds() {
     assert!(script::parse("Issue: A\nRating: whatever\nPage 1\nPanel 1: x").is_err());
     assert!(script::parse("Issue: A\nPage 1\nPanel 1: x\nScene: late").is_err());
     // Written back for a revision, the scene comes too.
-    assert!(script::write_page("A", "", page).contains("Scene: Cargo deck of a derelict"));
+    assert!(script::write_page("A", "", page, &[]).contains("Scene: Cargo deck of a derelict"));
 }
 
 #[test]
@@ -297,4 +297,47 @@ fn two_panels_with_no_layout_stack_on_a_portrait_page() {
     // A strip still puts them side by side.
     let strip = p2p_core::comic_script::parse("Issue: Two\nFormat: strip\nPage 1\nPanel 1: a\nPanel 2: b\n").unwrap();
     assert_eq!(strip.pages[0].layout.panels[0].y, strip.pages[0].layout.panels[1].y);
+}
+
+/// A script says what a character wears on a page with a `Wears` line;
+/// it reaches the page's cast once the library is known, and is written
+/// back for a revision.
+#[test]
+fn a_script_says_what_a_character_wears_on_a_page() {
+    use p2p_core::characters::Character;
+    use p2p_core::comic::Wears;
+    let person = |id: &str, name: &str| {
+        let mut c = Character::default();
+        c.data.insert("id".into(), id.into());
+        c.data.insert("name".into(), name.into());
+        c
+    };
+    let people = [person("a", "Mira Hale"), person("b", "Pip")];
+    let text = "Issue: A\nPage 1\nWears @mira: striped pyjamas, bare feet.\nPanel 1: @mira wakes.\nWears Pip: nothing\nMira Hale: What?\nPage 2\nWears @mira: in the shots\nWears @ghost: a sheet\nPanel 1: @mira in a coat.";
+    let mut pages = script::parse(text).unwrap().pages;
+    // Under a panel it is still the page's, not a balloon.
+    assert_eq!(pages[0].lettering(0).len(), 1);
+    assert_eq!(pages[0].text(0), "@mira wakes.");
+    assert!(pages[0].settle_wears(&people).is_empty());
+    assert_eq!(pages[0].cast.iter().map(|k| (k.id.as_str(), k.wears, k.outfit.as_str())).collect::<Vec<_>>(),
+        [("a", Wears::Other, "striped pyjamas, bare feet"), ("b", Wears::Nothing, "")]);
+    assert_eq!(pages[1].settle_wears(&people), ["@ghost"]);
+    assert_eq!(pages[1].cast[0].wears, Wears::Shots);
+    // Written back for a revision, with @ names.
+    let written = script::write_page("A", "", &pages[0], &people);
+    assert!(written.contains("Wears @mira: striped pyjamas, bare feet\nWears @pip: nothing\nPanel 1:"), "{written}");
+    // A revision that says "usual" puts the usual outfit back; one with no
+    // Wears line leaves the page's choice.
+    let mut page = pages.remove(0);
+    let same = script::parse("Issue: A\nPage 1\nPanel 1: @mira sits up.").unwrap().pages.remove(0);
+    script::revise(&mut page, &same).unwrap();
+    page.settle_wears(&people);
+    assert_eq!(page.cast[0].wears, Wears::Other);
+    let usual = script::parse("Issue: A\nPage 1\nWears @mira: usual\nPanel 1: @mira sits up.").unwrap().pages.remove(0);
+    script::revise(&mut page, &usual).unwrap();
+    page.settle_wears(&people);
+    assert_eq!(page.cast[0].wears, Wears::Usual);
+    // A Wears line needs a name, and a page.
+    assert!(script::parse("Issue: A\nPage 1\nWears: pyjamas\nPanel 1: x").is_err());
+    assert!(script::parse("Issue: A\nWears @mira: pyjamas\nPage 1\nPanel 1: x").is_err());
 }
