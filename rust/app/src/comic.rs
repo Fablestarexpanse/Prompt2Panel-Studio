@@ -1388,6 +1388,8 @@ fn ComicPanelTab(
     proof_editable: bool,
     custom_styles: Signal<Vec<comic_styles::Preset>>,
     people: Memo<Vec<p2p_core::characters::Character>>,
+    /// The chosen panel's size and place on the page; empty with none chosen.
+    readout: String,
 ) -> Element {
     let PageStore { scope, mut page, mut selected, mut proof_row, lettering_preview, .. } = store;
     // The page's cast by @ name, for the shot box: @dex in a shot means Dex
@@ -1404,7 +1406,10 @@ fn ComicPanelTab(
     rsx! {
         section { class: "comic-card comic-panel-editor",
             if !order.is_empty() && !lettering_preview() {
-                span { class: "comic-panel-picker-label", "Panels" }
+                div { class: "comic-panel-picker-head",
+                    span { class: "comic-panel-picker-label", "Panels" }
+                    span { class: "comic-readout", role: "status", title: "The chosen panel: width × height, then how far from the page's left and top edges", "{readout}" }
+                }
                 div {
                     id: "comicPanelPicker", class: "comic-panel-buttons",
                     role: "group", aria_label: "Panel to edit",
@@ -1504,7 +1509,7 @@ fn ComicPanelTab(
                             Kind::Balloon if row.row.style.shape == "burst" => ("alert-octagon", "Shout"),
                             Kind::Balloon => ("message-circle", "Speech"),
                             Kind::Thought => ("cloud", "Thought"),
-                            Kind::Caption => ("square", "Caption"),
+                            Kind::Caption => ("caption", "Caption"),
                             Kind::Sfx => ("zap", "SFX"),
                         };
                         (panel.panel, panel.number, row.index, icon, name, row.row.text.clone(), row.hidden, row.locked)
@@ -1514,7 +1519,7 @@ fn ComicPanelTab(
                     let layers = page.read().lettering_layers;
                     let layer_rows = [
                         (Kind::Balloon, "message-circle", "Speech"), (Kind::Thought, "cloud", "Thought"),
-                        (Kind::Caption, "square", "Captions"), (Kind::Sfx, "zap", "SFX"),
+                        (Kind::Caption, "caption", "Captions"), (Kind::Sfx, "zap", "SFX"),
                     ].map(|(kind, icon, name)| {
                         let pieces = plan.panels.iter().flat_map(|panel| &panel.rows).filter(|row| row.row.kind == kind).count();
                         let layer = layers.of(kind);
@@ -1658,8 +1663,10 @@ fn ComicPageTab(
     look_summary: String,
     no_people: bool,
     relation: String,
+    show_render: bool,
 ) -> Element {
     let PageStore { mut ui, scope, mut page, mut shared, mut names, mut page_name, mut name, mut selected, mut rail_version, .. } = store;
+    let (lw, lh) = (layout.width, layout.height);
     let save_page = move || store.save_page();
     let save_shared = move || store.save_shared();
     let change = move |f: &dyn Fn(&mut Page) -> bool| store.change(f);
@@ -1703,6 +1710,43 @@ fn ComicPageTab(
                 }
             }
             p { class: "comic-hint", "{layout.panels.len()} {panel_word} · {layout.width} × {layout.height} px" }
+        }
+        if !show_render {
+            section { class: "comic-card comic-layout-start",
+                // The starting layouts as pictures: one click lays the page
+                // out; shots and lettering follow in reading order. Shown with
+                // Frames, where the panels are changed.
+                p { class: "comic-layout-tiles-label", "Start from a layout" }
+                div { id: "comicLayoutTiles", class: "comic-row comic-layout-tiles", role: "group", aria_label: "Start from a layout",
+                    title: "Then drag the lines between panels, split a panel or add one. Hold Alt to change one panel alone. Layouts you saved are under Layout and format.",
+                    for preset in comic::presets_for(lw, lh) {
+                        button {
+                            key: "{preset.name}",
+                            r#type: "button",
+                            class: if preset.panels == layout.panels { "comic-layout-tile chosen" } else { "comic-layout-tile" },
+                            title: "{preset.name}: lay the page out like this. Shots and lettering move along in reading order; Undo puts it back.",
+                            aria_label: "{preset.name}",
+                            onclick: {
+                                let preset = preset.clone();
+                                move |_| {
+                                    name.set(preset.name.clone());
+                                    selected.set(None);
+                                    change(&|p| {
+                                        p.set_layout(preset.clone());
+                                        true
+                                    });
+                                }
+                            },
+                            span { class: "comic-layout-thumb", style: "aspect-ratio: {lw} / {lh};",
+                                for (i, r) in preset.panels.iter().enumerate() {
+                                    i { key: "{i}", style: "left: {r.x / lw * 100.0}%; top: {r.y / lh * 100.0}%; width: {r.w / lw * 100.0}%; height: {r.h / lh * 100.0}%;" }
+                                }
+                            }
+                            span { class: "comic-layout-count", "{preset.panels.len()}" }
+                        }
+                    }
+                }
+            }
         }
         {fold(folds, 0, "comicFoldLayout", "Layout and format", format!("{}{}", layout.name, if layout.rtl { " · right to left" } else { "" }))}
         if folds()[0] {
@@ -3343,7 +3387,6 @@ fn ComicStage(
     image: Option<String>,
     lettering_stage: Option<comic::LetteringPlan>,
     compared: Option<((String, String), Option<(String, String)>)>,
-    readout: String,
     show_render: bool,
     workflow: Option<String>,
     current: String,
@@ -3537,41 +3580,9 @@ fn ComicStage(
                 }
             }
             if !show_render && !lettering_preview() && !edit_view() {
-                // The starting layouts as pictures: one click lays the page
-                // out; shots and lettering follow in reading order.
-                div { id: "comicLayoutTiles", class: "comic-row comic-layout-tiles", role: "group", aria_label: "Start from a layout",
-                    span { class: "comic-hint", "Start from" }
-                    for preset in comic::presets_for(lw, lh) {
-                        button {
-                            key: "{preset.name}",
-                            r#type: "button",
-                            class: if preset.panels == layout.panels { "comic-layout-tile chosen" } else { "comic-layout-tile" },
-                            title: "{preset.name}: lay the page out like this. Shots and lettering move along in reading order; Undo puts it back.",
-                            aria_label: "{preset.name}",
-                            onclick: {
-                                let preset = preset.clone();
-                                let mut name = store.name;
-                                move |_| {
-                                    name.set(preset.name.clone());
-                                    selected.set(None);
-                                    change(&|p| {
-                                        p.set_layout(preset.clone());
-                                        true
-                                    });
-                                }
-                            },
-                            span { class: "comic-layout-thumb", style: "aspect-ratio: {lw} / {lh};",
-                                for (i, r) in preset.panels.iter().enumerate() {
-                                    i { key: "{i}", style: "left: {r.x / lw * 100.0}%; top: {r.y / lh * 100.0}%; width: {r.w / lw * 100.0}%; height: {r.h / lh * 100.0}%;" }
-                                }
-                            }
-                            span { class: "comic-layout-count", "{preset.panels.len()}" }
-                        }
-                    }
-                    span { class: "comic-hint", title: "Dragging an edge moves the line between panels: the panel across it gives way. Hold Alt to change one panel alone. Layouts you saved are under Layout and format.",
-                        "then drag the lines, split or add." }
-                }
-                div { class: "comic-row",
+                // Add, split and remove share the Frames row; the starting
+                // layouts are in the inspector, with the page's other settings.
+                div { class: "comic-row comic-panel-actions",
                     button {
                         id: "comicAddPanelBtn",
                         class: "control-btn",
@@ -3636,7 +3647,6 @@ fn ComicStage(
                         span { "Remove" }
                     }
                 }
-                p { class: "comic-readout", role: "status", "{readout}" }
             }
         }
         div { id: "comicCanvas", class: if zoom && show_render { "comic-stage actual-size" } else { "comic-stage" },
@@ -4187,7 +4197,6 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
 
     let layout = page.read().layout.clone();
     let order = layout.reading_order();
-    let number = |i: usize| order.iter().position(|&o| o == i).map_or(0, |n| n + 1);
     let sel = selected().filter(|&i| i < layout.panels.len()).or_else(|| order.first().copied());
     let listed = layouts.read().iter().find(|l| l.name == layout.name).cloned();
     let edited = listed.as_ref().is_some_and(|l| l.panels != layout.panels);
@@ -4364,9 +4373,9 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
     let readout = match sel {
         Some(i) => {
             let p = layout.panels[i];
-            format!("Panel {} · {:.0} × {:.0} at {:.0}, {:.0}", number(i), p.w, p.h, p.x, p.y)
+            format!("{:.0} × {:.0} at {:.0}, {:.0}", p.w, p.h, p.x, p.y)
         }
-        None => format!("{} panels on a {} × {} page", layout.panels.len(), layout.width, layout.height),
+        None => String::new(),
     };
 
     rsx! {
@@ -4526,7 +4535,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
                 ComicStage {
                     store, renders, chosen_id: chosen.map(|render| render.id.clone()), page_id, grab, sheet, edit_view, edit_tab,
                     layout: layout.clone(), sel, panel_texts: panel_texts.clone(), empty, image: image.clone(),
-                    lettering_stage: lettering_stage.clone(), compared: compared.clone(), readout: readout.clone(),
+                    lettering_stage: lettering_stage.clone(), compared: compared.clone(),
                     show_render, workflow: workflow.clone(), current: current.clone(), project,
                     making: (generating && comic_run && letter_wait.read().is_none()).then(|| gen_status.clone()),
                 }
@@ -4547,12 +4556,12 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
                             store, project, layouts, folds, layout: layout.clone(), listed: listed.clone(), edited, can_delete,
                             cast: cast.clone(), cast_choices: cast_choices.clone(), other_choices: other_choices.clone(),
                             cast_folders: cast_folders.clone(), cast_summary: cast_summary.clone(), look_summary: look_summary.clone(),
-                            no_people, relation: relation.clone(),
+                            no_people, relation: relation.clone(), show_render,
                         }
                     }
                     ComicPanelTab {
                         store, lettering_stage: lettering_stage.clone(), order: order.clone(), sel, places: places.clone(),
-                        active_panel: active_panel.clone(), proof_editable: proof.is_some_and(|p| p.editable), custom_styles, people,
+                        active_panel: active_panel.clone(), proof_editable: proof.is_some_and(|p| p.editable), custom_styles, people, readout: readout.clone(),
                     }
                     if lettering_preview() {
                         section { class: "comic-card comic-lettering-prompt", LetteringStyle { store } }

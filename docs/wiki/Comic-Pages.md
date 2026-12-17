@@ -98,12 +98,13 @@ The page is 1024 × 1536, a 2:3 sheet. Each panel shows its number in reading or
 
 ### Panel tools and layouts
 
-Start in the **Page** tab with **Frames** chosen. The page takes the middle of the window; the panel tools sit in a bar over it while Frames is showing.
+Start in the **Page** tab with **Frames** chosen. The page takes the middle of the window; the panel tools sit in one row over it while Frames is showing, after Frames, Art, Snap and Reset panels.
 
-- **Start from**: a row of small pictures of the starting layouts for the page's size, each with its number of panels. Click one and the page is laid out like it; shots and lettering move along in reading order, and Undo puts it back. Then change it with the tools below. Layouts you saved are in the list under **Layout and format** on the right.
+- **Start from a layout**, at the top of the right panel: small pictures of the starting layouts for the page's size, each with its number of panels. Click one and the page is laid out like it; shots and lettering move along in reading order, and Undo puts it back. Then change it with the tools over the page. Layouts you saved are in the list under **Layout and format**, just below.
 - **Add panel** puts a new panel at the end of the page: a row along the bottom (on a strip, a column at the side) and the others make room. It is read last. Drag its lines to size it.
 - **Split left/right** and **Split top/bottom** turn the selected panel into two with a gutter between.
 - **Remove** deletes the selected panel.
+- The chosen panel's size and its place on the page are shown beside the **Panels** buttons in the right panel.
 
 The layout list starts with six: 5 panels top wide, 4 panels grid, 3 panels tiers, 6 panels grid, 5 panels bottom wide and Splash. Picking one replaces the page's panels.
 
@@ -264,16 +265,16 @@ Under **Other model jobs**, **Model places it too** sends the unlettered art and
 
 ![Final proof](images/proof.png)
 
-**In short:** check every page has a tick, fill in **Book details**, choose a format and press **Export book**.
+**In short:** check every page has a tick, choose a format and press **Export book**. Open **Book details** under it to fill in the title and credits.
 
 **Final proof**, after **Lettering** in the top bar, shows every page of the comic at once, each with the picture an export would use: the approved or preferred render, or the newest one.
 
 - **Order.** Drag a page onto another to move it there, or pick a page and use **Earlier** and **Later**. Pages named Page N are renumbered to match.
 - **Notes.** Pick a page and write under it. A note is for you: it is never drawn on the page and never exported. A page with a note shows a small mark.
 - **Approve.** **Approve page** approves the picture shown. **Open page** (or a double-click) goes back to that page in the editor.
-- **Book details.** Title, writer, artist, letterer, publisher, series, issue, year, language, genre, age rating, tags, copyright, website, summary and whether pages turn right to left. Language is a tag such as `en`, `ja` or `pt-BR`; leave it empty for English. Tags are words with commas between. The year is written to the book only as four digits. All are optional; with no title the comic's own name is used. They go into the EPUB (creator, contributors, publisher, date, subjects, rights), the CBZ's ComicInfo.xml (Writer, Penciller, Letterer, Publisher, Year, Genre, Tags, AgeRating, Web; the copyright line as Notes) and the PDF (genre and tags as keywords).
+- **Book details**, folded under Export book (click it to open; the same details are open in **Start**). Title, writer, artist, letterer, publisher, series, issue, year, language, genre, age rating, tags, copyright, website, summary and whether pages turn right to left. Language is a tag such as `en`, `ja` or `pt-BR`; leave it empty for English. Tags are words with commas between. The year is written to the book only as four digits. All are optional; with no title the comic's own name is used. They go into the EPUB (creator, contributors, publisher, date, subjects, rights), the CBZ's ComicInfo.xml (Writer, Penciller, Letterer, Publisher, Year, Genre, Tags, AgeRating, Web; the copyright line as Notes) and the PDF (genre and tags as keywords).
 - **Words not drawn.** A page whose lettering is placed but not yet drawn on its picture is named above Export book, because the book would have it without words. **Draw the words on them** draws them as Draw as placed does and makes that the page's picture. Words placed for panels moved since the picture was made cannot be drawn on it. Generate the page again, or use Reset panels.
-- **Bundle.** Choose a format and **Export book**:
+- **Export**, at the top of the right panel. Choose a format and **Export book**:
   - **EPUB**: a fixed-layout e-book, one page a screen, for e-readers, phones and tablets.
   - **CBZ**: a comic archive with a `ComicInfo.xml`, so reader apps show the details.
   - **PDF**: one page a sheet at 300 to the inch. Pictures are stored as high-quality JPEG to keep the file small.

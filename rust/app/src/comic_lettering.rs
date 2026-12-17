@@ -140,7 +140,7 @@ pub fn LetteringPreview(
         ("balloon", "", "message-circle", "Speech", text_in_art),
         ("balloon", "burst", "alert-octagon", "Shout", text_in_art),
         ("thought", "", "cloud", "Thought", text_in_art),
-        ("caption", "", "square", "Caption", text_in_art),
+        ("caption", "", "caption", "Caption", text_in_art),
         ("sfx", "", "zap", "SFX", sfx_in_art),
     ];
     rsx! {
@@ -370,7 +370,7 @@ pub fn LetteringAppearance(
             // How the piece sits on the art: first, as it is the most used.
             div { class: "comic-appearance-mix",
                 label { class: "comic-edit-field comic-appearance-opacity",
-                    span { "Opacity" span { class: "comic-note", " {style.opacity.unwrap_or(100)}%" } }
+                    span { "Opacity" span { class: "comic-note quiet", " {style.opacity.unwrap_or(100)}%" } }
                     input {
                         id: "comicLetterOpacity", r#type: "range", min: "0", max: "100", step: "1",
                         value: "{style.opacity.unwrap_or(100)}",
@@ -611,7 +611,7 @@ pub fn LetteringQuick(mut page: Signal<Page>, chosen: Option<(usize, usize)>, sa
                         edit(&|s| s.opacity = (v < 100).then_some(v.min(100)))
                     },
                 }
-                span { class: "comic-note", "{row.style.opacity.unwrap_or(100)}%" }
+                span { class: "comic-note quiet", "{row.style.opacity.unwrap_or(100)}%" }
             }
             label { "Blend"
                 select { id: "letterQuickBlend", class: "comic-select", title: "How the piece mixes with the art under it",
