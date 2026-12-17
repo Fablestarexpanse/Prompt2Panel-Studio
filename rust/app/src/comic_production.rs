@@ -170,7 +170,7 @@ pub fn ImportScript(
                         let order = layout.reading_order();
                         let script_pages: Vec<String> = script.pages.iter().map(|p| p.name.clone()).collect();
                         let into = into_open().unwrap_or(into_open_first(script, in_comic, waiting.as_ref()));
-                        let spots: Vec<String> = open_comic.as_ref().map(|(_, _, _, existing)| spot_values(&script.places, existing, &picked.read())).unwrap_or_default();
+                        let spots: Vec<String> = open_comic.as_ref().map(|(_, _, _, existing)| spot_values(&script, existing, &picked.read())).unwrap_or_default();
                         let becomes = open_comic.as_ref().map(|(_, _, _, existing)| becomes(&script_pages, existing, &spots)).unwrap_or_default();
                         rsx! {
                         h4 { "{script.title}" }
@@ -298,25 +298,13 @@ pub fn ImportScript(
                             let known = p2p_core::characters::load(&library);
                             let mut pages = script.pages.clone();
                             for page in &mut pages {
-                                let mut said = String::new();
-                                for panel in 0..page.layout.panels.len() {
-                                    said.push_str(page.text(panel));
-                                    for item in page.lettering(panel) {
-                                        said.push_str(&format!("\n{}\n{}\n", item.speaker, item.text));
-                                    }
-                                    said.push('\n');
-                                }
-                                for character in known.iter() {
-                                    if p2p_core::assistant::named_in(&said, character.get("name")) {
-                                        page.cast_add(character.id());
-                                    }
-                                }
+                                page.settle_names(false, &known);
                                 // What the script's Wears lines said goes on the cast.
                                 page.settle_wears(&known);
                             }
                             match open_comic.as_ref().filter(|_| into_open.peek().unwrap_or(into_open_first(&script, in_comic, waiting.as_ref()))) {
                                 Some((id, data, _, existing)) => {
-                                    let values = spot_values(&script.places, existing, &picked.peek());
+                                    let values = spot_values(&script, existing, &picked.peek());
                                     if let Some((i, name)) = values.iter().enumerate().find_map(|(i, value)| value.strip_prefix("missing:").map(|name| (i, name))) {
                                         let page = &script.pages[i].name;
                                         error.set(format!("{page} names “{name}”, but this comic has no page by that name. Choose where it goes."));
@@ -399,7 +387,8 @@ fn becomes(names: &[String], existing: &[(String, String)], spots: &[String]) ->
 /// picked, else the page's Place line matched to the comic's pages (by
 /// name, or by its "Page N" number), else "missing:<name>" when the line
 /// names a page the comic does not have, else the end.
-fn spot_values(places: &[comic_script::Place], existing: &[(String, String)], picked: &std::collections::HashMap<usize, String>) -> Vec<String> {
+fn spot_values(script: &comic_script::Script, existing: &[(String, String)], picked: &std::collections::HashMap<usize, String>) -> Vec<String> {
+    let places = &script.places;
     use comic_script::Place;
     let number = |name: &str| {
         let name = name.trim();
@@ -410,7 +399,12 @@ fn spot_values(places: &[comic_script::Place], existing: &[(String, String)], pi
         .find(|(_, name)| name.trim().eq_ignore_ascii_case(wanted.trim()))
         .or_else(|| number(wanted).and_then(|n| existing.iter().find(|(_, name)| number(name) == Some(n))))
         .map(|(id, _)| id.clone());
+    let cover = |i: usize| script.pages.get(i).is_some_and(|page| p2p_core::comic::is_cover(&page.name));
     places.iter().enumerate().map(|(i, place)| picked.get(&i).cloned().unwrap_or_else(|| match place {
+        // A script's cover goes where the comic's cover is; a comic with
+        // none gets it at the front.
+        Place::First | Place::End if cover(i) => existing.iter().find(|(_, name)| p2p_core::comic::is_cover(name))
+            .map_or_else(|| "first".into(), |(id, _)| format!("replace:{id}")),
         Place::First => "first".into(),
         // A page the comic does not have is asked about, never quietly
         // made a new page.

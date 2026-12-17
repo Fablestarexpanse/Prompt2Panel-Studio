@@ -341,3 +341,54 @@ fn a_script_says_what_a_character_wears_on_a_page() {
     assert!(script::parse("Issue: A\nPage 1\nWears: pyjamas\nPanel 1: x").is_err());
     assert!(script::parse("Issue: A\nWears @mira: pyjamas\nPage 1\nPanel 1: x").is_err());
 }
+
+/// A page written with plain names gets @ names, so one @ name added
+/// later cannot leave the rest without their description; someone only
+/// talked about does not join the cast; a first page called Cover is the
+/// cover; and "Wears: none" is the usual outfit.
+#[test]
+fn an_imported_page_names_its_people_one_way() {
+    use p2p_core::characters::Character;
+    use p2p_core::comic::{self, Wears};
+    let person = |id: &str, name: &str| {
+        let mut c = Character::default();
+        c.data.insert("id".into(), id.into());
+        c.data.insert("name".into(), name.into());
+        c.data.insert("hair".into(), format!("{name}-hair").into());
+        c
+    };
+    let people = [person("a", "Mira Hale"), person("b", "Dex Okafor"), person("c", "The Choir"), person("d", "Rosa Quintero")];
+    let text = "Issue: A\nPage 1 — Cover\nPanel 1: Mira on the shore.\nTitle: A\nPage 2 — Tunnel\nWears Mira Hale: none\nPanel 1: Dex and Mira look into the dark.\nMira: And the Choir?\nPanel 2: A hand on a torch.\nRosa: Stop.";
+    let mut pages = script::parse(text).unwrap().pages;
+    assert_eq!(pages.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Cover", "Page 2 — Tunnel"]);
+    // The heading "Cover" is the same page, and the next is Page 1.
+    let bare = script::parse("Issue: A\nCover\nPanel 1: Mira on the shore.\nPage 1\nPanel 1: Dex.").unwrap().pages;
+    assert_eq!(bare.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Cover", "Page 1"]);
+    assert!(script::parse("Issue: A\nCover\nPanel 1: x\nPage 2\nPanel 1: y").is_ok(), "pages may start at a later number");
+    let page = &mut pages[1];
+    assert!(page.plainly_named(&people));
+    page.settle_names(false, &people);
+    assert_eq!(page.text(0), "@dex and @mira look into the dark.");
+    // The Choir is only talked about; Rosa speaks.
+    assert_eq!(page.cast.iter().map(|k| k.id.as_str()).collect::<Vec<_>>(), ["b", "a", "d"]);
+    page.settle_wears(&people);
+    assert_eq!(page.cast[1].wears, Wears::Usual);
+    assert!(!comic::look_on(&people[0], &page.cast[1]).contains("wearing nothing"));
+    // Drawn alone, panel 1 is sent both descriptions.
+    let prompt = page.panel_prompt(0, "", &people);
+    assert!(prompt.contains("Mira Hale-hair") && prompt.contains("Dex Okafor-hair"), "{prompt}");
+
+    // A page from before, plain names, then a step adds one @ name: the
+    // page was plain, so every name becomes an @ name and keeps its description.
+    let mut old = script::parse("Issue: A\nPage 1\nPanel 1: Dex and Mira look into the dark.\nPanel 2: Mira turns.").unwrap().pages.remove(0);
+    let was_plain = old.plainly_named(&people);
+    old.texts[1] = "Mira turns to @rosa.".into();
+    old.settle_names(was_plain, &people);
+    assert_eq!(old.texts, ["@dex and @mira look into the dark.", "@mira turns to @rosa."]);
+    assert!(old.panel_prompt(0, "", &people).contains("Dex Okafor-hair"));
+    // On a page written with @ names a plain name stays only a word.
+    let was_plain = old.plainly_named(&people);
+    old.texts[1] = "Dex's hand reaches in beside @mira.".into();
+    old.settle_names(was_plain, &people);
+    assert_eq!(old.texts[1], "Dex's hand reaches in beside @mira.");
+}

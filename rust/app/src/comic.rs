@@ -1448,7 +1448,17 @@ fn ComicPanelTab(
                             placeholder: "What this panel shows: the shot, who is where, what happens.",
                             value: "{text}",
                             oninput: move |e: FormEvent| {
-                                page.write().set_text(i, e.value());
+                                // The first @ name typed on a page that
+                                // names its people plainly: the other shots'
+                                // names become @ names, or those people
+                                // would lose their description.
+                                let was_plain = page.peek().plainly_named(&people.read());
+                                let mut p = page.write();
+                                p.set_text(i, e.value());
+                                if was_plain && p.uses_mentions() {
+                                    p.name_by_handle(&people.read(), Some(i));
+                                }
+                                drop(p);
                                 save_page();
                             },
                         }
@@ -3188,15 +3198,13 @@ async fn generate_outcome(ui: Ui) -> Result<(), String> {
 }
 
 
-/// Everyone a page's shots name by @ joins its cast, so the page's Cast
-/// section shows who is drawn on it.
-fn join_cast(page: &mut Page, library: &std::path::Path) {
+/// After a step's words land on a page: its names are written one way and
+/// everyone drawn or speaking joins its cast (`Page::settle_names`), so the
+/// page's Cast section shows who is on it. `was_plain`: the page named its
+/// people without @ before the step.
+fn join_cast(page: &mut Page, was_plain: bool, library: &std::path::Path) {
     let people = p2p_core::characters::load(library);
-    let ids: Vec<String> = page.texts.iter().flat_map(|shot| p2p_core::characters::mentioned(shot, &people).0)
-        .map(|c| c.id().to_string()).collect();
-    for id in ids {
-        page.cast_add(&id);
-    }
+    page.settle_names(was_plain, &people);
     // What the script's Wears lines said goes on the cast.
     page.settle_wears(&people);
 }
@@ -3218,6 +3226,10 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
         if page.peek().name != format!("Page {number}") && !page.peek().name.starts_with(&format!("Page {number} ")) {
             return Err(format!("Page {number} could not be added."));
         }
+        // New page copies the open page's cast, for a page made by hand.
+        // Here the script says who is on the page and what they wear: a
+        // copied "wears nothing" would be drawn without the model knowing.
+        page.write().cast.clear();
     }
     let pages = comic::pages(&data);
     let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
@@ -3275,8 +3287,9 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
                     revised.edit_lettering(to, |rows_now| *rows_now = rows);
                 }
             }
+            let was_plain = page.peek().plainly_named(&p2p_core::characters::load(&ui.data.peek()));
             p2p_core::comic_script::revise(&mut page.write(), &revised)?;
-            join_cast(&mut page.write(), &ui.data.peek());
+            join_cast(&mut page.write(), was_plain, &ui.data.peek());
             store.save_page();
             let now = page.peek();
             let words: usize = (0..now.layout.panels.len()).map(|i| now.lettering(i).len()).sum();
@@ -3308,11 +3321,12 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
             let i = panel_index(panel)?;
             {
                 let mut p = page.write();
+                let was_plain = p.plainly_named(&p2p_core::characters::load(&ui.data.peek()));
                 if p.texts.len() <= i {
                     p.texts.resize(i + 1, String::new());
                 }
                 p.texts[i] = shot.clone();
-                join_cast(&mut p, &ui.data.peek());
+                join_cast(&mut p, was_plain, &ui.data.peek());
             }
             store.save_page();
             Ok(format!("Panel {panel}'s shot is now: {shot}"))
@@ -4252,7 +4266,10 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
         let result = p2p_core::comic_script::revise(&mut page.write(), &revised);
         match result {
             Ok(()) => {
-                page.write().settle_wears(&p2p_core::characters::load(&ui.data.peek()));
+                // The Revise task writes plain names; the page's are @ names.
+                let people = p2p_core::characters::load(&ui.data.peek());
+                page.write().settle_names(false, &people);
+                page.write().settle_wears(&people);
                 save_page();
                 crate::assistant::applied(ui, turn);
                 ui.toast("success", "Page revised. Undo puts it back.");

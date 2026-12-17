@@ -504,8 +504,10 @@ impl Wears {
     pub fn read(text: &str) -> (Wears, String) {
         let text = text.trim().trim_end_matches('.');
         match text.to_ascii_lowercase().as_str() {
-            "usual" | "usual outfit" | "the usual" | "their usual outfit" => (Wears::Usual, String::new()),
-            "nothing" | "none" | "nude" | "naked" | "no clothes" => (Wears::Nothing, String::new()),
+            // "none" is no special outfit, not no clothes: read as nude it
+            // sent the private details for a line that meant the opposite.
+            "usual" | "usual outfit" | "the usual" | "their usual outfit" | "none" => (Wears::Usual, String::new()),
+            "nothing" | "nude" | "naked" | "no clothes" => (Wears::Nothing, String::new()),
             "in the shots" | "said in the shots" | "see shots" | "see the shots" | "shots" => (Wears::Shots, String::new()),
             _ => (Wears::Other, text.chars().take(300).collect()),
         }
@@ -1265,6 +1267,47 @@ impl Page {
             }
         }
         out
+    }
+
+    /// Whether the page is written the plain way: no @ name in any shot,
+    /// and a shot names one of `people` by name. There a name means that
+    /// person is drawn.
+    pub fn plainly_named(&self, people: &[Character]) -> bool {
+        !self.uses_mentions() && self.texts.iter().any(|shot| crate::characters::by_handle(shot, people) != *shot)
+    }
+
+    /// Write the people the shots name by their @ names, so the page names
+    /// them one way. `except` leaves one panel's shot as it is (the one
+    /// being typed in).
+    pub fn name_by_handle(&mut self, people: &[Character], except: Option<usize>) {
+        for (i, shot) in self.texts.iter_mut().enumerate() {
+            if Some(i) != except {
+                *shot = crate::characters::by_handle(shot, people);
+            }
+        }
+    }
+
+    /// After words land on the page (an imported script, a step's write or
+    /// revise): a page written the plain way has its names turned into @
+    /// names, then everyone a shot names by @ name and everyone who speaks
+    /// joins the cast. Someone only talked about in a balloon does not: on
+    /// the cast their description is sent and they are drawn (2026-12-17).
+    /// `was_plain` is `plainly_named` before the words landed: one @ name
+    /// added to such a page left the rest with no description.
+    pub fn settle_names(&mut self, was_plain: bool, people: &[Character]) {
+        if was_plain || !self.uses_mentions() {
+            self.name_by_handle(people, None);
+        }
+        let mut ids: Vec<String> = self.texts.iter().flat_map(|shot| crate::characters::mentioned(shot, people).0)
+            .map(|c| c.id().to_string()).collect();
+        for i in 0..self.layout.panels.len() {
+            for row in self.lettering(i).iter().filter(|row| !row.speaker.trim().is_empty()) {
+                ids.extend(people.iter().filter(|c| crate::assistant::named_in(&row.speaker, c.get("name"))).map(|c| c.id().to_string()));
+            }
+        }
+        for id in ids {
+            self.cast_add(&id);
+        }
     }
 
     pub fn panel_prompt(&self, i: usize, style: &str, people: &[Character]) -> String {

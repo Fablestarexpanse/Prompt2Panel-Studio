@@ -282,8 +282,78 @@ pub fn handle(c: &Character) -> String {
 
 fn handle_of(own: &str, name: &str) -> String {
     let own = own.trim().trim_start_matches('@');
-    let base = if own.is_empty() { name.split_whitespace().next().unwrap_or_default() } else { own };
+    // "The Choir" is @choir and "Dr Mira Hale" @mira, not @the and @dr.
+    let first = || {
+        let words: Vec<&str> = name.split_whitespace().collect();
+        words.iter().find(|word| !not_a_name(word)).or(words.first()).copied().unwrap_or_default()
+    };
+    let base = if own.is_empty() { first() } else { own };
     base.chars().filter(|ch| ch.is_alphanumeric() || *ch == '_' || *ch == '-').collect::<String>().to_lowercase()
+}
+
+/// Words in a name that nobody is called by: "The" of "The Choir", a title.
+pub const NOT_A_NAME: &[&str] = &["the", "and", "of", "von", "van", "der", "de", "la", "le", "dr", "mr", "mrs", "ms", "miss", "sir", "lady", "lord", "captain", "doctor", "agent", "officer"];
+
+fn not_a_name(word: &str) -> bool {
+    NOT_A_NAME.contains(&word.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase().as_str())
+}
+
+/// `text` with the people it names written by @ name: "Mira Hale", "Mira"
+/// and "Mira's" become "@mira" and "@mira's". A name counts where it starts
+/// with a capital, as names do ("a black cat" is not Rose Black), and a
+/// part of a name that two characters share names neither. What is already
+/// an @ name stays.
+pub fn by_handle(text: &str, people: &[Character]) -> String {
+    let lower = |c: char| c.to_lowercase().next().unwrap_or(c);
+    // (the name or part of it, lower case; the @ name; whether it is the whole name)
+    let mut names: Vec<(Vec<char>, String, bool)> = Vec::new();
+    for c in people {
+        let (handle, name) = (handle(c), c.get("name").trim());
+        if handle.is_empty() || name.is_empty() {
+            continue;
+        }
+        names.push((name.chars().map(lower).collect(), handle.clone(), true));
+        let parts: Vec<&str> = name.split_whitespace().collect();
+        if parts.len() > 1 {
+            for part in parts {
+                let part = part.trim_matches(|c: char| !c.is_alphanumeric());
+                if part.chars().count() >= 3 && !not_a_name(part) {
+                    names.push((part.chars().map(lower).collect(), handle.clone(), false));
+                }
+            }
+        }
+    }
+    // A whole name wins over a part of another's; a part two people share is nobody's.
+    let whole: Vec<Vec<char>> = names.iter().filter(|n| n.2).map(|n| n.0.clone()).collect();
+    let shared: Vec<Vec<char>> = names.iter().filter(|n| !n.2)
+        .filter(|n| names.iter().any(|o| !o.2 && o.0 == n.0 && o.1 != n.1))
+        .map(|n| n.0.clone()).collect();
+    names.retain(|n| n.2 || (!whole.contains(&n.0) && !shared.contains(&n.0)));
+    names.sort_by_key(|n| std::cmp::Reverse(n.0.len()));
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::new();
+    let mut at = 0;
+    while at < chars.len() {
+        let starts = chars[at].is_uppercase() && (at == 0 || !(chars[at - 1].is_alphanumeric() || chars[at - 1] == '@'));
+        let found = starts.then(|| names.iter().find(|(name, ..)| {
+            let end = at + name.len();
+            end <= chars.len()
+                && chars[at..end].iter().zip(name).all(|(a, b)| lower(*a) == *b)
+                && !chars.get(end).is_some_and(|c| c.is_alphanumeric())
+        })).flatten();
+        match found {
+            Some((name, handle, _)) => {
+                out.push('@');
+                out.push_str(handle);
+                at += name.len();
+            }
+            None => {
+                out.push(chars[at]);
+                at += 1;
+            }
+        }
+    }
+    out
 }
 
 /// The @ names written in a text, without the @, lower case, in order. An
@@ -333,7 +403,12 @@ pub fn spoken(text: &str, people: &[Character]) -> String {
             if !word.is_empty() {
                 let lower = word.to_lowercase();
                 match people.iter().find(|p| handle(p) == lower) {
-                    Some(p) if !p.get("name").trim().is_empty() => out.push_str(p.get("name").trim()),
+                    Some(p) if !p.get("name").trim().is_empty() => {
+                        // "the @choir" is "the Choir", not "the The Choir".
+                        let name = p.get("name").trim();
+                        let said = name.split_once(' ').filter(|(first, _)| not_a_name(first) && out.to_lowercase().ends_with(&format!("{} ", first.to_lowercase())));
+                        out.push_str(said.map_or(name, |(_, rest)| rest.trim_start()));
+                    }
                     _ => out.push_str(&word),
                 }
                 at += 1 + word.chars().count();
@@ -604,8 +679,12 @@ pub fn duplicate(data: &Path, original: &Character, taken: &[&str]) -> Result<Ch
     let mut c = original.data.clone();
     c.insert("id".into(), json!(id));
     c.insert("name".into(), json!(name));
-    // A copy's @ name would be the original's: it takes its first name's.
-    c.remove("handle");
+    // A copy takes an @ name of its own ("mira2"): with the original's, a
+    // shot could not say which of the two is drawn.
+    let taken: Vec<String> = load(data).iter().map(handle).collect();
+    let base = handle_of("", &name);
+    let own = (2..).map(|n| format!("{base}{n}")).find(|h| !taken.contains(h)).unwrap_or_default();
+    c.insert("handle".into(), json!(if taken.contains(&base) { own } else { String::new() }));
     c.insert("filePath".into(), json!(file));
     c.insert("created".into(), json!(at));
     c.insert("modified".into(), json!(at));

@@ -344,7 +344,7 @@ pub fn revision_note(page_script: &str, panels: usize) -> String {
 /// calls people by one part of their name, so "Rosa Quintero" is named by
 /// "Rosa" or "Quintero" too; never by "The" of "The Choir" or a title.
 pub fn named_in(text: &str, name: &str) -> bool {
-    const NOT_A_NAME: &[&str] = &["the", "and", "of", "von", "van", "der", "de", "la", "le", "dr", "mr", "mrs", "ms", "miss", "sir", "lady", "lord", "captain", "doctor", "agent", "officer"];
+    use crate::characters::NOT_A_NAME;
     if word_in(text, name) {
         return true;
     }

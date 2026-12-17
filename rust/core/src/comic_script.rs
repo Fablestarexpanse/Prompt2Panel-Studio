@@ -316,21 +316,29 @@ pub fn parse(input: &str) -> Result<Script, ScriptError> {
     let mut chapter: Option<(usize, String)> = None;
     let mut last_letter = false;
     let mut first_page = None::<usize>;
+    // A script that opens with a "Cover" heading: that page has no number.
+    let mut unnumbered = 0;
     for (index, raw) in input.trim_start_matches('\u{feff}').lines().enumerate() {
         let line = index + 1;
         let text = raw.trim().trim_start_matches('#').trim_start();
         if text.is_empty() {
             continue;
         }
-        if let Some((number, title)) = heading("page", text) {
+        // "Cover" in place of a Page line, as the script's first page: the
+        // cover, which has no number, so the page after it is Page 1.
+        let cover = draft.is_none() && script.pages.is_empty() && comic::is_cover(text.trim_end_matches(':'));
+        if cover {
+            unnumbered = 1;
+        }
+        if let Some((number, title)) = cover.then_some((0, "")).or_else(|| heading("page", text)) {
             if let Some(page) = draft.take() {
                 script.places.push(page.place.clone());
                 script.pages.push(page.finish()?);
             }
             // The first page may have any number (pages written to go
             // into a comic: "Page 3" after its Page 2); the rest follow on.
-            let first = *first_page.get_or_insert(number);
-            let expected = first + script.pages.len();
+            let first = if cover { 0 } else { *first_page.get_or_insert(number) };
+            let expected = first + script.pages.len() - if cover { 0 } else { unnumbered };
             if number != expected || script.pages.len() >= MAX_PAGES {
                 return Err(error(
                     line,
@@ -345,7 +353,11 @@ pub fn parse(input: &str) -> Result<Script, ScriptError> {
                     "Keep the page title at 100 characters or fewer",
                 ));
             }
-            let name = if title.is_empty() {
+            // A first page titled "Cover" ("Page 1 — Cover") is the cover
+            // too: named anything else, a new comic got a second, empty one.
+            let name = if cover || (script.pages.is_empty() && comic::is_cover(title)) {
+                COVER.to_string()
+            } else if title.is_empty() {
                 format!("Page {number}")
             } else {
                 format!("Page {number} — {title}")
