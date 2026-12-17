@@ -266,7 +266,9 @@ function comicLabels(ctx, rows, panel, scale, number, page = {w: panel.x + panel
           // Only a piece with no tail turns: a tail has to keep pointing at its speaker.
           rotation: tip ? 0 : (row.rotation || 0),
           tailOrigin: row.tail_origin, tailStyle: style.tail_style,
-          tailWidth: comicClamp(style.tail_width || 12, 2, 80) * scale, row: row.index ?? index };
+          tailWidth: comicClamp(style.tail_width || 12, 2, 80) * scale, row: row.index ?? index,
+          // Its layer and its place in the pile: see comicPaintOrder.
+          z: row.z || 0, hidden: Boolean(row.hidden), locked: Boolean(row.locked) };
         break;
       }
     }
@@ -481,17 +483,35 @@ function paintComicLettering(canvas, plan, width, height, image) {
   return panels;
 }
 
+// The page's pieces from the bottom of the pile to the top, as {panel, label}.
+// Panel after panel, in each the automatic pieces and then the placed ones;
+// a piece sent to the front or the back (its z) goes over or under all of
+// those. A piece on a hidden layer is left out.
+function comicPaintOrder(panels) {
+  const pile = [];
+  for (const panel of panels) {
+    for (const free of [false, true]) {
+      for (const label of panel.labels) if (Boolean(label.free) === free && !label.hidden) pile.push({ panel, label });
+    }
+  }
+  // Array.prototype.sort is stable: equal z keeps the order above.
+  return pile.sort((a, b) => (a.label.z || 0) - (b.label.z || 0));
+}
+
 function drawComicPanels(ctx, panels, scale) {
   if (ctx.canvas.comicArt) ctx.drawImage(ctx.canvas.comicArt, 0, 0, ctx.canvas.width, ctx.canvas.height);
-  for (const panel of panels) {
+  for (const { panel, label } of comicPaintOrder(panels)) {
+    // Placed lettering is not cut off at its panel's border.
+    if (label.free) {
+      paintComicLabel(ctx, label, scale);
+      continue;
+    }
     ctx.save();
     ctx.beginPath();
     ctx.rect(panel.x, panel.y, panel.w, panel.h);
     ctx.clip();
-    panel.labels.forEach(label => label.free || paintComicLabel(ctx, label, scale));
+    paintComicLabel(ctx, label, scale);
     ctx.restore();
-    // Placed lettering is not cut off at its panel's border.
-    panel.labels.forEach(label => label.free && paintComicLabel(ctx, label, scale));
   }
 }
 
@@ -989,14 +1009,17 @@ async function previewComicLettering(layer, plan) {
       layer.append(handle);
       if (id === focused) handle.focus({preventScroll:true});
     };
-    for (const panel of panels) {
-      for (const label of panel.labels) {
-        addHandle(panel,label,"position",label.x+label.w/2,label.y+label.h/2);
-        if (label.tip) {
-          const base = comicTailBase(label,scale);
-          addHandle(panel,label,"origin",base.x,base.y);
-          addHandle(panel,label,"tip",label.tip.x,label.tip.y);
-        }
+    // Handles in the order the pieces are painted, so the piece in front
+    // takes the click. A piece on a locked layer has none: it is drawn but
+    // cannot be picked or moved here.
+    const held = label => label.hidden || label.locked;
+    for (const { panel, label } of comicPaintOrder(panels)) {
+      if (label.locked) continue;
+      addHandle(panel,label,"position",label.x+label.w/2,label.y+label.h/2);
+      if (label.tip) {
+        const base = comicTailBase(label,scale);
+        addHandle(panel,label,"origin",base.x,base.y);
+        addHandle(panel,label,"tip",label.tip.x,label.tip.y);
       }
     }
     // Keep the chosen piece chosen across a redraw; a piece just added is
@@ -1005,13 +1028,14 @@ async function previewComicLettering(layer, plan) {
     const inPanel = panels.find(panel => String(panel.panel) === chosenPanel);
     const chosen = chosenRow === "new" ? inPanel?.labels.reduce((last, label) => !last || label.row > last.row ? label : last, null)
       : inPanel?.labels.find(label => String(label.row) === chosenRow);
-    if (chosen) selectLetter(inPanel, chosen);
+    if (chosen && !held(chosen)) selectLetter(inPanel, chosen);
     else layer.selectedLetter = null;
     // The list beside the page chooses a piece by its panel and row.
     layer.pickLetter = (index, row) => {
       const panel = panels.find(panel => panel.panel === index);
       const label = panel?.labels.find(label => label.row === row);
-      if (label) selectLetter(panel, label);
+      if (label && !held(label)) selectLetter(panel, label);
+      else layer.deselectLetter?.();
     };
   } catch (error) {
     if (layer.previewToken === token && layer.isConnected) {

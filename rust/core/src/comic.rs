@@ -107,6 +107,9 @@ pub struct Page {
     /// card, Use reference pictures unticked).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub no_reference_pictures: bool,
+    /// Each kind of lettering as a layer of this page: hidden, locked, faded.
+    #[serde(default, skip_serializing_if = "LetteringLayers::is_plain")]
+    pub lettering_layers: LetteringLayers,
     /// Each panel's own art: its tries, the one used, how it sits in its frame.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub panel_art: Vec<PanelArt>,
@@ -213,6 +216,64 @@ pub struct Lettering {
     /// Degrees clockwise, for a piece with no tail (a sound effect, a caption).
     #[serde(default, skip_serializing_if = "is_level")]
     pub rotation: f64,
+    /// Where the piece lies among the page's lettering: a higher number is
+    /// drawn over a lower one. Pieces with the same number keep the order
+    /// they are read in.
+    #[serde(default, skip_serializing_if = "is_unstacked")]
+    pub z: i32,
+}
+
+fn is_unstacked(z: &i32) -> bool {
+    *z == 0
+}
+
+/// One kind of lettering as a layer of a page.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LetteringLayer {
+    /// Not shown, and left out of the lettered page.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
+    /// Shown, but cannot be picked or moved on the page.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
+    /// How much of the layer shows, in percent; None is all of it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<u8>,
+}
+
+/// A page's lettering layers, one for each kind.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LetteringLayers {
+    pub balloon: LetteringLayer,
+    pub thought: LetteringLayer,
+    pub caption: LetteringLayer,
+    pub sfx: LetteringLayer,
+}
+
+impl LetteringLayers {
+    pub fn of(&self, kind: LetteringKind) -> LetteringLayer {
+        match kind {
+            LetteringKind::Balloon => self.balloon,
+            LetteringKind::Thought => self.thought,
+            LetteringKind::Caption => self.caption,
+            LetteringKind::Sfx => self.sfx,
+        }
+    }
+
+    pub fn of_mut(&mut self, kind: LetteringKind) -> &mut LetteringLayer {
+        match kind {
+            LetteringKind::Balloon => &mut self.balloon,
+            LetteringKind::Thought => &mut self.thought,
+            LetteringKind::Caption => &mut self.caption,
+            LetteringKind::Sfx => &mut self.sfx,
+        }
+    }
+
+    fn is_plain(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 fn is_level(degrees: &f64) -> bool {
@@ -394,6 +455,13 @@ pub struct LetteringPlanRow {
     /// the picture, so the tail points out of the panel, not at someone.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub off_panel: bool,
+    /// Its kind's layer is hidden: it keeps its place among the others
+    /// (they do not move into it) but is not drawn.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
+    /// Its kind's layer is locked: drawn, but not picked or moved on the page.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
 }
 
 impl std::ops::Deref for LetteringPlanRow {
@@ -609,6 +677,7 @@ impl Page {
             chapter: String::new(),
             panel_by_panel: false,
             no_reference_pictures: false,
+            lettering_layers: LetteringLayers::default(),
             panel_art: Vec::new(),
             original_panels,
             panel_size: None,
@@ -697,6 +766,27 @@ impl Page {
             self.lettering.resize_with(self.layout.panels.len(), Vec::new);
             edit(&mut self.lettering[panel]);
         }
+    }
+
+    /// Puts piece `row` of `panel` over every other piece of lettering on
+    /// the page (`front`) or under them all. False when it is there already,
+    /// is the only piece, or is not on the page.
+    pub fn restack(&mut self, panel: usize, row: usize, front: bool) -> bool {
+        let Some(own) = self.lettering.get(panel).and_then(|rows| rows.get(row)).map(|piece| piece.z) else { return false };
+        let others = self.lettering.iter().enumerate()
+            .flat_map(|(p, rows)| rows.iter().enumerate().filter(move |(r, _)| (p, *r) != (panel, row)).map(|(_, piece)| piece.z));
+        let (to, there) = if front {
+            let Some(top) = others.max() else { return false };
+            (top.saturating_add(1), own > top)
+        } else {
+            let Some(bottom) = others.min() else { return false };
+            (bottom.saturating_sub(1), own < bottom)
+        };
+        if there {
+            return false;
+        }
+        self.lettering[panel][row].z = to;
+        true
     }
 
     /// Apply typography without touching the words, speaker, or any coordinates.
@@ -942,7 +1032,14 @@ impl Page {
                 .map(|(index, row)| {
                     let speaker = row.speaker.trim();
                     let off_panel = !speaker.is_empty() && !crate::assistant::named_in(page.text(i), speaker);
-                    LetteringPlanRow { index, row: row.clone(), off_panel }
+                    let layer = page.lettering_layers.of(row.kind);
+                    let mut row = row.clone();
+                    // A faded layer fades each of its pieces, on top of the piece's own opacity.
+                    if let Some(layer) = layer.opacity {
+                        let own = u16::from(row.style.opacity.unwrap_or(100).min(100));
+                        row.style.opacity = Some((own * u16::from(layer.min(100)) / 100) as u8);
+                    }
+                    LetteringPlanRow { index, row, off_panel, hidden: layer.hidden, locked: layer.locked }
                 })
                 .collect();
             (!rows.is_empty()).then_some(LetteringPanel { number: n + 1, panel: i, bounds: page.layout.panels[i], rows })
@@ -1138,7 +1235,9 @@ impl Page {
             } else {
                 vec![heading]
             };
-            for row in self.lettering(i).iter().filter(|row| !row.text.trim().is_empty()) {
+            // A hidden layer is left out of the lettered page, drawn by hand or by a model.
+            let lettered = |row: &&Lettering| output != Output::LetteringEdit || !self.lettering_layers.of(row.kind).hidden;
+            for row in self.lettering(i).iter().filter(|row| !row.text.trim().is_empty()).filter(lettered) {
                 let in_art = self.in_art(row.kind);
                 let placement = match row.placement.trim() {
                     "" if row.kind.has_tail() => "top third",

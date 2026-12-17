@@ -6,6 +6,8 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **Lettering layers**: each kind of lettering (Speech, Thought, Captions, SFX) is a layer of the page. Under **Layers** in the Lettering tab, hide a kind, lock it so it cannot be picked or moved on the page, or fade it with a slider. A hidden layer is left out of the lettered page, drawn by hand or by a model; the pieces around it keep their places.
+- **Lettering**: **Front** and **Back** on the chosen piece's row put it over or under every other piece on the page.
 - **Page tab, Frames**: drag the line between panels. The panels on both sides follow and the gutter keeps its width; a line can be grabbed from the gutter without choosing a panel first, and lights up under the pointer. Hold Alt to change one panel alone.
 - **Assistant**: the seconds count up beside "Writing…", so a model that thinks before it answers does not look stuck.
 - **For testing**: `rust/app/tests/person.mjs` drives the running app the way a person does (finds things by the words on them, scrolls, clicks, types) and notes what a person would trip on: faint words, cut-off words, small targets, a click that changes nothing.
@@ -34,6 +36,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Lettering**: Escape lets go of the chosen piece on the page as well as in the row above it, when a box beside the page had the keys.
 - **Light theme**: words that were white or pale on a light ground are dark now: plain buttons, a toolbar button under the pointer, dialog and tour headings, error messages, the Stop button on a step, @ names, the "making art" box, the four art tiles under the pointer, the Edit tool groups' names, and the "no tools" badge in Settings.
 - **Page tab, Art**: the hints on the four art tiles wrap instead of being cut off when the Assistant is open.
 - **Assistant, step by step**: writing the cover without a Title line removed the title from it.
