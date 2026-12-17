@@ -6810,3 +6810,27 @@ details.comic-tool-box:not([open]) { display: none; }
 .comic-art-tile svg { color: var(--tile-edge); }
 .comic-art-tile-hint { color: var(--text-secondary); }
 .comic-art-tile:hover:not(:disabled) { filter: none; background: var(--bg-hover); border-color: var(--tile-edge); color: var(--text-primary); }
+
+/* ---- Design review 2026-12-17, smaller fixes ---- */
+/* White on a filled indigo button: the lighter indigo is 4.47:1, under the
+   4.5:1 floor, so fills take the deeper one (DESIGN.md: Signal Indigo Deep). */
+:root { --accent-fill: #4f46e5; --accent-fill-hover: #4338ca; }
+:root[data-theme="light"] { --accent-fill: var(--accent-primary); --accent-fill-hover: var(--accent-hover); }
+.control-btn.primary, .tutorial-btn.primary, .character-builder-btn-primary, .generate-btn.primary,
+.comic-generate .comic-generate-primary, .comic-letter-choice > .comic-letter-go { background: var(--accent-fill); border-color: var(--accent-fill); }
+:is(.control-btn.primary, .tutorial-btn.primary, .character-builder-btn-primary, .generate-btn.primary,
+.comic-generate .comic-generate-primary, .comic-letter-choice > .comic-letter-go):hover:not(:disabled) { background: var(--accent-fill-hover); border-color: var(--accent-fill-hover); }
+/* A delete stands apart from the buttons used all the time beside it.
+   (The Pages row has no room for a gap at the list's usual width; its bin
+   asks before it deletes.) */
+#comicDeleteRender { margin-left: 10px; }
+.comic-field-actions .comic-field-clear { margin-left: 8px; color: var(--text-secondary); }
+.comic-field-actions .comic-field-clear:hover:not(:disabled) { color: var(--danger-text); }
+/* Style Lab: Generate test on its own, the reason it is off under it. */
+.comic-style-generate { align-self: flex-start; }
+#comicStyleTestWhy { margin: -2px 0 2px; }
+/* The rail's labels at 11px, the smallest text the app uses; "Workflow"
+   was already wider than its button at 10px and is 49px wide at 11px, so
+   the rail is 56px (was 44px) and its two view buttons reach nearer its edges. */
+.sidebar.rail { width: 56px; min-width: 56px; }
+.sidebar.rail .view-switch-btn { font-size: 0.6875rem; width: calc(100% + 8px); margin-inline: -4px; }

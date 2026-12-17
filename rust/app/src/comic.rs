@@ -3644,7 +3644,7 @@ fn ComicStage(
                         },
                         Icon { name: "trash-2" }
                         " "
-                        span { "Remove" }
+                        span { "Remove panel" }
                     }
                 }
             }
@@ -4818,12 +4818,20 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
                 if !picked.read().is_empty() {
                     p { class: "comic-hint", role: "status", "{picked}" }
                 }
+                button { id: "comicStyleTestGenerate", class: "control-btn primary comic-style-generate",
+                    disabled: busy || prompt.read().trim().is_empty() || setup.read().is_none(), onclick: generate, "Generate test" }
+                // Why Generate test is off, under it.
+                if !busy && (prompt.read().trim().is_empty() || setup.read().is_none()) {
+                    p { id: "comicStyleTestWhy", class: "comic-hint", role: "status",
+                        if setup.read().is_some() { "Write a Look to test." }
+                        else if prompt.read().trim().is_empty() { "Write a Look and choose a workflow to test." }
+                        else { "Choose a workflow to test." }
+                    }
+                }
                 div { class: "comic-row comic-style-actions",
-                    button { id: "comicStyleTestGenerate", class: "control-btn primary",
-                        disabled: busy || prompt.read().trim().is_empty() || setup.read().is_none(), onclick: generate, "Generate test" }
                     button { class: "control-btn", disabled: prompt.read().trim().is_empty(),
                         title: "Use the Look as the comic's style, without the test subject or changing its workflow",
-                        onclick: move |_| apply.call(prompt.peek().trim().to_string()), "Use Look as comic style" }
+                        onclick: move |_| apply.call(prompt.peek().trim().to_string()), "Use Look for comic" }
                     // The workflow and every setting, LoRAs included, without
                     // the test prompt: the comic's Look stays as it is.
                     button { id: "styleUseSettings", class: "control-btn",
@@ -4875,8 +4883,6 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
                 }
                 if let Some(value) = setup.read().as_ref() {
                     crate::style_workflow::WorkflowEditor { value: value.clone(), busy, on_change: save_draft }
-                } else {
-                    p { class: "comic-hint", "Choose a workflow above to start testing." }
                 }
                 p { class: "comic-hint", "Test images stay in this comic’s Style Lab history." }
                 p { role: "status", class: "comic-hint", "{status}" }
@@ -5058,7 +5064,7 @@ pub(crate) fn ComicTextActions(label: String, text: String, clear: EventHandler<
                 Icon { name: "copy" } "Copy"
             }
             button {
-                class: "control-btn", r#type: "button", disabled: empty,
+                class: "control-btn comic-field-clear", r#type: "button", disabled: empty,
                 title: "Clear {label}", aria_label: "Clear {label}",
                 onclick: move |_| clear.call(()),
                 "Clear"

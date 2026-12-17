@@ -5,7 +5,7 @@ Where the project stands, for someone picking it up. Keep this file short and cu
 ## Where it is
 
 - Version **1.0.0** (owner, 2026-12-15), not yet released. It runs from source with `launch.bat` and is updated with `update.bat`.
-- Everything is on `main` (pull requests #1-#7). New work goes on a branch off `main`; GitHub deletes a branch once its pull request is merged.
+- Everything is on `main` (pull requests #1-#13). New work goes on a branch off `main`; GitHub deletes a branch once its pull request is merged.
 - **There is no updater** (owner's decision): the app never checks for, downloads or runs a new version.
 - **No exe installer** until the owner asks for one.
 

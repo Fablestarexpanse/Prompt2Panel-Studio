@@ -74,7 +74,7 @@ Open **Style Lab** to try a workflow before laying out a page. Pick one in its *
 
 The **Assistant** stays beside the comic as you move between tabs. Drag its bottom-left corner to resize it, or press its button again to close it.
 
-Set the shared medium, linework, colors and gutters in **Style Lab**: write it in **Look** (what the test shows goes in **Test subject**, which stays out of the comic) and press **Use Look as comic style**. Every page uses it.
+Set the shared medium, linework, colors and gutters in **Style Lab**: write it in **Look** (what the test shows goes in **Test subject**, which stays out of the comic) and press **Use Look for comic**. Every page uses it. (**Use settings for comic**, beside it, is the other half: the workflow and its settings.) While **Generate test** is grey, the line under it says what is missing.
 
 ## Page
 
@@ -103,7 +103,7 @@ Start in the **Page** tab with **Frames** chosen. The page takes the middle of t
 - **Start from a layout**, at the top of the right panel: small pictures of the starting layouts for the page's size, each with its number of panels. Click one and the page is laid out like it; shots and lettering move along in reading order, and Undo puts it back. Then change it with the tools over the page. Layouts you saved are in the list under **Layout and format**, just below.
 - **Add panel** puts a new panel at the end of the page: a row along the bottom (on a strip, a column at the side) and the others make room. It is read last. Drag its lines to size it.
 - **Split left/right** and **Split top/bottom** turn the selected panel into two with a gutter between.
-- **Remove** deletes the selected panel.
+- **Remove panel** deletes the selected panel.
 - The chosen panel's size and its place on the page are shown beside the **Panels** buttons in the right panel.
 
 The layout list starts with six: 5 panels top wide, 4 panels grid, 3 panels tiers, 6 panels grid, 5 panels bottom wide and Splash. Picking one replaces the page's panels.
@@ -269,7 +269,7 @@ Under **Other model jobs**, **Model places it too** sends the unlettered art and
 
 **Final proof**, after **Lettering** in the top bar, shows every page of the comic at once, each with the picture an export would use: the approved or preferred render, or the newest one.
 
-- **Order.** Drag a page onto another to move it there, or pick a page and use **Earlier** and **Later**. Pages named Page N are renumbered to match.
+- **Order.** Drag a page onto another to move it there, or pick a page and use **Move earlier** and **Move later**. Pages named Page N are renumbered to match.
 - **Notes.** Pick a page and write under it. A note is for you: it is never drawn on the page and never exported. A page with a note shows a small mark.
 - **Approve.** **Approve page** approves the picture shown. **Open page** (or a double-click) goes back to that page in the editor.
 - **Book details**, folded under Export book (click it to open; the same details are open in **Start**). Title, writer, artist, letterer, publisher, series, issue, year, language, genre, age rating, tags, copyright, website, summary and whether pages turn right to left. Language is a tag such as `en`, `ja` or `pt-BR`; leave it empty for English. Tags are words with commas between. The year is written to the book only as four digits. All are optional; with no title the comic's own name is used. They go into the EPUB (creator, contributors, publisher, date, subjects, rights), the CBZ's ComicInfo.xml (Writer, Penciller, Letterer, Publisher, Year, Genre, Tags, AgeRating, Web; the copyright line as Notes) and the PDF (genre and tags as keywords).

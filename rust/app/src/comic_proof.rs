@@ -204,12 +204,15 @@ pub fn FinalProof(
                                     if list[index].approved { " Approved · reopen" } else { " Approve page" }
                                 }
                             }
+                            // "Move", so they do not read as previous and next page.
                             button { id: "comicProofEarlier", class: "control-btn", disabled: index == 0,
+                                title: "Move this page one place earlier in the book",
                                 onclick: { let name = list[index].name.clone(); move |_| place(&name, index.saturating_sub(1)) },
-                                Icon { name: "arrow-left" } " Earlier" }
+                                Icon { name: "arrow-left" } " Move earlier" }
                             button { id: "comicProofLater", class: "control-btn", disabled: index + 1 == list.len(),
+                                title: "Move this page one place later in the book",
                                 onclick: { let name = list[index].name.clone(); move |_| place(&name, index + 1) },
-                                "Later " Icon { name: "arrow-right" } }
+                                "Move later " Icon { name: "arrow-right" } }
                         }
                     }
                 }

@@ -26,6 +26,12 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Changed
 
+- **Final proof**: Earlier and Later are **Move earlier** and **Move later**. They move the chosen page in the book; the short names read as previous and next page.
+- **Style Lab**: while **Generate test** is grey, a line under it says what is missing (a Look, a workflow, or both); it used to say so at the foot of the panel. "Use Look as comic style" is **Use Look for comic**, beside **Use settings for comic**, so the two read as a pair.
+- **Page tab, Frames**: Remove is **Remove panel**.
+- **Deletes stand apart**: a gap before the bin in the Renders strip; Clear, beside Copy on a shot description, is greyer and a little apart, and turns red under the pointer.
+- **Filled buttons** (Generate page, Draw as placed, Export book, New comic… and the like) are a deeper indigo, so their white words are easier to read (contrast 6.3 to 1; it was 4.47, under the usual floor of 4.5).
+- **The rail**: Comic and Workflow are written at 11 px (10 before). "Workflow" did not fit its button even at 10, so the rail is 12 px wider.
 - **One row of tools over the page** (from a design review of the whole app, 2026-12-17). The Assistant button sits in the tab row before undo, redo and Fit; it had a row to itself on Page, Edit and Lettering. In **Frames**, Add panel, the two Splits and Remove follow Frames, Art, Snap and Reset on the same row. The **Start from** layout pictures moved to the right panel, above Layout and format, and the chosen panel's size and place are shown beside the **Panels** buttons. The page is about 140 px taller on a 1080-high screen. In a narrow window the rows wrap as before.
 - **Final proof** leads with **Export**: the format, any warning, then **Export book**. **Book details** is folded under them (the same details are open in Start); the formats used to sit below the details and off the bottom of a 1080-high window. "Bundle" is now "Export".
 - **Settings** has a list of its sections down the left side; a click jumps to one. **Appearance** and **Comic** come before **Assistant**. **Text size** and **Theme** are buttons, one click each. A model server shows the chosen model and **Change model…** in place of every model it offers (all of them are listed while none is chosen).
