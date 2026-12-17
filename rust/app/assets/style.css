@@ -6586,7 +6586,7 @@ details.comic-tool-box:not([open]) { display: none; }
 .character-reference-maker h4 { margin: 0; }
 .character-reference-note { margin: 0; font-size: 0.75rem; color: var(--text-secondary); }
 .character-reference-views, .character-reference-run { display: flex; flex-wrap: wrap; gap: 6px; }
-.character-reference-options { display: grid; grid-template-columns: minmax(0, 1fr) 90px 90px; gap: 8px; align-items: end; }
+.character-reference-options { display: grid; gap: 8px; }
 .character-reference-options select, .character-reference-options input { width: 100%; }
 .character-reference-views [aria-pressed="true"] { border-color: #a855f7; color: var(--text-primary); background: color-mix(in srgb, #a855f7 22%, transparent); }
 .character-reference-tries { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

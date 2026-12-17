@@ -1115,6 +1115,9 @@ const VIEWS: [(&str, &str, (f64, f64)); 5] = [
     ("Turnaround sheet", "character turnaround sheet: the same person drawn three times side by side, front view, side view and back view, full body, same outfit in each", (1536.0, 1024.0)),
 ];
 
+/// The sizes a reference picture can be drawn at; each view starts at its own.
+const SIZES: [(&str, u32, u32); 3] = [("Portrait", 832, 1216), ("Square", 1024, 1024), ("Wide", 1536, 1024)];
+
 /// How many tries one press of Make tries draws.
 const TRIES: usize = 4;
 
@@ -1313,17 +1316,19 @@ fn ReferenceMaker(id: String) -> Element {
                         }
                     }
                 }
-                for (wide, label) in [(true, "Width"), (false, "Height")] {
-                    label { class: "generate-field", span { "{label}" }
-                        input { id: if wide { "referenceWidth" } else { "referenceHeight" }, r#type: "number", min: "256", max: "4096", step: "16",
-                            value: if wide { "{size().0}" } else { "{size().1}" },
-                            onchange: move |e| if let Ok(px) = e.value().parse::<u32>() {
-                                if (256..=4096).contains(&px) {
-                                    let (w, h) = size();
-                                    size.set(if wide { (px, h) } else { (w, px) });
-                                }
-                            }
+            }
+            div { class: "comic-start-formats character-reference-sizes", role: "radiogroup", aria_label: "Picture size",
+                for (name, w, h) in SIZES {
+                    button { key: "{name}", r#type: "button", role: "radio",
+                        class: if size() == (w, h) { "comic-start-format chosen" } else { "comic-start-format" },
+                        aria_checked: "{size() == (w, h)}",
+                        onclick: move |_| size.set((w, h)),
+                        span { class: "comic-start-shape-box",
+                            // Drawn to the picture's shape, inside 64 × 48.
+                            span { class: "comic-start-shape", style: "width:{(64.0 * w as f64 / w.max(h) as f64 * 0.75).round()}px;height:{(64.0 * h as f64 / w.max(h) as f64 * 0.75).round()}px" }
                         }
+                        span { class: "comic-start-format-name", "{name}" }
+                        small { "{w} × {h}" }
                     }
                 }
             }

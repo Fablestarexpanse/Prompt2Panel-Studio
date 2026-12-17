@@ -6,6 +6,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Changed
 
+- **Characters, Make a reference picture**: the size is picked from three tiles with their shape (Portrait, Square, Wide) instead of typed.
 - **Tour**: thirteen short steps in the order a comic is made, now with Characters, Edit and the Assistant; the Generate step also finds a page drawn panel by panel.
 - **Wiki**: a new page, *Your First Comic*, makes a two-page example comic step by step, and every guide page now opens with an annotated picture of its tab.
 
@@ -13,7 +14,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 - **Characters** opened from Style Lab showed a blank page: Style Lab's layout stayed on and hid it.
 - **Tour**: Next on the Characters, Edit and Final proof steps now opens that tab; before, Characters stayed blank until another tab was opened.
-- **Characters, Make a reference picture**: shown for a new character too (it is saved when Make tries is pressed); tries can be viewed full size and deleted; the picture's width and height can be set; a saved style can be used instead of the comic's.
+- **Characters, Make a reference picture**: shown for a new character too (it is saved when Make tries is pressed); tries can be viewed full size and deleted; the picture's size can be picked; a saved style can be used instead of the comic's.
 - **Style Lab**: the Test subject box is one line high again; it had grown to fill the column.
 - **Approve** on a page drawn panel by panel approves the lettered take you have open. Before, it approved the page made from the panels, which has no words, so the book had none on that page.
 - **Assistant**: an answer with a line in Japanese, Russian or other non-Latin script no longer crashes the step-by-step reader.
