@@ -17,6 +17,9 @@
 
   /* Accents */
   --accent-primary: #6366f1;
+  /* Words of an error or a stop button: readable on each theme's panels. */
+  --danger-text: #fca5a5;
+  --warn-text: #e0a030;
   /* Indigo/Blurple (Primary Action) */
   --accent-hover: #4f46e5;
   /* Darker Indigo */
@@ -74,6 +77,8 @@
   --bg-hover: #e3e6eb;
   --bg-active: #d8dce3;
   --accent-primary: #5458e8;
+  --danger-text: #b91c1c;
+  --warn-text: #8a5a00;
   --accent-hover: #4338ca;
   --accent-success: #059669;
   --accent-danger: #dc2626;
@@ -231,7 +236,7 @@ body {
 .control-btn:hover {
   background: var(--bg-hover);
   border-color: var(--border-medium);
-  color: var(--text-on-accent);
+  color: var(--text-primary);
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
 }
@@ -319,7 +324,7 @@ button {
   padding: 0.5rem 1rem;
   cursor: pointer;
   background: var(--bg-input);
-  color: var(--text-on-accent);
+  color: var(--text-primary);
   border: 1px solid var(--border-medium);
   border-radius: 4px;
   font-weight: 500;
@@ -370,7 +375,7 @@ button:hover {
 
 .modal-content h3 {
   margin: 0 0 20px 0;
-  color: var(--text-on-accent);
+  color: var(--text-primary);
   font-size: 1.1rem;
   font-weight: 600;
 }
@@ -816,7 +821,7 @@ select {
 
 .tutorial-header h2 {
   margin: 0;
-  color: #ffffff;
+  color: var(--text-primary);
   font-size: 1.5rem;
   font-weight: 600;
 }
@@ -1690,7 +1695,7 @@ select {
 }
 
 .character-action-btn.danger {
-  color: #f87171;
+  color: var(--danger-text);
 }
 
 .character-image-btn,
@@ -2016,7 +2021,7 @@ textarea::placeholder,
 /* Pinned footer: save fields on one row, buttons below. */
 
 .promptkit-field-error {
-  color: #f87171;
+  color: var(--danger-text);
   font-size: 12px;
 }
 
@@ -2277,7 +2282,7 @@ body .notyf__icon--error {
   opacity: 1;
 }
 .character-action-btn.danger {
-  color: #f87171;
+  color: var(--danger-text);
   background: transparent;
   border: 1px solid rgba(239, 68, 68, 0.45);
 }
@@ -2632,7 +2637,7 @@ body .notyf__icon--error {
   overflow-wrap: anywhere;
 }
 .generate-status.failed {
-  color: #fca5a5;
+  color: var(--danger-text);
 }
 .generate-shots {
   display: grid;
@@ -4693,6 +4698,7 @@ button.comic-page-entry:hover,
 }
 .assistant-cast summary {
   cursor: pointer;
+  padding: 4px 0;
   color: var(--text-secondary);
 }
 .assistant-cast[open] summary {
@@ -4713,7 +4719,9 @@ button.comic-page-entry:hover,
 }
 .assistant-turns {
   flex: 1 1 0;
-  min-height: 96px;
+  /* Room for a step card with its buttons: with the Cast list open the chat
+     was a 108 px strip and the card's top was out of sight (2026-12-17). */
+  min-height: 280px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -4770,12 +4778,13 @@ button.comic-page-entry:hover,
   font-size: 0.75rem;
   cursor: pointer;
 }
+:root[data-theme="light"] .comic-at-name, :root[data-theme="light"] .character-at { color: var(--accent-primary); }
 .comic-at-name:hover {
   background: var(--bg-hover);
 }
 .comic-at-unknown {
   margin: 4px 0 0;
-  color: #fca5a5;
+  color: var(--danger-text);
   font-size: 0.75rem;
 }
 /* Step by step: a proposed step waits for Go; a run shows its progress. */
@@ -4819,7 +4828,7 @@ button.comic-page-entry:hover,
   flex: 1;
 }
 .assistant-step-stop {
-  color: #fca5a5;
+  color: var(--danger-text);
 }
 .assistant-step-done {
   display: flex;
@@ -4840,7 +4849,7 @@ button.comic-page-entry:hover,
   line-height: 1.4;
 }
 .assistant-check.failed {
-  color: #fca5a5;
+  color: var(--danger-text);
 }
 .assistant-reply-actions,
 .assistant-compose-actions {
@@ -5459,7 +5468,7 @@ button.comic-page-entry:hover,
 }
 .llm-badge.warn {
   border-color: color-mix(in srgb, var(--accent-warning) 55%, transparent);
-  color: var(--accent-warning);
+  color: var(--warn-text);
 }
 .settings-dialog .llm-add input[type="text"]:first-child {
   flex: 0 0 160px;
@@ -6228,8 +6237,9 @@ button.comic-page-entry:hover,
 @keyframes comic-compare-glow { 50% { border-color: #a78bfa; background: #a78bfa1f; } }
 .comic-stage { position: relative; }
 .comic-stage-making { position: absolute; inset: 12px; z-index: 5; pointer-events: none; display: grid; place-items: center; border: 2px dashed #a78bfa88; border-radius: 10px; animation: comic-compare-glow 1.6s ease-in-out infinite; }
-.comic-stage-making-card { display: grid; justify-items: center; gap: 10px; max-width: 320px; padding: 18px 22px; border-radius: 10px; background: #15171ce8; box-shadow: 0 6px 24px #0008; text-align: center; color: var(--text-secondary); }
+.comic-stage-making-card { display: grid; justify-items: center; gap: 10px; max-width: 320px; padding: 18px 22px; border-radius: 10px; background: #15171ce8; box-shadow: 0 6px 24px #0008; text-align: center; color: #e5e7eb; }
 .comic-stage-making-card p { margin: 0; }
+.comic-stage-making-card .comic-compare-status { color: #cbd5e1; }
 .comic-stage-making-card .comic-edit-spinner { width: 34px; height: 34px; }
 .comic-import-becomes { color: var(--accent, #a78bfa); font-size: .8em; white-space: nowrap; }
 .comic-lettering-appearance-title { margin: 6px 0 8px; font-size: .85rem; color: var(--text-primary); }
@@ -6310,7 +6320,7 @@ textarea.comic-prompt { width: 100%; box-sizing: border-box; min-height: 180px; 
 .assistant-earlier-delete { flex: none; width: 30px; display: grid; place-items: center; border: 1px solid var(--border-subtle); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
 .assistant-earlier-delete:hover { color: var(--danger, #ef4444); border-color: currentColor; }
 .confirm-danger { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 12px; padding: 10px 12px; border: 1px solid #ef444499; border-radius: 8px; background: #ef44441a; color: #fecaca; }
-.confirm-danger svg { flex: none; width: 20px; height: 20px; color: #f87171; margin-top: 2px; }
+.confirm-danger svg { flex: none; width: 20px; height: 20px; color: var(--danger-text); margin-top: 2px; }
 .confirm-danger p { margin: 0; }
 
 /* Start: the comics and this comic's setup, in place of the page and inspector. */
@@ -6337,7 +6347,7 @@ textarea.comic-prompt { width: 100%; box-sizing: border-box; min-height: 180px; 
 .comic-start-open { flex: none; font-size: .75rem; font-weight: 600; color: var(--accent-primary); }
 .comic-start-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .comic-start-setup { display: grid; gap: 8px; }
-.comic-start-delete { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; display: grid; place-items: center; color: #f87171; }
+.comic-start-delete { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; display: grid; place-items: center; color: var(--danger-text); }
 .comic-start-delete svg { width: 15px; height: 15px; }
 .comic-start-delete:not(:disabled):hover { background: #ef44441a; border-color: #ef4444; }
 /* Start ▸ Page setup: one tile a size, drawn to its shape. */
@@ -6430,8 +6440,8 @@ textarea.comic-prompt { width: 100%; box-sizing: border-box; min-height: 180px; 
 }
 .comic-art-tile svg { grid-row: 1 / span 2; width: 18px; height: 18px; }
 .comic-art-tile-name { font-size: .85rem; font-weight: 500; }
-.comic-art-tile-hint { font-size: .72rem; color: var(--tile-hint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.comic-art-tile:hover:not(:disabled) { filter: brightness(1.15); }
+.comic-art-tile-hint { font-size: .72rem; color: var(--tile-hint); overflow-wrap: anywhere; }
+.comic-art-tile:hover:not(:disabled) { filter: brightness(1.15); background: var(--tile-bg); color: var(--tile-text); }
 .comic-art-tile[aria-expanded="true"], .comic-art-tile.tile-approve[aria-pressed="true"] { outline: 2px solid var(--tile-edge); outline-offset: 1px; }
 .comic-art-tile:disabled { opacity: .5; cursor: default; }
 .tile-run { --tile-bg: #0c447c; --tile-edge: #378add; --tile-text: #e6f1fb; --tile-hint: #b5d4f4; }
@@ -6647,5 +6657,15 @@ details.comic-tool-box:not([open]) { display: none; }
 /* Assistant step card: what the user can change before Go. */
 .assistant-step-edit { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-input); color: var(--text-primary); font: inherit; resize: vertical; }
 .assistant-step-change > summary { cursor: pointer; font-size: .85rem; color: var(--text-secondary); }
-.assistant-step-warn { color: #b7791f; }
+.assistant-step-warn { color: var(--warn-text); }
 .assistant-step-link { padding: 0; border: 0; background: none; color: var(--accent-primary); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* Frames: a strip along each side of every panel, reaching into the gutter,
+   to drag the line between panels. Under the chosen panel's corner handles. */
+.comic-line-grip { position: absolute; z-index: 2; border-radius: 3px; box-sizing: border-box; }
+.comic-line-grip.n, .comic-line-grip.s { height: 14px; margin-top: -7px; border-inline: 10px solid transparent; background-clip: padding-box; cursor: ns-resize; }
+.comic-line-grip.w, .comic-line-grip.e { width: 14px; margin-left: -7px; border-block: 10px solid transparent; background-clip: padding-box; cursor: ew-resize; }
+.comic-line-grip:hover { background-color: color-mix(in srgb, var(--accent-primary) 40%, transparent); }
+
+/* Edit: the tool groups' coloured names were picked for the dark panels. */
+:root[data-theme="light"] .comic-edit-toolgroup .comic-edit-group { color: color-mix(in srgb, var(--group) 55%, #000); opacity: 1; }

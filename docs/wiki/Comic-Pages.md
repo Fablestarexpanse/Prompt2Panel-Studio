@@ -92,16 +92,16 @@ In the **Page** tab the right side shows the page's name, a **Look** line, and f
 
 The page is 1024 × 1536, a 2:3 sheet. Each panel shows its number in reading order: tier by tier from the top, left to right inside a tier. The numbers follow the panels as you move them.
 
-- Drag a panel to move it.
-- Click a panel, then drag one of its eight handles to resize it.
-- Edges snap to the page margin, to other panels' edges and to one gutter away from them. Hold **Alt** to place a panel freely.
+- **Drag the line between panels** to give one more room and the other less. The panels on both sides follow and the gutter keeps its width. The line lights up under the pointer; no panel needs to be chosen first.
+- Click a panel to choose it. Drag a chosen panel to move it, or one of its eight handles to resize it.
+- Edges snap to the page margin, to other panels' edges and to one gutter away from them. Hold **Alt** to change one panel alone and place it freely.
 
 ### Panel tools and layouts
 
 Start in the **Page** tab with **Frames** chosen. The page takes the middle of the window; the panel tools sit in a bar over it while Frames is showing.
 
 - **Start from**: a row of small pictures of the starting layouts for the page's size, each with its number of panels. Click one and the page is laid out like it; shots and lettering move along in reading order, and Undo puts it back. Then change it with the tools below. Layouts you saved are in the list under **Layout and format** on the right.
-- **Add panel** puts a new panel in the middle of the page.
+- **Add panel** puts a new panel at the end of the page: a row along the bottom (on a strip, a column at the side) and the others make room. It is read last. Drag its lines to size it.
 - **Split left/right** and **Split top/bottom** turn the selected panel into two with a gutter between.
 - **Remove** deletes the selected panel.
 

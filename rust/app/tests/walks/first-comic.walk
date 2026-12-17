@@ -1,0 +1,24 @@
+# A first-timer makes a short comic with the Assistant's help.
+# Needs a model server answering (Settings, Assistant); nothing is drawn.
+?click Skip
+click Start
+click New comic...
+type Comic title = Walk comic
+press Enter
+wait Walk comic | 10
+see Cover
+pick Task = Work on the comic, step by step
+type Message to the assistant = Make a short comic: a cover and 1 page with 3 panels. A girl finds a brass key in the snow and a cat steals it. Write both first, draw after.
+click Send
+wait Waiting for Go | 300
+see Write the cover
+click Go
+wait Waiting for Go | 300
+see Write page 1
+click Go
+wait Waiting for Go | 300
+see Page 1
+click Stop
+click Page
+click Frames
+see Start from

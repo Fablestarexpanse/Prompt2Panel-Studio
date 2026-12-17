@@ -221,6 +221,17 @@ pub(crate) fn follow_comic(mut ui: Ui, comic: Option<String>) {
         .and_then(|file| std::fs::read_to_string(file).ok())
         .and_then(|text| serde_json::from_str(&text).ok())
         .unwrap_or_default();
+    // The Cast ticks are the comic's: opening a comic ticks who is on its
+    // pages, so they are still chosen after a restart.
+    if let Some(data) = comic.as_ref().and_then(|id| comic_projects::data_for(&library, id)) {
+        let mut ids: Vec<String> = Vec::new();
+        for member in p2p_core::comic::pages(&data).into_iter().flat_map(|page| page.cast) {
+            if !ids.contains(&member.id) {
+                ids.push(member.id);
+            }
+        }
+        a.cast = ids;
+    }
     a.chat_comic = comic;
     stay_on_steps(&mut a);
 }
@@ -880,6 +891,9 @@ fn send(mut ui: Ui, text: String) -> bool {
             }
             a.turns.push(Turn::User(text));
         }
+        // The Cast list folds away once a message goes: it is a choice made
+        // before asking, and open it takes the room the answer needs.
+        document::eval("document.getElementById('assistantCast')?.removeAttribute('open');");
         a.busy = true;
         a.run += 1;
         a.partial.clear();
@@ -1134,7 +1148,7 @@ fn step_problem(ui: Ui, step: &assistant::Step) -> Result<(), String> {
         assistant::Step::Revise { shot, .. } if shot.trim().is_empty() => Err("the new shot is empty".into()),
         assistant::Step::Revise { shot, .. } => unknown(shot),
         assistant::Step::Write { script, .. } => {
-            let parsed = comic_script::parse(script).map_err(|e| format!("the page's script cannot be read ({e})"))?;
+            let parsed = comic_script::parse(&assistant::page_script(script)).map_err(|e| format!("the page's script cannot be read ({e})"))?;
             if parsed.pages.len() != 1 {
                 return Err(format!("a write step takes one page; the script has {}. Write one page, then the next in the next step", parsed.pages.len()));
             }
@@ -1425,6 +1439,20 @@ fn imported(mut ui: Ui, index: usize, id: String, added: bool) {
 
 /// The card of a proposed step: what it will do, and Go, Skip, Stop; while
 /// it runs, the run's progress and Stop.
+/// The seconds since it was put on screen, counting up: a model that thinks
+/// before it writes sends nothing for a while, and a still screen looks stuck.
+#[component]
+fn Seconds() -> Element {
+    let mut seconds = use_signal(|| 0u64);
+    use_future(move || async move {
+        loop {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            seconds += 1;
+        }
+    });
+    rsx! { span { class: "assistant-seconds", " {seconds} s" } }
+}
+
 fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy: bool) -> Element {
     use assistant::Step;
     let (title, what) = (step.title(), step.what());
@@ -1883,6 +1911,9 @@ pub fn AssistantPanel() -> Element {
                     class: if a.failed { "generate-status failed" } else { "generate-status" },
                     role: "status",
                     "{a.status}"
+                    if a.busy && !a.status.is_empty() {
+                        Seconds { key: "{a.run}" }
+                    }
                 }
                 div { class: "assistant-compose",
                     textarea {

@@ -6,6 +6,9 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **Page tab, Frames**: drag the line between panels. The panels on both sides follow and the gutter keeps its width; a line can be grabbed from the gutter without choosing a panel first, and lights up under the pointer. Hold Alt to change one panel alone.
+- **Assistant**: the seconds count up beside "Writing…", so a model that thinks before it answers does not look stuck.
+- **For testing**: `rust/app/tests/person.mjs` drives the running app the way a person does (finds things by the words on them, scrolls, clicks, types) and notes what a person would trip on: faint words, cut-off words, small targets, a click that changes nothing.
 - **Assistant, step by step**: change a step's words before Go: the new shot on a Revise card, the page's script on a Write card.
 - **Assistant, step by step**: the characters ticked under Cast are written by @ name and join the cast of the pages that name them. With none ticked the model is told to describe each person in the same words in every shot.
 - **Assistant, step by step**: a drawing step in a comic with no look set says so on its card, with a link to Style Lab.
@@ -21,6 +24,9 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Changed
 
+- **Page tab, Frames**: Add panel puts the new panel at the end of the page and the others make room; it used to land in the middle, over them. A panel is moved by dragging only once it is chosen: the first press chooses it.
+- **Assistant**: the Cast list shows the characters already on the open comic's pages as ticked, and folds away when a message is sent; the conversation keeps at least a third of the panel.
+- **Assistant, step by step**: the cover's script is headed "Cover", so the page written after it is Page 1.
 - **Page tab**: a page with no art shows only what helps before the first render (three numbered steps on the page, Prompt and run); Art, Fit to render, Replace characters, Remove text and Approve appear with the first render.
 - **Characters, Make a reference picture**: the size is picked from three tiles with their shape (Portrait, Square, Wide) instead of typed.
 - **Tour**: thirteen short steps in the order a comic is made, now with Characters, Edit and the Assistant; the Generate step also finds a page drawn panel by panel.
@@ -28,6 +34,8 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Light theme**: words that were white or pale on a light ground are dark now: plain buttons, a toolbar button under the pointer, dialog and tour headings, error messages, the Stop button on a step, @ names, the "making art" box, the four art tiles under the pointer, the Edit tool groups' names, and the "no tools" badge in Settings.
+- **Page tab, Art**: the hints on the four art tiles wrap instead of being cut off when the Assistant is open.
 - **Assistant, step by step**: writing the cover without a Title line removed the title from it.
 - **Final proof**: page cards read "1 · Cover", "2 · Page 1". A cover and a "Page N" now show their name alone.
 - **Assistant, step by step**: when the model wrote two steps in one answer ("revise…", then "redraw…") only the last ran, so the panel was redrawn from its old shot. The first step runs now and the rest is dropped.

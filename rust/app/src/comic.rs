@@ -1634,7 +1634,7 @@ fn ComicPageTab(
             }
             p { class: "comic-hint", "{layout.panels.len()} {panel_word} · {layout.width} × {layout.height} px" }
         }
-        {fold(folds, 0, "comicFoldLayout", "Layout and format", format!("{} · {}", layout.name, if layout.rtl { "right to left" } else { "left to right" }))}
+        {fold(folds, 0, "comicFoldLayout", "Layout and format", format!("{}{}", layout.name, if layout.rtl { " · right to left" } else { "" }))}
         if folds()[0] {
             div { class: "comic-layout-controls",
                 section { class: "comic-card",
@@ -3078,7 +3078,7 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
         Step::Done => Ok(String::new()),
         Step::Open { .. } => Ok(format!("{shown} is open.")),
         Step::Write { script, .. } => {
-            let mut revised = p2p_core::comic_script::parse(&script).map_err(|e| e.to_string())?
+            let mut revised = p2p_core::comic_script::parse(&p2p_core::assistant::page_script(&script)).map_err(|e| e.to_string())?
                 .pages.into_iter().next().ok_or("The script has no page.")?;
             // A cover written without lettering keeps the title it has.
             if number == 0 && (0..revised.layout.panels.len()).all(|i| revised.lettering(i).is_empty()) {
@@ -3312,7 +3312,14 @@ fn ComicStage(
     let editable_art = |render: &&comic::Render| page.read().lettering_plan(render).is_some_and(|plan| plan.editable);
     let mut start = move |e: MouseEvent, panel: usize, edges: Option<[bool; 4]>| {
         e.stop_propagation();
+        // A press on a panel that is not chosen chooses it; only a chosen
+        // panel is moved by dragging it, so a stray drag does not slide a
+        // panel over its neighbours. Its sides can be dragged at once.
+        let chosen = *selected.peek() == Some(panel);
         selected.set(Some(panel));
+        if edges.is_none() && !chosen {
+            return;
+        }
         let at = e.client_coordinates();
         let rect = page.peek().layout.panels[panel];
         // Held at once, so letting go always ends it; it moves nothing until
@@ -3491,13 +3498,14 @@ fn ComicStage(
                             span { class: "comic-layout-count", "{preset.panels.len()}" }
                         }
                     }
-                    span { class: "comic-hint", "then drag a line to resize, or split and add below. More layouts under Layout and format." }
+                    span { class: "comic-hint", title: "Dragging an edge moves the line between panels: the panel across it gives way. Hold Alt to change one panel alone. Layouts you saved are under Layout and format.",
+                        "then drag the lines, split or add." }
                 }
                 div { class: "comic-row",
                     button {
                         id: "comicAddPanelBtn",
                         class: "control-btn",
-                        title: "Add a panel in the middle of the page",
+                        title: "Add a panel at the end of the page: the others make room for it. It is read last.",
                         onclick: move |_| {
                             let i = page.write().add();
                             selected.set(Some(i));
@@ -3795,9 +3803,6 @@ fn ComicStage(
                                 }
                             }
                             if sel == Some(i) {
-                                for (dir, edges) in HANDLES.into_iter().filter(|(d, _)| d.len() == 1) {
-                                    span { key: "edge{dir}", class: "comic-edge {dir}", onmousedown: move |e| start(e, i, Some(edges)) }
-                                }
                                 for (dir, edges) in HANDLES {
                                     span {
                                         key: "{dir}",
@@ -3805,6 +3810,29 @@ fn ComicStage(
                                         onmousedown: move |e| start(e, i, Some(edges)),
                                     }
                                 }
+                            }
+                        }
+                    }
+                    // Every panel's sides can be dragged, chosen or not, and
+                    // from the gutter too: the line between two panels is
+                    // what a person reaches for. They lie on the sheet, not
+                    // in the panel, which cuts off what sticks out of it.
+                    for (i, p) in layout.panels.iter().copied().enumerate() {
+                        for (dir, edges) in HANDLES.into_iter().filter(|(d, _)| d.len() == 1) {
+                            span {
+                                key: "line{i}{dir}",
+                                class: "comic-line-grip {dir}",
+                                title: "Drag to move this line",
+                                style: {
+                                    let (x, y, w, h) = (p.x / layout.width * 100.0, p.y / layout.height * 100.0, p.w / layout.width * 100.0, p.h / layout.height * 100.0);
+                                    match dir {
+                                        "n" => format!("left: {x}%; width: {w}%; top: {y}%;"),
+                                        "s" => format!("left: {x}%; width: {w}%; top: {}%;", y + h),
+                                        "w" => format!("top: {y}%; height: {h}%; left: {x}%;"),
+                                        _ => format!("top: {y}%; height: {h}%; left: {}%;", x + w),
+                                    }
+                                },
+                                onmousedown: move |e| start(e, i, Some(edges)),
                             }
                         }
                     }
@@ -3872,6 +3900,9 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
     });
     let selected = use_signal(|| None::<usize>);
     let mut grab = use_signal(|| None::<Grab>);
+    // The panels as they were when the drag in `grab` began: an edge drag
+    // moves the line between panels, reckoned from there.
+    let mut drag_from = use_signal(|| None::<(Grab, Vec<Rect>)>);
     let name = use_signal(|| page.peek().layout.name.clone());
     let sheet: Signal<Option<std::rc::Rc<MountedData>>> = use_signal(|| None);
     // No inspector tabs any more: panel picking on the art is always on.
@@ -4280,6 +4311,28 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
                 if g.panel >= p.layout.panels.len() {
                     return;
                 }
+                // An edge takes its line along: the panels across the
+                // gutter give way, so no panel slides over the next. Alt
+                // drags this panel's edge alone.
+                if let Some(edges) = g.edges.filter(|_| !e.modifiers().alt()) {
+                    if drag_from.peek().as_ref().is_none_or(|(held, _)| *held != g) {
+                        drag_from.set(Some((g, p.layout.panels.clone())));
+                    }
+                    let began = comic::Layout { panels: drag_from.peek().as_ref().map(|(_, panels)| panels.clone()).unwrap_or_default(), ..p.layout.clone() };
+                    if g.panel >= began.panels.len() {
+                        return;
+                    }
+                    let (panels, moved) = began.line_dragged(g.panel, edges, dx, dy, near);
+                    if p.layout.panels == panels {
+                        return;
+                    }
+                    let on = if near > 0.0 { p.layout.snapped_on_past(panels[g.panel], edges, &moved) } else { Vec::new() };
+                    drop(p);
+                    page.write().layout.panels = panels;
+                    let mut guides = store.guides;
+                    if *guides.peek() != on { guides.set(on); }
+                    return;
+                }
                 let rect = match g.edges {
                     None => p.layout.moved(g.panel, g.start.x + dx, g.start.y + dy, near),
                     Some(edges) => p.layout.resized(g.panel, g.start, edges, dx, dy, near),
@@ -4294,6 +4347,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
                 if *guides.peek() != on { guides.set(on); }
             },
             onmouseup: move |_| {
+                drag_from.set(None);
                 if grab.take().is_some() {
                     store.guides.clone().set(Vec::new());
                     save_page();
