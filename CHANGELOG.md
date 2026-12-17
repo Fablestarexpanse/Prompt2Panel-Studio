@@ -6,6 +6,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **Cast, Wears**: each character on a page has a **Wears** choice: **Usual outfit** (the Clothing field), **Something else** (an outfit written for this page, in its place), **Said in the shots** (no outfit is sent; for a page where they change partway) or **Nothing**. The line under the character's name is what the image model is sent for them on this page.
 - **Lettering layers**: each kind of lettering (Speech, Thought, Captions, SFX) is a layer of the page. Under **Layers** in the Lettering tab, hide a kind, lock it so it cannot be picked or moved on the page, or fade it with a slider. A hidden layer is left out of the lettered page, drawn by hand or by a model; the pieces around it keep their places.
 - **Lettering**: **Front** and **Back** on the chosen piece's row put it over or under every other piece on the page.
 - **Page tab, Frames**: drag the line between panels. The panels on both sides follow and the gutter keeps its width; a line can be grabbed from the gutter without choosing a panel first, and lights up under the pointer. Hold Alt to change one panel alone.
@@ -26,6 +27,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Changed
 
+- **A character's sheet is no longer copied whole into every page.** Who they are (gender, age, body, hair, eyes, ears, tail) is always sent; the usual outfit only while the page's Cast does not say otherwise; the private details only on a page whose Cast says they wear nothing. Before, a page where the story had them in other clothes was sent two outfits, and the private details went with every page. A page you already have keeps the usual outfit and stops sending the private details until you choose **Nothing** for it. The same holds for a panel drawn alone, the Moss layout prompt, Edit's Comic style fix and finding people by words. Replace characters, a character's reference picture and what the Assistant is told still use the whole sheet.
 - **Final proof**: Earlier and Later are **Move earlier** and **Move later**. They move the chosen page in the book; the short names read as previous and next page.
 - **Style Lab**: while **Generate test** is grey, a line under it says what is missing (a Look, a workflow, or both); it used to say so at the foot of the panel. "Use Look as comic style" is **Use Look for comic**, beside **Use settings for comic**, so the two read as a pair.
 - **Page tab, Frames**: Remove is **Remove panel**.

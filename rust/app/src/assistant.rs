@@ -864,7 +864,7 @@ fn send(mut ui: Ui, text: String) -> bool {
         let name = |id: &str| people.iter().find(|c| c.id() == id).map(|c| c.get("name").to_string()).unwrap_or_default();
         comic_projects::data_for(&library, &comic_projects::active(&library)).map_or_else(String::new, |data| {
             let pages: Vec<(String, Vec<(String, String)>)> = p2p_core::comic::pages(&data).into_iter()
-                .map(|page| (page.name.clone(), page.cast.iter().map(|c| (name(&c.id), c.note.clone())).collect()))
+                .map(|page| (page.name.clone(), page.cast.iter().map(|c| (name(&c.id), cast_said(c))).collect()))
                 .collect();
             assistant::page_cast_note(&pages)
         })
@@ -1098,6 +1098,19 @@ fn stop(mut ui: Ui) {
 
 /// What the model of "step by step" is told: how to write a step, and the
 /// open comic page by page.
+/// What a page's Cast says of a character, for the Assistant: what the
+/// page has them wear when that is not their usual outfit, then the note.
+fn cast_said(c: &p2p_core::comic::Cast) -> String {
+    use p2p_core::comic::Wears;
+    let wears = match c.wears {
+        Wears::Other if !c.outfit.trim().is_empty() => format!("wears {}", c.outfit.trim()),
+        Wears::Usual | Wears::Other => String::new(),
+        Wears::Shots => "what they wear changes on this page; say it in each shot".into(),
+        Wears::Nothing => "wears nothing".into(),
+    };
+    [wears, c.note.trim().to_string()].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(". ")
+}
+
 fn steps_note(library: &std::path::Path, chosen: &[String]) -> (String, bool) {
     use p2p_core::comic::{self, Output};
     let id = comic_projects::active(library);

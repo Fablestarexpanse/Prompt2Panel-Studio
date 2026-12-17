@@ -1655,7 +1655,7 @@ fn ComicPageTab(
     listed: Option<comic::Layout>,
     edited: bool,
     can_delete: bool,
-    cast: Vec<(String, String, Option<String>, Option<String>, String)>,
+    cast: Vec<(String, String, Option<String>, Option<String>, comic::Cast)>,
     cast_choices: Vec<(usize, String, String)>,
     other_choices: Vec<(String, String)>,
     cast_folders: Vec<(String, String)>,
@@ -1947,7 +1947,7 @@ fn ComicPageTab(
         {fold(folds, 2, "comicFoldCast", "Cast", cast_summary.clone())}
         if folds()[2] {
             section { class: "comic-card",
-            for (id, who, look, portrait, note) in cast {
+            for (id, who, look, portrait, on) in cast {
                 div { key: "{id}", class: "comic-cast",
                     if let Some(src) = portrait {
                         img { class: "comic-cast-portrait", src: "{src}", alt: "" }
@@ -1975,11 +1975,63 @@ fn ComicPageTab(
                         }
                         match look {
                             Some(l) if l.is_empty() => rsx! { p { class: "comic-cast-look", "No details set in the Characters tab." } },
-                            Some(l) => rsx! { p { class: "comic-cast-look", "{l}" } },
+                            Some(l) => rsx! { p { class: "comic-cast-look", title: "How this page describes {who} to the image model", "{l}" } },
                             None => rsx! { p { class: "comic-cast-look", "Not in the library any more; left out of the prompt." } },
                         }
+                        // What they wear on this page: the usual outfit is
+                        // no longer sent whatever the page says.
+                        label { class: "comic-cast-wears",
+                            span { "Wears" }
+                            select {
+                                class: "comic-select",
+                                aria_label: "What {who} wears on this page",
+                                title: "What {who} wears on this page. Their usual outfit is the Clothing field in the Characters tab.",
+                                onchange: {
+                                    let id = id.clone();
+                                    move |e: FormEvent| {
+                                        let wears = match e.value().as_str() {
+                                            "other" => comic::Wears::Other,
+                                            "shots" => comic::Wears::Shots,
+                                            "nothing" => comic::Wears::Nothing,
+                                            _ => comic::Wears::Usual,
+                                        };
+                                        if let Some(c) = page.write().cast.iter_mut().find(|c| c.id == id) {
+                                            c.wears = wears;
+                                        }
+                                        save_page();
+                                    }
+                                },
+                                option { value: "usual", selected: on.wears == comic::Wears::Usual, "Usual outfit" }
+                                option { value: "other", selected: on.wears == comic::Wears::Other, "Something else" }
+                                option { value: "shots", selected: on.wears == comic::Wears::Shots, "Said in the shots" }
+                                option { value: "nothing", selected: on.wears == comic::Wears::Nothing, "Nothing" }
+                            }
+                        }
+                        match on.wears {
+                            comic::Wears::Other => rsx! {
+                                input {
+                                    class: "comic-input",
+                                    r#type: "text",
+                                    aria_label: "{who}'s outfit on this page",
+                                    placeholder: "Outfit on this page: striped pyjamas",
+                                    value: "{on.outfit}",
+                                    oninput: {
+                                        let id = id.clone();
+                                        move |e: FormEvent| {
+                                            if let Some(c) = page.write().cast.iter_mut().find(|c| c.id == id) {
+                                                c.outfit = e.value();
+                                            }
+                                            save_page();
+                                        }
+                                    },
+                                }
+                            },
+                            comic::Wears::Shots => rsx! { p { class: "comic-hint comic-cast-hint", "No outfit is sent with this page. Say what they wear in each shot." } },
+                            comic::Wears::Nothing => rsx! { p { class: "comic-hint comic-cast-hint", "Private details from the Characters tab, if they have any, are sent with this page." } },
+                            comic::Wears::Usual => rsx! {},
+                        }
                         ComicTextActions {
-                            label: format!("{who} page note"), text: note.clone(),
+                            label: format!("{who} page note"), text: on.note.clone(),
                             clear: {
                                 let id = id.clone();
                                 move |_| {
@@ -1994,8 +2046,8 @@ fn ComicPageTab(
                             class: "comic-input",
                             r#type: "text",
                             aria_label: "{who} on this page",
-                            placeholder: "On this page: short black skirt, ears forced upright",
-                            value: "{note}",
+                            placeholder: "On this page: mood, what they carry",
+                            value: "{on.note}",
                             oninput: {
                                 let id = id.clone();
                                 move |e: FormEvent| {
@@ -4240,9 +4292,10 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
         (_, 1) => format!("{words} words · 1 panel has no text"),
         (_, n) => format!("{words} words · {n} panels have no text"),
     };
-    // The page's characters: id, name, look, portrait, note; None for the
-    // look when the character is no longer in the library.
-    let cast: Vec<(String, String, Option<String>, Option<String>, String)> = page
+    // The page's characters: id, name, how they are described on this page
+    // (as the prompt has it), portrait, their Cast entry; None for the
+    // description when the character is no longer in the library.
+    let cast: Vec<(String, String, Option<String>, Option<String>, comic::Cast)> = page
         .read()
         .cast
         .iter()
@@ -4250,11 +4303,11 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
             Some(p) => (
                 c.id.clone(),
                 p.get("name").to_string(),
-                Some(comic::look(p)),
+                Some(comic::look_on(p, c)),
                 Some(p.display_image_path()).filter(|i| !i.is_empty()).and_then(|i| crate::images::portrait_url(&ui.data.peek(), i)),
-                c.note.clone(),
+                c.clone(),
             ),
-            None => (c.id.clone(), "Deleted character".to_string(), None, None, c.note.clone()),
+            None => (c.id.clone(), "Deleted character".to_string(), None, None, c.clone()),
         })
         .collect();
     let offered: Vec<(String, String, String)> = people
