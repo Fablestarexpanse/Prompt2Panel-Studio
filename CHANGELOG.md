@@ -48,6 +48,9 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Move data folder / Use the default folder**: the app restarts itself after either, and about one time in four the new copy failed while opening its window, so the app closed and did not come back (the library and the folder setting were right; starting it by hand worked). The new copy now waits for the old one to close first.
+- **Assistant button** was missing in the tab row on Style Lab and Final proof: with the panel closed there, it could only be opened from another tab.
+- **Light theme, Edit**: a tool's name under the pointer, and the chosen tool's icon and key letter, were too pale on white.
 - **Settings, Assistant**: LM Studio or Ollama remembered without `/v1` at the end of its address was listed a second time under its address, with "chosen" on that copy only. It is one server, listed once.
 - **Lettering**: Escape lets go of the chosen piece on the page as well as in the row above it, when a box beside the page had the keys.
 - **Light theme**: words that were white or pale on a light ground are dark now: plain buttons, a toolbar button under the pointer, dialog and tour headings, error messages, the Stop button on a step, @ names, the "making art" box, the four art tiles under the pointer, the Edit tool groups' names, and the "no tools" badge in Settings.

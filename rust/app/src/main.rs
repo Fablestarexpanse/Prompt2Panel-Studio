@@ -151,6 +151,7 @@ fn refuse_to_start(why: &str) -> ! {
 }
 
 fn main() {
+    settings::wait_for_restart();
     let user_data = user_data_dir(user_data_arg().as_deref()).unwrap_or_else(|e| {
         refuse_to_start(&format!(
             "Prompt2Panel could not find a folder to keep your library in ({e})."

@@ -180,14 +180,38 @@ fn move_library(mut ui: Ui) {
     });
 }
 
+/// Set for the copy `restart` starts: it waits for the copy that started
+/// it to end before it opens its window (`wait_for_restart`).
+const RESTARTED: &str = "P2P_RESTARTED";
+
 /// Start the app again with the same arguments, then quit this one.
+/// The new copy's input is a pipe only this copy holds, so the new one
+/// sees the pipe end the moment this one is gone.
 fn restart() {
     if let Ok(exe) = std::env::current_exe() {
-        if std::process::Command::new(exe).args(std::env::args().skip(1)).spawn().is_ok() {
-            std::thread::sleep(std::time::Duration::from_millis(300));
+        let new = std::process::Command::new(exe).args(std::env::args().skip(1))
+            .env(RESTARTED, "1").stdin(std::process::Stdio::piped()).spawn();
+        // `_new` is held until the exit: dropping it would close the pipe early.
+        if let Ok(_new) = new {
             std::process::exit(0);
         }
     }
+}
+
+/// In a copy `restart` started: wait until the copy that started it has
+/// ended, and a moment more for its WebView2 to let go. Opening the window
+/// while the old copy was still closing failed about one time in four
+/// ("The parameter is incorrect"), and the app did not come back. Gives up
+/// waiting after ten seconds.
+pub fn wait_for_restart() {
+    if std::env::var_os(RESTARTED).is_none() { return }
+    let (gone, wait) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = std::io::Read::read_to_end(&mut std::io::stdin(), &mut Vec::new());
+        let _ = gone.send(());
+    });
+    let _ = wait.recv_timeout(std::time::Duration::from_secs(10));
+    std::thread::sleep(std::time::Duration::from_millis(500));
 }
 
 /// The dialog's sections, in order: the list down its left side.
