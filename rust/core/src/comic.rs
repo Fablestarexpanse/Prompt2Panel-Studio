@@ -2143,7 +2143,13 @@ pub fn new_page(data: &Path, from: &Page) -> std::io::Result<Page> {
     // Goes at the end, so the number after the page count, or the next free
     // one: Cover, Page 2, Page 3 gets Page 4, never a freed Page 1.
     let n = (pages(data).len() + 1..).find(|&n| !has(n)).unwrap_or(1);
-    let mut page = Page::new(&format!("Page {n}"), from.layout.clone());
+    // After the cover, the first preset of the page's size, not the cover's one panel.
+    let layout = if from.name.eq_ignore_ascii_case(crate::comic_script::COVER) {
+        presets_for(from.layout.width, from.layout.height).remove(0)
+    } else {
+        from.layout.clone()
+    };
+    let mut page = Page::new(&format!("Page {n}"), layout);
     page.cast = from.cast.clone();
     page.relation = from.relation.clone();
     page.art_text = from.art_text;

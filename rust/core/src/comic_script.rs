@@ -121,19 +121,7 @@ impl PageDraft {
                 ));
             }
             Some((_, layout)) => layout,
-            None => comic::presets_for(self.size.0, self.size.1)
-                .into_iter()
-                .find(|preset| preset.panels.len() == count)
-                .unwrap_or_else(|| {
-                    // Two on a page taller than wide stack: side by side
-                    // they were two slivers 490 wide and 1504 tall.
-                    let rows: Vec<_> = if count == 2 && self.size.1 > self.size.0 {
-                        vec![1, 1]
-                    } else {
-                        (0..count.div_ceil(2)).map(|index| (count - index * 2).min(2)).collect()
-                    };
-                    comic::tiers_on("Script layout", &rows, self.size.0, self.size.1)
-                }),
+            None => layout_for(count, self.size.0, self.size.1),
         };
         let mut layout = layout;
         layout.rtl = self.rtl;
@@ -292,6 +280,19 @@ fn lettering(label: &str, text: &str, built_ins: &[comic_styles::Preset]) -> Opt
         ..Lettering::default()
     })
 }
+
+/// A new comic's first page: "Cover", one panel on a page the size of
+/// `size`, with the comic's title as Title lettering (not placed yet).
+pub fn cover_page(title: &str, size: &Layout) -> Page {
+    let mut page = Page::new(COVER, layout_for(1, size.width, size.height));
+    if let Some(words) = lettering("Title", title.trim(), &comic_styles::built_ins()).filter(|_| !title.trim().is_empty()) {
+        page.edit_lettering(0, |rows| rows.push(words));
+    }
+    page
+}
+
+/// The name a new comic's cover page has.
+pub const COVER: &str = "Cover";
 
 pub fn parse(input: &str) -> Result<Script, ScriptError> {
     if input.len() > MAX_BYTES {
@@ -644,21 +645,40 @@ pub fn write_page(title: &str, style: &str, page: &Page) -> String {
     out
 }
 
+/// The layout the app picks for `count` panels on a page this size: the
+/// starting layout with that many, else tiers of two.
+pub fn layout_for(count: usize, width: f64, height: f64) -> Layout {
+    comic::presets_for(width, height)
+        .into_iter()
+        .find(|preset| preset.panels.len() == count)
+        .unwrap_or_else(|| {
+            // Two on a page taller than wide stack: side by side
+            // they were two slivers 490 wide and 1504 tall.
+            let rows: Vec<_> = if count == 2 && height > width {
+                vec![1, 1]
+            } else {
+                (0..count.div_ceil(2)).map(|index| (count - index * 2).min(2)).collect()
+            };
+            comic::tiers_on("Script layout", &rows, width, height)
+        })
+}
+
 /// Put a revised page's words on `page`: each panel's shot and lettering,
 /// panel for panel in reading order. The layout, the cast and everything
 /// else stay. A lettering item keeps its place and look when the revision
 /// has one of the same kind in the same row; others come in unplaced.
-/// Refused when the panel counts differ.
+/// With another panel count, the page first gets the layout the app picks
+/// for that many panels (the panels' own art goes, as when the layout is
+/// changed by hand).
 pub fn revise(page: &mut Page, revised: &Page) -> Result<(), String> {
-    let (old, new) = (page.layout.reading_order(), revised.layout.reading_order());
-    if old.len() != new.len() {
-        return Err(format!(
-            "The revision has {} panel{} and the page has {}. Change the panels on the page first, or ask for the same number.",
-            new.len(),
-            if new.len() == 1 { "" } else { "s" },
-            old.len()
-        ));
+    let new = revised.layout.reading_order();
+    if page.layout.panels.len() != new.len() {
+        if new.is_empty() {
+            return Err("The revision has no panels.".into());
+        }
+        page.set_layout(layout_for(new.len(), page.layout.width, page.layout.height));
     }
+    let old = page.layout.reading_order();
     if !revised.scene.trim().is_empty() {
         page.scene = revised.scene.trim().to_string();
     }

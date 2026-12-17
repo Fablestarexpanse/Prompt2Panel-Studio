@@ -1599,6 +1599,7 @@ fn ComicPageTab(
         "" => "not set".to_string(),
         scene => scene.chars().take(48).collect(),
     };
+    let panel_word = if layout.panels.len() == 1 { "panel" } else { "panels" };
     rsx! {
         section { class: "comic-card",
             div { class: "comic-row",
@@ -1631,7 +1632,7 @@ fn ComicPageTab(
                     },
                 }
             }
-            p { class: "comic-hint", "{layout.panels.len()} panels · {layout.width} × {layout.height} px" }
+            p { class: "comic-hint", "{layout.panels.len()} {panel_word} · {layout.width} × {layout.height} px" }
         }
         {fold(folds, 0, "comicFoldLayout", "Layout and format", format!("{} · {}", layout.name, if layout.rtl { "right to left" } else { "left to right" }))}
         if folds()[0] {
@@ -3047,6 +3048,14 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     match step {
         Step::Done => Ok(String::new()),
         Step::Open { .. } => Ok(format!("Page {number} is open.")),
+        Step::Layout { panels, .. } => {
+            let (w, h) = (page.peek().layout.width, page.peek().layout.height);
+            page.write().set_layout(p2p_core::comic_script::layout_for(panels, w, h));
+            store.save_page();
+            let shots: Vec<String> = page.peek().layout.reading_order().iter().enumerate()
+                .map(|(n, &i)| format!("panel {}: {}", n + 1, page.peek().text(i))).collect();
+            Ok(format!("Page {number} now has {panels} panels. Shots in reading order: {}", shots.join("; ")))
+        }
         Step::Revise { panel, shot, .. } => {
             let i = panel_index(panel)?;
             {

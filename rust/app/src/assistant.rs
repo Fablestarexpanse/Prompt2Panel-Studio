@@ -734,16 +734,21 @@ pub(crate) fn unload_now(ui: Ui) {
 }
 
 /// "2 pages · 7 panels" for a script the importer reads, else its refusal.
-/// A revision must also be one page with `revising` panels.
+/// A revision must also be one page; with another panel count than the
+/// page's `revising`, the page is laid out again when it is applied.
 fn check(script: &str, revising: Option<usize>) -> Result<String, String> {
     let parsed = comic_script::parse(script).map_err(|e| e.to_string())?;
     let pages = parsed.pages.len();
     let panels: usize = parsed.pages.iter().map(|page| page.layout.panels.len()).sum();
-    if let Some(wanted) = revising {
-        if pages != 1 || panels != wanted {
-            return Err(format!("A revision of this page must be one page with {wanted} panel{}; this has {pages} page{} and {panels} panel{}", if wanted == 1 { "" } else { "s" }, if pages == 1 { "" } else { "s" }, if panels == 1 { "" } else { "s" }));
+    let s = |n: usize| if n == 1 { "" } else { "s" };
+    if let Some(had) = revising {
+        if pages != 1 {
+            return Err(format!("A revision of this page must be one page; this has {pages} page{}", s(pages)));
         }
-        return Ok(format!("{panels} panel{}, same as the page", if panels == 1 { "" } else { "s" }));
+        if panels != had {
+            return Ok(format!("{panels} panel{}; the page has {had}, so it is laid out again for {panels}", s(panels)));
+        }
+        return Ok(format!("{panels} panel{}, same as the page", s(panels)));
     }
     Ok(format!(
         "{pages} page{} · {panels} panel{}",
@@ -785,10 +790,13 @@ fn send(mut ui: Ui, text: String) -> bool {
         Some((picture, lettered)) => (Some(picture), lettered),
         None => (None, true),
     };
-    if (checking || looking) && picture.is_none() {
-        say(ui, "This page has no picture to show the model. Generate or import one first.", true);
+    if checking && picture.is_none() {
+        say(ui, "This page has no picture to check. Generate or import one first.", true);
         return false;
     }
+    // Show it the page on a page with nothing drawn yet: the words go
+    // without a picture (it was often ticked by a word like "picture").
+    let looking = looking && picture.is_some();
     let text = match text.trim() {
         "" if checking => "Check the page.".to_string(),
         text => text.to_string(),

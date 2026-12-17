@@ -126,7 +126,7 @@ fn a_render_is_deleted_and_the_rest_stay() {
 #[test]
 fn a_page_is_moved_and_the_order_is_kept() {
     let library = tempfile::tempdir().unwrap();
-    let id = projects::create(library.path(), "Order").unwrap();
+    let id = plain(library.path(), "Order");
     let scope = projects::data_for(library.path(), &id).unwrap();
     let first = comic::load_page(&scope);
     comic::save_page(&scope, &first).unwrap();
@@ -152,7 +152,7 @@ fn a_page_is_moved_and_the_order_is_kept() {
 #[test]
 fn finished_images_become_pages_after_the_ones_already_there() {
     let library = tempfile::tempdir().unwrap();
-    let id = projects::create(library.path(), "Scans").unwrap();
+    let id = plain(library.path(), "Scans");
     let scope = projects::data_for(library.path(), &id).unwrap();
     let first = comic::load_page(&scope);
     comic::save_page(&scope, &first).unwrap();
@@ -329,7 +329,7 @@ fn the_book_is_bundled_in_every_format_with_its_details() {
 #[test]
 fn a_page_is_dropped_into_any_place_in_the_order() {
     let library = tempfile::tempdir().unwrap();
-    let id = projects::create(library.path(), "Order").unwrap();
+    let id = plain(library.path(), "Order");
     let scope = projects::data_for(library.path(), &id).unwrap();
     let first = comic::load_page(&scope);
     comic::save_page(&scope, &first).unwrap();
@@ -791,4 +791,26 @@ fn a_style_lab_test_goes_to_the_comic_trash_and_comes_back() {
     assert_eq!((bin.len(), bin[0].kind), (1, comic::TrashKind::StyleTest));
     comic::restore(data, &bin[0].id).unwrap();
     assert_eq!(comic::renders(&lab, page.id()).len(), 1);
+}
+
+#[test]
+fn a_new_comic_starts_on_a_cover_with_its_title() {
+    let temp = tempfile::tempdir().unwrap();
+    let id = projects::create(temp.path(), "The Last Lamp").unwrap();
+    let scope = projects::data_for(temp.path(), &id).unwrap();
+    let pages = comic::pages(&scope);
+    assert_eq!(pages.len(), 1);
+    let cover = &pages[0];
+    assert_eq!((cover.name.as_str(), cover.layout.panels.len()), ("Cover", 1));
+    assert_eq!(cover.lettering(0)[0].text, "The Last Lamp");
+    // The page after it is a story page, in the usual layout, numbered after the cover.
+    let next = comic::new_page(&scope, cover).unwrap();
+    assert_eq!(next.name, "Page 2");
+    assert!(next.layout.panels.len() > 1);
+}
+
+/// A comic that starts on a plain "Page 1" (no cover), for tests of page order.
+fn plain(library: &std::path::Path, title: &str) -> String {
+    let first = comic::Page::new("Page 1", comic::first_layout(library));
+    projects::create_with_pages(library, title, "", &[first], comic::Book::default()).unwrap()
 }

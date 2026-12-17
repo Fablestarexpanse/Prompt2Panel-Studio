@@ -6,6 +6,8 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **New comic starts on a Cover**: one panel with the comic's title as Title lettering; the next page added is Page 2, in the usual layout.
+- **Assistant, step by step**: a Layout step gives a page another number of panels.
 - **Settings**: Text size (Small to Larger, the whole window), a Light theme, Stop a run after (ComfyUI runs), Give up an answer after (Assistant), and Move data folder (copies the library to an empty folder, checks it, and uses it; the old copy stays).
 - **Reference pictures in page art**: each character drawn on a page (or in the panel, drawn panel by panel) sends their first reference picture with new art, named in the prompt, so they look as in it. A box in the Art card turns it off. Ideogram 4.6 and its family only.
 
@@ -18,6 +20,8 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Assistant, Revise the open page**: asking for another number of panels ("make this a 3-panel page") was sent back to the model until it wrote the page's old count. It is now accepted, and the page is laid out again for it when applied.
+- **Assistant**: a message with "picture", "image" or "render" in it ticked Show it the page, and on a page with nothing drawn yet the message was refused. It now goes without a picture.
 - **Characters** opened from Style Lab showed a blank page: Style Lab's layout stayed on and hid it.
 - **Tour**: Next on the Characters, Edit and Final proof steps now opens that tab; before, Characters stayed blank until another tab was opened.
 - **Characters, Make a reference picture**: shown for a new character too (it is saved when Make tries is pressed); tries can be viewed full size and deleted; the picture's size can be picked; a saved style can be used instead of the comic's.

@@ -37,7 +37,7 @@ pub fn list(library: &Path) -> Vec<(String, String)> {
 }
 
 pub fn create(library: &Path, title: &str) -> io::Result<String> {
-    let first = comic::Page::new("Page 1", comic::first_layout(library));
+    let first = crate::comic_script::cover_page(title, &comic::first_layout(library));
     create_with_pages(library, title, "", &[first], comic::Book::default())
 }
 

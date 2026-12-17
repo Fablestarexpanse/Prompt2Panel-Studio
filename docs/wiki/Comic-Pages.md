@@ -8,7 +8,7 @@ The tabs in order: start, import or set up a comic in **Start**, set its look in
 
 ![Start](images/start.png)
 
-Opening the Comic view lands on **Start**, the first tab. It lists your comics, each with how many pages it has: click one to open it, or use **New comic** or **Import script**. The bin beside **Open** on the open comic deletes it: a red warning asks first, saying how many pages go with it; the comic, with its pages and renders, goes to the trash, and **Start ▸ Trash** puts it back. The original comic has no bin and cannot be renamed or deleted. Existing libraries appear under **Original comic**. The active project is remembered when the app closes, and the picker over the pages switches comics from any tab.
+Opening the Comic view lands on **Start**, the first tab. It lists your comics, each with how many pages it has: click one to open it, or use **New comic** or **Import script**. A new comic starts on a **Cover**: one panel, with the comic's title waiting as Title lettering. The next page added is **Page 2** (the cover counts as page 1, as in print) and gets the usual layout. The bin beside **Open** on the open comic deletes it: a red warning asks first, saying how many pages go with it; the comic, with its pages and renders, goes to the trash, and **Start ▸ Trash** puts it back. The original comic has no bin and cannot be renamed or deleted. Existing libraries appear under **Original comic**. The active project is remembered when the app closes, and the picker over the pages switches comics from any tab.
 
 Start also holds, for the open comic:
 
