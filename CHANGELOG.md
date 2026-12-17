@@ -6,6 +6,8 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **Assistant, step by step, can make a comic from an empty one**: a Write step puts a whole page's shots and lettering on the page and adds the page when it is the next one; an Undo step takes a change back.
+- **Assistant, step by step**: the newest step's row has Try again (after a failure), Again (after a drawing step) or Undo (after a change to the page); an error after a step has Ask again. The view goes to the Page tab when a step runs.
 - **New comic starts on a Cover**: one panel with the comic's title as Title lettering; the next page added is Page 1, in the usual layout. A page named Cover no longer takes a page number: Cover, Page 1, Page 2.
 - **Assistant, step by step**: a Layout step gives a page another number of panels.
 - **Settings**: Text size (Small to Larger, the whole window), a Light theme, Stop a run after (ComfyUI runs), Give up an answer after (Assistant), and Move data folder (copies the library to an empty folder, checks it, and uses it; the old copy stays).
@@ -20,6 +22,10 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Assistant, step by step**: when the model wrote two steps in one answer ("revise…", then "redraw…") only the last ran, so the panel was redrawn from its old shot. The first step runs now and the rest is dropped.
+- **Assistant, step by step**: a Redraw that failed (ComfyUI not running) left the page switched to Panel by panel.
+- **Assistant, step by step**: with "unload after every answer" on, the request after a quick step could reach the server while it was still unloading and the chat stopped on "Model is unloaded". It waits and asks again.
+- **Assistant**: in a comic just made (nothing written or drawn yet), a script it writes is put in that comic by default instead of a second comic of the same name.
 - **Assistant, Revise the open page**: asking for another number of panels ("make this a 3-panel page") was sent back to the model until it wrote the page's old count. It is now accepted, and the page is laid out again for it when applied.
 - **Assistant**: a message with "picture", "image" or "render" in it ticked Show it the page, and on a page with nothing drawn yet the message was refused. It now goes without a picture.
 - **Characters** opened from Style Lab showed a blank page: Style Lab's layout stayed on and hid it.

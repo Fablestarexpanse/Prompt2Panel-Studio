@@ -6631,3 +6631,5 @@ details.comic-tool-box:not([open]) { display: none; }
 .character-reference-try.chosen { border-color: #a855f7; }
 .comic-ref-check { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; }
 .comic-ref-check input { margin: 0; }
+
+.assistant-step-again { margin-top: 6px; padding: 3px 10px; font-size: .8rem; }

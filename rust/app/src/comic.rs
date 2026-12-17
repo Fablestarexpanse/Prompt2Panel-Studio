@@ -3031,8 +3031,22 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     let pages = comic::pages(&data);
     // The model's number is the page's own ("Page 2"); 0 is the cover.
     let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
+    // Write on the page one past the last adds that page first.
+    let counted = names.iter().filter(|name| !comic::is_cover(name)).count();
+    if matches!(step, Step::Write { .. }) && number == counted + 1 {
+        store.new_page();
+        if page.peek().name != format!("Page {number}") && !page.peek().name.starts_with(&format!("Page {number} ")) {
+            return Err(format!("Page {number} could not be added."));
+        }
+    }
+    let pages = comic::pages(&data);
+    let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
     let Some(target) = comic::step_place(&names, number).and_then(|at| pages.get(at)).cloned() else {
-        return Err(if number == 0 { "This comic has no cover.".to_string() } else { format!("This comic has {} pages; there is no page {number}.", pages.len()) });
+        return Err(if number == 0 {
+            "This comic has no cover.".to_string()
+        } else {
+            format!("This comic has {counted} numbered page{}; there is no page {number}. A write step on page {} adds it.", if counted == 1 { "" } else { "s" }, counted + 1)
+        });
     };
     if page.peek().id() != target.id() {
         store.open(target);
@@ -3051,6 +3065,25 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     match step {
         Step::Done => Ok(String::new()),
         Step::Open { .. } => Ok(format!("{shown} is open.")),
+        Step::Write { script, .. } => {
+            let revised = p2p_core::comic_script::parse(&script).map_err(|e| e.to_string())?
+                .pages.into_iter().next().ok_or("The script has no page.")?;
+            p2p_core::comic_script::revise(&mut page.write(), &revised)?;
+            store.save_page();
+            let now = page.peek();
+            let words: usize = (0..now.layout.panels.len()).map(|i| now.lettering(i).len()).sum();
+            Ok(format!("{shown} now has {} panel{} with their shots and {words} lettering piece{}. Nothing is drawn yet.",
+                now.layout.panels.len(), if now.layout.panels.len() == 1 { "" } else { "s" }, if words == 1 { "" } else { "s" }))
+        }
+        Step::Undo { .. } => {
+            if store.undo.peek().is_empty() {
+                return Err(format!("There is nothing to undo on {}: Undo reaches changes made since the page was opened.", shown.to_lowercase()));
+            }
+            store.step(true);
+            let shots: Vec<String> = page.peek().layout.reading_order().iter().enumerate()
+                .map(|(n, &i)| format!("panel {}: {}", n + 1, page.peek().text(i))).collect();
+            Ok(format!("The last change to {} was taken back. Its shots now: {}", shown.to_lowercase(), shots.join("; ")))
+        }
         Step::Layout { panels, .. } => {
             let (w, h) = (page.peek().layout.width, page.peek().layout.height);
             page.write().set_layout(p2p_core::comic_script::layout_for(panels, w, h));
@@ -3093,13 +3126,21 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
         Step::Redraw { panel, .. } => {
             busy()?;
             let i = panel_index(panel)?;
-            if !page.peek().panel_by_panel {
+            let was_whole = !page.peek().panel_by_panel;
+            if was_whole {
                 page.write().panel_by_panel = true;
                 store.save_page();
             }
             let before = page.peek().panel_art.iter().find(|art| art.panel == i).and_then(|art| art.chosen.clone());
             crate::generate::generate_panels(ui, data.clone(), id.clone(), vec![i]);
-            generate_outcome(ui).await?;
+            if let Err(why) = generate_outcome(ui).await {
+                // Nothing was drawn: the page stays a whole-page page.
+                if was_whole && page.peek().id() == id {
+                    page.write().panel_by_panel = false;
+                    store.save_page();
+                }
+                return Err(why);
+            }
             // The kept try reaches the open page through its own effect.
             for _ in 0..25 {
                 if page.peek().panel_art.iter().find(|art| art.panel == i).and_then(|art| art.chosen.clone()) != before {

@@ -629,6 +629,11 @@ pub enum Step {
     Open { page: usize },
     /// Give the page this many panels, in the layout the app picks.
     Layout { page: usize, panels: usize },
+    /// Put a whole page's shots and lettering on it, from a one-page
+    /// script; a page one past the last is added first.
+    Write { page: usize, script: String },
+    /// Take back the last change to the page's words or layout.
+    Undo { page: usize },
     /// Give a panel a new shot (what the art shows).
     Revise { page: usize, panel: usize, shot: String },
     Generate { page: usize },
@@ -651,6 +656,8 @@ impl Step {
         match self {
             Step::Open { page } => format!("Open {}", pg(*page)),
             Step::Layout { page, panels } => format!("{} · {panels} panel{}", if *page == 0 { "Cover".to_string() } else { format!("Page {page}") }, if *panels == 1 { "" } else { "s" }),
+            Step::Write { page, .. } => format!("Write {}", pg(*page)),
+            Step::Undo { page } => format!("Undo on {}", pg(*page)),
             Step::Revise { page, panel, .. } => format!("Revise {} · panel {panel}", pg(*page)),
             Step::Generate { page } => format!("Generate {}", pg(*page)),
             Step::Redraw { page, panel } => format!("Redraw {} · panel {panel}", pg(*page)),
@@ -667,6 +674,8 @@ impl Step {
         match self {
             Step::Open { .. } => "Opens the page in the Comic view.".into(),
             Step::Layout { .. } => "Lays the page out again for this many panels. Shots move along in reading order; with fewer panels, the last one gets the rest. Undo puts it back.".into(),
+            Step::Write { .. } => "Puts the shots and lettering written above on the page, with as many panels as written. A page that is not there yet is added at the end. Nothing is drawn. Undo puts it back.".into(),
+            Step::Undo { .. } => "Takes back the last change to this page's words or layout. Drawings stay: every render is kept under Renders.".into(),
             Step::Revise { shot, .. } => format!("New shot: \u{201c}{shot}\u{201d} The other panels stay as they are. Undo puts it back."),
             Step::Generate { .. } => "Draws the page with the comic's Style Lab settings. The result is a new render; the ones before stay.".into(),
             Step::Redraw { .. } => "Draws only this panel again, from its shot, and puts it over the page's art. The result is a new render; the one before stays.".into(),
@@ -680,20 +689,51 @@ impl Step {
 
     pub fn page(&self) -> Option<usize> {
         match self {
-            Step::Open { page } | Step::Layout { page, .. } | Step::Revise { page, .. } | Step::Generate { page } | Step::Redraw { page, .. }
+            Step::Open { page } | Step::Layout { page, .. } | Step::Write { page, .. } | Step::Undo { page } | Step::Revise { page, .. } | Step::Generate { page } | Step::Redraw { page, .. }
             | Step::Letter { page, .. } | Step::Check { page } | Step::Approve { page } => Some(*page),
             Step::Done => None,
         }
     }
 }
 
-/// The step an answer ends with: its last line starting "Step:" (bold or
-/// not). None when it has none; Err when it has one that cannot be read.
+/// A line of an answer as a step line: what follows "Step:" (bold or not).
+fn step_line(line: &str) -> Option<&str> {
+    let l = line.trim().trim_matches(|c| c == '*' || c == '`' || c == '>').trim();
+    (l.len() > 5 && l.get(..5).is_some_and(|w| w.eq_ignore_ascii_case("step:"))).then(|| l[5..].trim())
+}
+
+/// An answer up to and with its first step line, without its thinking. A
+/// model that writes two steps in one answer ("revise…", then "now I'll
+/// redraw…") gets the first run; the second was run in its place, and the
+/// revise never happened. The text is unchanged when it has no step line.
+pub fn up_to_step(text: &str) -> String {
+    let answer = without_thinking(text);
+    let mut kept = Vec::new();
+    for line in answer.lines() {
+        kept.push(line);
+        if step_line(line).is_some() {
+            return kept.join("\n");
+        }
+    }
+    answer.to_string()
+}
+
+/// The step of an answer: its first line starting "Step:" (bold or not).
+/// None when it has none; Err when it has one that cannot be read. A write
+/// step takes its page's script from the answer's fenced block.
 pub fn step_in(text: &str) -> Option<Result<Step, String>> {
     let answer = without_thinking(text);
-    let line = answer.lines().rev().map(|l| l.trim().trim_matches(|c| c == '*' || c == '`' || c == '>').trim())
-        .find(|l| l.len() > 5 && l.get(..5).is_some_and(|w| w.eq_ignore_ascii_case("step:")))?;
-    Some(read_step(line[5..].trim()))
+    let rest = answer.lines().find_map(step_line)?;
+    Some(read_step(rest).and_then(|step| match step {
+        Step::Write { page, .. } => {
+            let script = script_in(&answer);
+            if !script.lines().any(|l| l.trim_start().to_ascii_lowercase().starts_with("panel")) {
+                return Err("a write step needs the page as a one-page script in a fenced text block before the step line".into());
+            }
+            Ok(Step::Write { page, script })
+        }
+        step => Ok(step),
+    }))
 }
 
 fn read_step(rest: &str) -> Result<Step, String> {
@@ -714,6 +754,8 @@ fn read_step(rest: &str) -> Result<Step, String> {
     let panel = || number_after("panel").ok_or_else(|| format!("\u{201c}{rest}\u{201d} names no panel: write \u{201c}panel\u{201d} and its number"));
     Ok(match verb {
         "open" => Step::Open { page },
+        "write" => Step::Write { page, script: String::new() },
+        "undo" => Step::Undo { page },
         "layout" => {
             let panels = words.split(|c: char| !c.is_ascii_digit()).find_map(|n| n.parse::<usize>().ok()).filter(|n| (1..=12).contains(n))
                 .ok_or_else(|| format!("\u{201c}{rest}\u{201d} gives no panel count: put it after a colon, e.g. layout page 1: 3 panels"))?;
@@ -731,7 +773,7 @@ fn read_step(rest: &str) -> Result<Step, String> {
         "letter" => Step::Letter { page, model: tokens.contains(&"model") },
         "check" => Step::Check { page },
         "approve" => Step::Approve { page },
-        other => return Err(format!("\u{201c}{other}\u{201d} is not a step: use open, layout, revise, generate, redraw, letter, check, approve or done")),
+        other => return Err(format!("\u{201c}{other}\u{201d} is not a step: use open, write, layout, revise, undo, generate, redraw, letter, check, approve or done")),
     })
 }
 
@@ -752,7 +794,7 @@ pub struct PageState {
 /// What the model is told in "work on the comic, step by step".
 /// `cast`: (@ name without the @, full name, look) of everyone on the comic's pages.
 pub fn step_instructions(title: &str, style: &str, cast: &[(String, String, String)], pages: &[PageState], open: Option<usize>) -> String {
-    let mut out = String::from("You work in Prompt2Panel's Comic view with the user, one step at a time. You cannot press buttons yourself: you propose one step, the user presses Go, and you are told what happened. Then you propose the next step, until the user's request is done.\n\nEnd every answer with exactly one step line, the last line of the answer, in one of these forms:\nStep: open page N\nStep: layout page N: K panels\nStep: revise page N panel M: <the panel's new shot>\nStep: generate page N\nStep: redraw page N panel M\nStep: letter page N\nStep: letter page N with model\nStep: check page N\nStep: approve page N\nStep: done\n\nWhat the steps do:\n- layout: lays the page out again for K panels (the app picks the frames). Use it when the user wants another number of panels than the page has, before revising the shots and generating.\n- revise: replaces one panel's shot (what its art shows). Write the whole new shot in plain, concrete words for what must be seen: who, pose, facial expression, what is held, the setting. It changes words only; nothing is drawn.\n- generate: draws the whole page from its shots. Use it for a page with no render, or when most panels are wrong.\n- redraw: draws one panel again from its shot and puts it on the page; the rest of the page stays. When the user asks to change a panel, revise its shot first, then redraw it.\n- check: looks at the newest render and compares it with the shots. Check after every generate or redraw.\n- letter: puts the page's lettering (balloons, captions, sound effects) on its newest art. \"with model\" then has the lettering model redraw it as comic lettering. Letter only when the art is right.\n- approve: marks the newest render approved for the finished book. Only when the user is happy with the page.\n- done: nothing more to do; say what was done.\n\nPages and panels count from 1; panels in reading order, as listed below. A cover is not a numbered page: write \"cover\" for it (Step: generate cover). Before the step line, say in one or two short sentences what you will do and why. If a step fails, say so plainly and propose a fix or ask the user. Do only what the user asked; never redraw or approve a page the user did not ask about.\n\n");
+    let mut out = String::from("You work in Prompt2Panel's Comic view with the user, one step at a time. You cannot press buttons yourself: you propose one step, the user presses Go, and you are told what happened. Then you propose the next step, until the user's request is done.\n\nEnd every answer with exactly one step line, the last line of the answer, in one of these forms. One step an answer: never write a second step line, and do not say what you will do after it.\nStep: open page N\nStep: write page N\nStep: layout page N: K panels\nStep: revise page N panel M: <the panel's new shot>\nStep: generate page N\nStep: redraw page N panel M\nStep: undo page N\nStep: letter page N\nStep: letter page N with model\nStep: check page N\nStep: approve page N\nStep: done\n\nWhat the steps do:\n- write: puts a whole page's shots and lettering on the page. Give the page as a one-page script in a fenced text block before the step line, in this form:\n```text\nIssue: <the comic's title>\nPage N\nPanel 1: <the shot: what the art shows>\nName: <what they say>\nCaption: <narration>\nSFX: <a sound>\nPanel 2: <the shot>\n```\nOne Panel line for each panel the page should have, lettering lines under their panel. Use write for a page with no shots, for a new page (N one more than the last page adds it at the end), and when most of a page changes. A comic with empty pages is made by writing each page in turn, then generating each. For the cover write \"Page 1\" in the script and \"Step: write cover\".\n- undo: takes back the last write, revise or layout on that page. Use it when the user wants a change put back. Drawings are not undone: earlier renders stay.\n- layout: lays the page out again for K panels (the app picks the frames). Use it when the user wants another number of panels than the page has, before revising the shots and generating.\n- revise: replaces one panel's shot (what its art shows). Write the whole new shot in plain, concrete words for what must be seen: who, pose, facial expression, what is held, the setting. It changes words only; nothing is drawn.\n- generate: draws the whole page from its shots. Use it for a page with no render, or when most panels are wrong.\n- redraw: draws one panel again from its shot and puts it on the page; the rest of the page stays. When the user asks to change a panel, revise its shot first, then redraw it.\n- check: looks at the newest render and compares it with the shots. Check after every generate or redraw.\n- letter: puts the page's lettering (balloons, captions, sound effects) on its newest art. \"with model\" then has the lettering model redraw it as comic lettering. Letter only when the art is right.\n- approve: marks the newest render approved for the finished book. Only when the user is happy with the page.\n- done: nothing more to do; say what was done.\n\nPages and panels count from 1; panels in reading order, as listed below. A cover is not a numbered page: write \"cover\" for it (Step: generate cover). Before the step line, say in one or two short sentences what you will do and why. If a step fails, say so plainly and propose a fix or ask the user. Do only what the user asked; never redraw or approve a page the user did not ask about.\n\n");
     if !cast.is_empty() {
         out.push_str("Write the people in a shot by @ name: @name means that person is drawn in the panel, and the image model is sent their description. A plain name is only words: \"Dex's hand reaches in\" draws a hand, not Dex. Use only these @ names:\n");
         for (handle, name, look) in cast {
@@ -810,7 +852,7 @@ mod tests {
         assert_eq!(step("Step: letter page 4"), Ok(super::Step::Letter { page: 4, model: false }));
         assert_eq!(step("All done.\nStep: done"), Ok(super::Step::Done));
         // The last step line counts; thinking is not read.
-        assert_eq!(step("<think>Step: approve page 9</think>Step: check page 1\nmore\nStep: check page 2"), Ok(super::Step::Check { page: 2 }));
+        assert_eq!(step("<think>Step: approve page 9</think>Step: check page 1\nmore\nStep: check page 2"), Ok(super::Step::Check { page: 1 }));
         assert!(super::step_in("Nothing to do.").is_none());
         // A line whose fifth byte is inside a letter is not a step line.
         assert!(super::step_in("She whispered.\nこれはテストです").is_none());
@@ -989,6 +1031,16 @@ mod tests {
     fn a_layout_step_reads_its_panel_count() {
         assert_eq!(step_in("Step: layout page 1: 3 panels"), Some(Ok(super::Step::Layout { page: 1, panels: 3 })));
         assert!(step_in("Step: layout page 1").unwrap().is_err());
+        // Two steps in one answer: the first is the step, and the rest is cut.
+        let two = "I'll revise it.\n\nStep: revise page 2 panel 2: June laughs.\n\nNow I'll redraw.\n\nStep: redraw page 2 panel 2";
+        assert_eq!(step_in(two), Some(Ok(super::Step::Revise { page: 2, panel: 2, shot: "June laughs.".into() })));
+        assert_eq!(up_to_step(two), "I'll revise it.\n\nStep: revise page 2 panel 2: June laughs.");
+        assert_eq!(up_to_step("No step here."), "No step here.");
+        // A write step takes the page from the fenced block.
+        let write = "Here is page 2.\n```text\nIssue: A\nPage 2\nPanel 1: The lamp.\nJune: Lit!\n```\nStep: write page 2";
+        assert_eq!(step_in(write), Some(Ok(super::Step::Write { page: 2, script: "Issue: A\nPage 2\nPanel 1: The lamp.\nJune: Lit!".into() })));
+        assert!(step_in("Step: write page 2").unwrap().is_err());
+        assert_eq!(step_in("Step: undo page 2"), Some(Ok(super::Step::Undo { page: 2 })));
         // The cover has no page number: it is named.
         assert_eq!(step_in("Step: generate cover"), Some(Ok(super::Step::Generate { page: 0 })));
         assert_eq!(super::Step::Generate { page: 0 }.title(), "Generate the cover");
