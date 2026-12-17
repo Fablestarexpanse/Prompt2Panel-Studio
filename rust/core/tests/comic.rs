@@ -133,8 +133,27 @@ fn each_kind_of_lettering_is_a_layer_to_hide_lock_and_fade() {
     ]));
     page.edit_lettering(1, |rows| rows.push(Lettering { text: "Always.".into(), ..Lettering::default() }));
     save_page(dir.path(), &page).unwrap();
+    // One speaker, two balloons: only a balloon with a balloon before it
+    // in its panel can be joined, and a caption never.
+    assert!(!page.can_join(0, 0) && !page.can_join(0, 1) && !page.can_join(1, 0));
+    let mut two = page.clone();
+    two.edit_lettering(0, |rows| rows.push(Lettering { text: "Then sit.".into(), joined: true, ..Lettering::default() }));
+    assert!(two.can_join(0, 3) && two.joins(0, 3));
+    assert!(serde_json::to_string(&two).unwrap().contains("\"joined\":true"));
+    assert!(!serde_json::to_string(&page).unwrap().contains("joined"));
+    // The mark is passed over once the balloon before it has gone.
+    two.edit_lettering(0, |rows| { rows.remove(0); });
+    assert!(two.lettering(0)[2].joined && !two.joins(0, 2));
+    // Before there is any art the words can be placed on the frames: the
+    // plan is the page's own, every frame takes new lettering.
+    let bare = page.lettering_plan_bare();
+    assert!(bare.editable && bare.faces.is_empty());
+    assert_eq!(bare.frames, page.layout.panels);
+    assert_eq!(bare.panels.iter().map(|p| p.rows.len()).collect::<Vec<_>>(), [3, 1]);
     let png = b"\x89PNG\r\n\x1a\nfixture";
     let render = save_render(dir.path(), page.id(), Output::Art, "art", 1, Some(page.art_pass()), png).unwrap();
+    // Art made afterwards carries the same lettering, in the same places.
+    assert_eq!(page.lettering_plan(&render).unwrap().panels, bare.panels);
     // A page with no layer touched and no piece restacked is saved as before.
     assert!(!serde_json::to_string(&page).unwrap().contains("lettering_layers"));
     assert!(!serde_json::to_string(&page).unwrap().contains("\"z\""));

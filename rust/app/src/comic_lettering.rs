@@ -87,6 +87,8 @@ enum Handle {
     Text,
     Delete,
     Rotate,
+    /// Join a balloon to the one before it, or part them (x is 1 or 0).
+    Join,
 }
 
 #[derive(Deserialize)]
@@ -141,6 +143,7 @@ pub fn LetteringPreview(
         ("balloon", "burst", "alert-octagon", "Shout", text_in_art),
         ("thought", "", "cloud", "Thought", text_in_art),
         ("caption", "", "caption", "Caption", text_in_art),
+        ("caption", "title", "type", "Title", text_in_art),
         ("sfx", "", "zap", "SFX", sfx_in_art),
     ];
     rsx! {
@@ -187,9 +190,15 @@ pub fn LetteringPreview(
                             let Some(kind) = update.lettering.filter(|_| !words.is_empty()) else { return };
                             let mut index = 0;
                             page.write().edit_lettering(update.panel, |rows| {
-                                let style = LetteringStyle {
-                                    shape: if update.shape == "burst" { update.shape.clone() } else { String::new() },
-                                    ..Default::default()
+                                // The Title tool starts from the Title style: big, bold, no box.
+                                let style = if update.shape == "title" {
+                                    p2p_core::comic_styles::built_ins().into_iter().find(|preset| preset.name == "Title")
+                                        .map(|preset| preset.style).unwrap_or_default()
+                                } else {
+                                    LetteringStyle {
+                                        shape: if update.shape == "burst" { update.shape.clone() } else { String::new() },
+                                        ..Default::default()
+                                    }
                                 };
                                 rows.push(p2p_core::comic::Lettering { kind, text: words, position: point, style, ..Default::default() });
                                 index = rows.len() - 1;
@@ -234,6 +243,7 @@ pub fn LetteringPreview(
                                     row.style.fit_to_box = true;
                                 }
                                 Handle::Rotate => row.rotation = update.x.clamp(-180.0, 180.0).round(),
+                                Handle::Join => row.joined = update.x > 0.5,
                                 Handle::Text if !words.is_empty() => row.text = words,
                                 _ => {}
                             }
