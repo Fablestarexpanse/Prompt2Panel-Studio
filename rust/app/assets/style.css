@@ -6669,3 +6669,24 @@ details.comic-tool-box:not([open]) { display: none; }
 
 /* Edit: the tool groups' coloured names were picked for the dark panels. */
 :root[data-theme="light"] .comic-edit-toolgroup .comic-edit-group { color: color-mix(in srgb, var(--group) 55%, #000); opacity: 1; }
+
+/* Lettering: each kind as a layer of the page (hide, lock, fade). */
+.comic-letter-layers { display: grid; gap: 2px; margin-bottom: 12px; }
+.comic-letter-layers h4 { margin: 0 0 4px; }
+.comic-letter-layer { display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(48px, 90px) 4ch; align-items: center; gap: 6px; font-size: 12px; }
+.comic-letter-layer[data-hidden="true"] .comic-letter-layer-name { color: var(--text-secondary); text-decoration: line-through; }
+.comic-letter-layer-name { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--text-primary); white-space: nowrap; }
+.comic-letter-layer-name svg { width: 14px; height: 14px; flex: none; }
+.comic-letter-layer-count { color: var(--text-secondary); font-size: 11px; }
+.comic-letter-layers .comic-letter-layer-btn { margin: 0; min-width: 0; min-height: 0; width: 28px; height: 26px; padding: 0; display: grid; place-items: center; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text-primary); cursor: pointer; }
+.comic-letter-layers .comic-letter-layer-btn svg { width: 15px; height: 15px; }
+.comic-letter-layers .comic-letter-layer-btn:hover { border-color: var(--accent-primary); background: none; box-shadow: none; transform: none; }
+.comic-letter-layer[data-hidden="true"] .comic-letter-layer-btn:first-child,
+.comic-letter-layer[data-locked="false"] .comic-letter-layer-btn:nth-child(2) { color: var(--text-secondary); }
+.comic-letter-layer[data-locked="true"] .comic-letter-layer-btn:nth-child(2) { color: var(--accent-primary); border-color: var(--accent-primary); }
+.comic-letter-layers .comic-letter-layer-fade { width: 100%; min-width: 0; height: 18px; margin: 0; padding: 0; box-sizing: border-box; }
+.comic-letter-layer-percent { color: var(--text-secondary); font-size: 11px; text-align: right; }
+.comic-letter-layers-note { margin: 4px 0 0; color: var(--warn-text); font-size: 12px; }
+.comic-letter-list-row[data-layer="hidden"] .comic-letter-list-pick { color: var(--text-secondary); }
+.comic-letter-list-kind svg { width: 11px; height: 11px; vertical-align: -1px; }
+.comic-panel-editor > .comic-letter-layers { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--border-subtle); }

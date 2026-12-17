@@ -214,6 +214,12 @@ Lettering you have not placed yourself keeps off faces:
 - **Resize:** click a piece to choose it. Drag a side grip to change the width, or drag a corner to change the width and height independently. The opposite side stays in place, and the text rewraps and fits the box as you drag. The tail keeps pointing at the same spot.
 - **Turn:** a piece with no tail (a sound effect, a caption) has a round grip under its box. Drag it to turn the piece; it settles level near 0 degrees.
 - **Quick style:** click a piece and the row above the page shows its **Font**, **Shape**, **Size**, **Type** (bold, italic), an **Opacity** slider and a **Blend** mode (Multiply, Screen, Overlay and the rest), which mixes the piece with the art under it. Both show on the page at once and stay in **Draw as placed**. **More…** opens the rest of its **Appearance** on the right.
+- **Front and Back:** on the same row, **Front** puts the chosen piece over every other piece of lettering on the page and **Back** puts it under them all, for pieces that overlap. A piece you have not sent anywhere is drawn in reading order.
+- **Layers:** each kind of lettering is a layer of the page. Under **Layers** on the right there is a row for **Speech**, **Thought**, **Captions** and **SFX**, with how many pieces of it the page has:
+  - the **eye** hides the kind. A hidden layer is not on the page and is left out of the lettered page (**Draw as placed** and **Letter with model**); a note under the rows says which are hidden. The other pieces stay where they are.
+  - the **lock** keeps the kind where it is: it is drawn, but cannot be picked or moved on the page, so you can arrange the balloons without catching a caption. Its words can still be changed in the list.
+  - the **slider** fades the whole kind, on top of each piece's own opacity.
+  Layers are kept with the page; another page has its own.
 - **Font:** pick it in the row above the page or in the piece's **Appearance** on the right. **Comic Neue** and **Bangers** ship inside the app, so they look the same on any computer; the rest of the list are faces that come with Windows. **Auto** letters a piece in Comic Neue, or Bangers for a sound effect.
 - **Reword:** double-click it, or choose it and press **Edit words**.
 - **Remove:** choose it and press **Delete** on the bar or the Delete key. Ctrl+Z brings it back.

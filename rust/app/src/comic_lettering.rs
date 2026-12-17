@@ -622,6 +622,18 @@ pub fn LetteringQuick(mut page: Signal<Page>, chosen: Option<(usize, usize)>, sa
                     for (value, name) in p2p_core::comic::LETTERING_BLENDS.iter() { option { value: "{value}", selected: row.style.blend == *value, "{name}" } }
                 }
             }
+            button { id: "letterQuickFront", class: "control-btn", aria_label: "Bring to front",
+                title: "Bring to front: over every other piece of lettering on the page",
+                onclick: move |_| if page.write().restack(panel, index, true) { save.call(()) },
+                crate::icons::Icon { name: "chevrons-up" }
+                " Front"
+            }
+            button { id: "letterQuickBack", class: "control-btn", aria_label: "Send to back",
+                title: "Send to back: under every other piece of lettering on the page",
+                onclick: move |_| if page.write().restack(panel, index, false) { save.call(()) },
+                crate::icons::Icon { name: "chevrons-down" }
+                " Back"
+            }
             button { id: "letterQuickMore", class: "control-btn", title: "Colours, outline, tail and the rest, in Appearance on the right", onclick: move |_| more.call(()), "More…" }
         }
     }

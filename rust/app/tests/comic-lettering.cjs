@@ -170,3 +170,20 @@ test("a tail goes to its speaker's own head when the heads are named", () => {
   const [dex] = layout(ctx, [{ ...speech("right", "Maybe they locked it."), speaker: "Dex" }], wide, 1, 1, { w: 900, h: 600 }, heads);
   assert.ok(dex.tip.x > 380 && dex.tip.x < 540, JSON.stringify(dex.tip));
 });
+
+test("pieces are painted panel by panel, a restacked one over or under them all, a hidden one not at all", () => {
+  const order = vm.runInNewContext(source + "\ncomicPaintOrder");
+  const piece = (name, more = {}) => ({ name, ...more });
+  const panels = [
+    { panel: 0, labels: [piece("placed", { free: true }), piece("auto"), piece("front", { z: 1 })] },
+    { panel: 1, labels: [piece("hidden", { hidden: true }), piece("back", { z: -1, free: true }), piece("locked", { locked: true })] },
+  ];
+  const names = list => Array.from(list, entry => entry.label.name).join(" ");
+  assert.equal(names(order(panels)), "back auto placed locked front");
+  assert.equal(order(panels)[0].panel.panel, 1);
+  // With nothing restacked or hidden, the order is what it always was.
+  const plain = [{ labels: [piece("b", { free: true }), piece("a")] }, { labels: [piece("c")] }];
+  assert.equal(names(order(plain)), "a b c");
+  const [row] = layout(ctx, [{ ...speech("left", "Aye."), z: 3, locked: true }], panel, 1, 1);
+  assert.deepEqual([row.z, row.hidden, row.locked], [3, false, true]);
+});

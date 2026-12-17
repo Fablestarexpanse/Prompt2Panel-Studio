@@ -37,7 +37,6 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 
 - One export path.
 - Covers, spreads, bleed.
-- Lettering layers.
 - Split `rust/app/src/comic.rs`.
 
 ## Housekeeping

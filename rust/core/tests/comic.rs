@@ -121,6 +121,81 @@ fn lettering_uses_the_selected_renders_switches_and_original_geometry() {
 }
 
 #[test]
+fn each_kind_of_lettering_is_a_layer_to_hide_lock_and_fade() {
+    use p2p_core::comic::{load_page, save_render, LetteringLayer, LetteringStyle};
+    let dir = tempfile::tempdir().unwrap();
+    let mut page = Page::new("Page 1", tiers("test", &[1, 1]));
+    page.edit_lettering(0, |rows| rows.extend([
+        Lettering { text: "Is there room?".into(), ..Lettering::default() },
+        Lettering { text: "MIDNIGHT".into(), kind: LetteringKind::Caption, ..Lettering::default() },
+        Lettering { text: "CLANG".into(), kind: LetteringKind::Sfx,
+            style: LetteringStyle { opacity: Some(50), ..Default::default() }, ..Lettering::default() },
+    ]));
+    page.edit_lettering(1, |rows| rows.push(Lettering { text: "Always.".into(), ..Lettering::default() }));
+    save_page(dir.path(), &page).unwrap();
+    let png = b"\x89PNG\r\n\x1a\nfixture";
+    let render = save_render(dir.path(), page.id(), Output::Art, "art", 1, Some(page.art_pass()), png).unwrap();
+    // A page with no layer touched and no piece restacked is saved as before.
+    assert!(!serde_json::to_string(&page).unwrap().contains("lettering_layers"));
+    assert!(!serde_json::to_string(&page).unwrap().contains("\"z\""));
+    let plain = page.lettering_plan(&render).unwrap();
+    assert!(plain.panels.iter().flat_map(|p| &p.rows).all(|row| !row.hidden && !row.locked));
+
+    page.lettering_layers.caption.hidden = true;
+    page.lettering_layers.balloon.locked = true;
+    page.lettering_layers.sfx.opacity = Some(40);
+    let plan = page.lettering_plan(&render).unwrap();
+    let rows = &plan.panels[0].rows;
+    // Every piece stays in the plan, so the others keep their places.
+    assert_eq!(rows.len(), 3);
+    assert_eq!((rows[0].hidden, rows[0].locked), (false, true));
+    assert_eq!((rows[1].hidden, rows[1].locked), (true, false));
+    assert_eq!(rows[0].style.opacity, None);
+    assert_eq!(rows[2].style.opacity, Some(20), "the layer's 40% of the piece's own 50%");
+    assert!(plan.panels[1].rows[0].locked);
+    // The piece itself is not changed by its layer.
+    assert_eq!(page.lettering(0)[2].style.opacity, Some(50));
+    // A hidden layer is not asked of the model either.
+    let words = page.lettering_for_render(&render).unwrap();
+    assert!(words.contains("Is there room?") && words.contains("CLANG"));
+    assert!(!words.contains("MIDNIGHT"));
+    // The art prompt does not know about layers.
+    page.art_text = true;
+    assert!(page.prompt(Output::Art, "Ink", &[]).unwrap().contains("MIDNIGHT"));
+    page.art_text = false;
+
+    save_page(dir.path(), &page).unwrap();
+    assert_eq!(load_page(dir.path()).lettering_layers.caption, LetteringLayer { hidden: true, ..Default::default() });
+}
+
+#[test]
+fn one_piece_of_lettering_goes_in_front_of_or_behind_the_others() {
+    let mut page = Page::new("Page 1", tiers("test", &[1, 1]));
+    page.edit_lettering(0, |rows| rows.extend([
+        Lettering { text: "one".into(), ..Lettering::default() },
+        Lettering { text: "two".into(), ..Lettering::default() },
+    ]));
+    assert!(!page.restack(0, 5, true), "not on the page");
+    page.edit_lettering(1, |rows| rows.push(Lettering { text: "three".into(), ..Lettering::default() }));
+    let z = |page: &Page| [page.lettering(0)[0].z, page.lettering(0)[1].z, page.lettering(1)[0].z];
+    // The first piece, from under the others, to the front of the whole page.
+    assert!(page.restack(0, 0, true));
+    assert_eq!(z(&page), [1, 0, 0]);
+    assert!(!page.restack(0, 0, true), "already in front");
+    assert!(page.restack(1, 0, true));
+    assert_eq!(z(&page), [1, 0, 2]);
+    assert!(page.restack(1, 0, false));
+    assert_eq!(z(&page), [1, 0, -1]);
+    assert!(!page.restack(1, 0, false), "already at the back");
+    // The words can be written again without losing the order.
+    let again = serde_json::from_str::<Page>(&serde_json::to_string(&page).unwrap()).unwrap();
+    assert_eq!(z(&again), [1, 0, -1]);
+    let mut alone = Page::new("Page 1", tiers("test", &[1]));
+    alone.edit_lettering(0, |rows| rows.push(Lettering { text: "only".into(), ..Lettering::default() }));
+    assert!(!alone.restack(0, 0, true));
+}
+
+#[test]
 fn the_overlay_plan_keeps_two_speakers_and_a_thought_separate() {
     use p2p_core::comic::{save_render, LetteringPoint, TailSide};
     let dir = tempfile::tempdir().unwrap();

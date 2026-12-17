@@ -1507,21 +1507,90 @@ fn ComicPanelTab(
                             Kind::Caption => ("square", "Caption"),
                             Kind::Sfx => ("zap", "SFX"),
                         };
-                        (panel.panel, panel.number, row.index, icon, name, row.row.text.clone())
+                        (panel.panel, panel.number, row.index, icon, name, row.row.text.clone(), row.hidden, row.locked)
                     })).collect();
                     let single = order.len() < 2;
+                    // Each kind of lettering is a layer of the page.
+                    let layers = page.read().lettering_layers;
+                    let layer_rows = [
+                        (Kind::Balloon, "message-circle", "Speech"), (Kind::Thought, "cloud", "Thought"),
+                        (Kind::Caption, "square", "Captions"), (Kind::Sfx, "zap", "SFX"),
+                    ].map(|(kind, icon, name)| {
+                        let pieces = plan.panels.iter().flat_map(|panel| &panel.rows).filter(|row| row.row.kind == kind).count();
+                        let layer = layers.of(kind);
+                        let words = [
+                            if layer.hidden { format!("Show {name}") } else { format!("Hide {name}") },
+                            if layer.hidden { format!("{name} is hidden: not shown, and left out of the lettered page. Click to show.") }
+                            else { format!("Hide {name} on this page. A hidden layer is left out of the lettered page.") },
+                            if layer.locked { format!("Unlock {name}") } else { format!("Lock {name}") },
+                            if layer.locked { format!("{name} is locked: it cannot be picked or moved on the page. Click to unlock.") }
+                            else { format!("Lock {name}: it stays where it is while you move the rest.") },
+                        ];
+                        let icons = (if layer.hidden { "eye-off" } else { "eye" }, if layer.locked { "lock" } else { "unlock" });
+                        (kind, icon, name, layer, pieces, words, icons)
+                    });
+                    let hidden_names: Vec<&str> = layer_rows.iter().filter(|(.., layer, pieces, _, _)| layer.hidden && *pieces > 0).map(|(_, _, name, ..)| *name).collect();
+                    let hidden_list = hidden_names.join(", ");
                     rsx! {
+                        section { id: "comicLetterLayers", class: "comic-letter-layers", aria_label: "Lettering layers",
+                            h4 { title: "Each kind of lettering is a layer of this page: hide it, lock it, or fade it.", "Layers" }
+                            for (kind, icon, name, layer, pieces, [eye_label, eye_title, lock_label, lock_title], (eye_icon, lock_icon)) in layer_rows {
+                                div { key: "{name}", class: "comic-letter-layer", "data-hidden": "{layer.hidden}", "data-locked": "{layer.locked}",
+                                    button {
+                                        r#type: "button", class: "comic-letter-layer-btn", "aria-pressed": "{!layer.hidden}",
+                                        aria_label: "{eye_label}", title: "{eye_title}",
+                                        onclick: move |_| {
+                                            { let mut page = page.write(); let layer = page.lettering_layers.of_mut(kind); layer.hidden = !layer.hidden; }
+                                            save_page();
+                                        },
+                                        crate::icons::Icon { name: eye_icon }
+                                    }
+                                    button {
+                                        r#type: "button", class: "comic-letter-layer-btn", "aria-pressed": "{layer.locked}",
+                                        aria_label: "{lock_label}", title: "{lock_title}",
+                                        onclick: move |_| {
+                                            { let mut page = page.write(); let layer = page.lettering_layers.of_mut(kind); layer.locked = !layer.locked; }
+                                            save_page();
+                                        },
+                                        crate::icons::Icon { name: lock_icon }
+                                    }
+                                    span { class: "comic-letter-layer-name",
+                                        crate::icons::Icon { name: icon }
+                                        " {name}"
+                                        span { class: "comic-letter-layer-count", title: "Pieces of this kind on the page", "{pieces}" }
+                                    }
+                                    input {
+                                        r#type: "range", min: "0", max: "100", step: "5", class: "comic-letter-layer-fade",
+                                        aria_label: "How much of {name} shows",
+                                        title: "How much of {name} shows, on top of each piece's own opacity",
+                                        value: "{layer.opacity.unwrap_or(100)}",
+                                        oninput: move |e| {
+                                            let Ok(v) = e.value().parse::<u8>() else { return };
+                                            page.write().lettering_layers.of_mut(kind).opacity = (v < 100).then_some(v);
+                                        },
+                                        onchange: move |_| save_page(),
+                                    }
+                                    span { class: "comic-letter-layer-percent", "{layer.opacity.unwrap_or(100)}%" }
+                                }
+                            }
+                            if !hidden_names.is_empty() {
+                                p { class: "comic-letter-layers-note", role: "note",
+                                    "Hidden: {hidden_list}. Left out of the lettered page until shown."
+                                }
+                            }
+                        }
                         section { id: "comicLetterList", class: "comic-letter-list", aria_label: "Lettering on this page",
                             h4 { "On this page" }
                             if pieces.is_empty() {
                                 p { class: "comic-letter-list-empty", "No lettering yet. Drag a tool onto the picture." }
                             }
-                            for (panel, number, index, icon, name, words) in pieces {
+                            for (panel, number, index, icon, name, words, hidden, locked) in pieces {
                                 div { key: "{panel}-{index}", class: "comic-letter-list-row",
+                                    "data-layer": if hidden { "hidden" } else if locked { "locked" } else { "" },
                                     "aria-current": if proof_row() == Some((panel, index)) { "true" } else { "false" },
                                     button {
                                         r#type: "button", class: "comic-letter-list-pick",
-                                        title: "Choose this piece on the page",
+                                        title: if hidden { "Its layer is hidden: show it under Layers to see this piece" } else if locked { "Its layer is locked: unlock it under Layers to move this piece" } else { "Choose this piece on the page" },
                                         onclick: move |_| {
                                             selected.set(Some(panel));
                                             proof_row.set(Some((panel, index)));
@@ -1532,7 +1601,8 @@ fn ComicPanelTab(
                                         crate::icons::Icon { name: icon }
                                         span { class: "comic-letter-list-words", "{words}" }
                                         span { class: "comic-letter-list-kind",
-                                            if single { "{name}" } else { "{name} · panel {number}" }
+                                            if hidden { crate::icons::Icon { name: "eye-off" } } else if locked { crate::icons::Icon { name: "lock" } }
+                                            if single { " {name}" } else { " {name} · panel {number}" }
                                         }
                                     }
                                     button {
@@ -3954,7 +4024,13 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
         } else if compare.peek().is_some() {
             compare.set(None);
         } else if *lettering_preview.peek() {
-            if proof_row.peek().is_some() { proof_row.set(None) } else { lettering_preview.set(false) }
+            if proof_row.peek().is_some() {
+                proof_row.set(None);
+                // The page lets go of the piece too (Escape pressed while a box beside the page had the keys).
+                let _ = document::eval("document.getElementById('comicLetteringLayer')?.deselectLetter?.();");
+            } else {
+                lettering_preview.set(false)
+            }
         } else if *start_view.peek() {
             start_view.set(false);
         } else if *style_lab.peek() {
