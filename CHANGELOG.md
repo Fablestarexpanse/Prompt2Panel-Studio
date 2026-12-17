@@ -52,6 +52,9 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Assistant, step by step: a Write step no longer loses a page's lettering.** The Assistant now sees each page's lettering under its panels, so a rewrite carries the balloons over. A script with no lettering lines at all leaves the page's lettering as it is, and the card says so; a script with fewer pieces than the page has says how many go, in orange, before Go. The step's result says what was kept or went.
+- **Assistant: Stop frees the graphics card.** With "unload after every answer" on, a stopped answer left its model loaded, holding the memory ComfyUI needs; Stop now unloads it as a finished answer does.
+- **Assistant, step by step**: the page form it is given named the speaker line "Name:", and a model copied that word as the speaker. The form now says "<the speaker's name>:" and shows a thought line.
 - **Assistant, step by step**: an answer that was only its step line left an empty box with a Copy button in the chat.
 - **Assistant**: when a model server answers with something that is not an answer, the message now shows what it said (or says the model may still be loading) in place of only "did not answer as a model server does".
 - **Move data folder / Use the default folder**: the app restarts itself after either, and about one time in four the new copy failed while opening its window, so the app closed and did not come back (the library and the folder setting were right; starting it by hand worked). The new copy now waits for the old one to close first.

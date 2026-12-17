@@ -612,7 +612,6 @@ const NO_SHOT: &str = "(no shot written yet)";
 pub fn write_page(title: &str, style: &str, page: &Page, people: &[crate::characters::Character]) -> String {
     let line = |text: &str| text.trim().lines().map(str::trim).collect::<Vec<_>>().join("\n| ");
     let one = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let built_ins = comic_styles::built_ins();
     let mut out = format!("Issue: {}\n", if title.trim().is_empty() { "Untitled".into() } else { one(title) });
     if !style.trim().is_empty() {
         out.push_str(&format!("Style: {}\n", one(style)));
@@ -636,39 +635,49 @@ pub fn write_page(title: &str, style: &str, page: &Page, people: &[crate::charac
     for (number, panel) in page.layout.reading_order().into_iter().enumerate() {
         let shot = page.text(panel).trim();
         out.push_str(&format!("Panel {}: {}\n", number + 1, if shot.is_empty() { NO_SHOT.into() } else { line(shot) }));
-        for item in page.lettering(panel) {
-            if item.text.trim().is_empty() {
-                continue;
-            }
-            // The built-in the item was made from names its line; a restyled
-            // item falls back on its kind.
-            let named = built_ins.iter().find(|preset| preset.kind == item.kind && preset.style == item.style).map(|preset| preset.name.as_str());
-            let speaker = item.speaker.replace([':', '[', ']'], " ");
-            let speaker = one(&speaker);
-            let mut label = match (named, item.kind) {
-                (Some("Title"), _) => "Title".to_string(),
-                (Some("Radio"), _) if speaker.is_empty() => "Radio".into(),
-                (Some("Radio"), _) => format!("{speaker} [radio]"),
-                (_, comic::LetteringKind::Sfx) => "SFX".into(),
-                (_, comic::LetteringKind::Caption) if speaker.is_empty() => "Caption".into(),
-                (_, comic::LetteringKind::Caption) => format!("{speaker} [caption]"),
-                (_, comic::LetteringKind::Thought) if speaker.is_empty() => "Thought".into(),
-                (_, comic::LetteringKind::Thought) => format!("{speaker} [thought]"),
-                _ if speaker.is_empty() => "Voice".into(),
-                _ => speaker,
-            };
-            if item.kind.has_tail() {
-                label.push_str(match item.tail {
-                    TailSide::Left => " [left]",
-                    TailSide::Right => " [right]",
-                    TailSide::Center => " [center]",
-                    TailSide::Auto => "",
-                });
-            }
-            out.push_str(&format!("{label}: {}\n", line(&item.text)));
+        for written in lettering_lines(page, panel) {
+            out.push_str(&written);
+            out.push('\n');
         }
     }
     out
+}
+
+/// A panel's lettering as script lines the importer reads back ("Lan
+/// [left]: Are you hearing this?"), in order; pieces with no words are
+/// left out.
+pub fn lettering_lines(page: &Page, panel: usize) -> Vec<String> {
+    let line = |text: &str| text.trim().lines().map(str::trim).collect::<Vec<_>>().join("\n| ");
+    let one = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let built_ins = comic_styles::built_ins();
+    page.lettering(panel).iter().filter(|item| !item.text.trim().is_empty()).map(|item| {
+        // The built-in the item was made from names its line; a restyled
+        // item falls back on its kind.
+        let named = built_ins.iter().find(|preset| preset.kind == item.kind && preset.style == item.style).map(|preset| preset.name.as_str());
+        let speaker = item.speaker.replace([':', '[', ']'], " ");
+        let speaker = one(&speaker);
+        let mut label = match (named, item.kind) {
+            (Some("Title"), _) => "Title".to_string(),
+            (Some("Radio"), _) if speaker.is_empty() => "Radio".into(),
+            (Some("Radio"), _) => format!("{speaker} [radio]"),
+            (_, comic::LetteringKind::Sfx) => "SFX".into(),
+            (_, comic::LetteringKind::Caption) if speaker.is_empty() => "Caption".into(),
+            (_, comic::LetteringKind::Caption) => format!("{speaker} [caption]"),
+            (_, comic::LetteringKind::Thought) if speaker.is_empty() => "Thought".into(),
+            (_, comic::LetteringKind::Thought) => format!("{speaker} [thought]"),
+            _ if speaker.is_empty() => "Voice".into(),
+            _ => speaker,
+        };
+        if item.kind.has_tail() {
+            label.push_str(match item.tail {
+                TailSide::Left => " [left]",
+                TailSide::Right => " [right]",
+                TailSide::Center => " [center]",
+                TailSide::Auto => "",
+            });
+        }
+        format!("{label}: {}", line(&item.text))
+    }).collect()
 }
 
 /// The layout the app picks for `count` panels on a page this size: the

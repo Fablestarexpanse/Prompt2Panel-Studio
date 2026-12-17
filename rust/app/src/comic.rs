@@ -3263,12 +3263,16 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
         Step::Write { script, .. } => {
             let mut revised = p2p_core::comic_script::parse(&p2p_core::assistant::page_script(&script)).map_err(|e| e.to_string())?
                 .pages.into_iter().next().ok_or("The script has no page.")?;
-            // A cover written without lettering keeps the title it has.
-            if number == 0 && (0..revised.layout.panels.len()).all(|i| revised.lettering(i).is_empty()) {
+            // A page written with no lettering line at all keeps the
+            // lettering it has, panel for panel: the script was about the
+            // shots. A cover keeps its title the same way.
+            let had: usize = (0..page.peek().layout.panels.len()).map(|i| page.peek().lettering(i).len()).sum();
+            let kept = had > 0 && (0..revised.layout.panels.len()).all(|i| revised.lettering(i).is_empty());
+            if kept {
                 let (from, to) = (page.peek().layout.reading_order(), revised.layout.reading_order());
                 for (from, to) in from.into_iter().zip(to) {
                     let rows = page.peek().lettering(from).to_vec();
-                    revised.edit_lettering(to, |kept| *kept = rows);
+                    revised.edit_lettering(to, |rows_now| *rows_now = rows);
                 }
             }
             p2p_core::comic_script::revise(&mut page.write(), &revised)?;
@@ -3276,9 +3280,12 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
             store.save_page();
             let now = page.peek();
             let words: usize = (0..now.layout.panels.len()).map(|i| now.lettering(i).len()).sum();
-            Ok(format!("{shown} now has {} and {words} lettering piece{}. Nothing is drawn yet.",
+            let lost = had.saturating_sub(words);
+            Ok(format!("{shown} now has {} and {words} lettering piece{}.{}{} Nothing is drawn yet.",
                 if now.layout.panels.len() == 1 { "1 panel with its shot".to_string() } else { format!("{} panels with their shots", now.layout.panels.len()) },
-                if words == 1 { "" } else { "s" }))
+                if words == 1 { "" } else { "s" },
+                if kept { " The script had no lettering lines, so the page's lettering was kept." } else { "" },
+                if lost > 0 { format!(" The page had {had} before: {lost} went with this write. Undo puts them back.") } else { String::new() }))
         }
         Step::Undo { .. } => {
             if store.undo.peek().is_empty() {
