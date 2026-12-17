@@ -18,7 +18,7 @@ fn a_dual_character_swap_tracks_the_render_cast_and_reference_order() {
     people[0].data.insert("hair".into(), serde_json::json!("black hair"));
     let mut page = Page::new("Test", tiers("test", &[1]));
     page.cast = people[..2].iter().map(|person| comic::Cast {
-        id: person.id().into(), note: "Keep this role".into(),
+        id: person.id().into(), note: "Keep this role".into(), ..Default::default()
     }).collect();
     let draft = [
         comic::CharacterReplacement { from: people[0].id().into(), to: people[2].id().into(), cue: "left".into(), picture: 0 },
@@ -993,7 +993,7 @@ fn a_panel_prompt_names_only_the_cast_its_shot_names() {
         character
     });
     let mut page = Page::new("Test", tiers("test", &[1, 1]));
-    page.cast = people.iter().map(|person| comic::Cast { id: person.id().into(), note: String::new() }).collect();
+    page.cast = people.iter().map(|person| comic::Cast::new(person.id())).collect();
     page.relation = "Rosa is a head taller than Mira.".into();
     page.texts = vec!["Close-up on a frozen face; Dex's hand reaches for the visor.".into(), "The crew walks on.".into()];
     let close = page.panel_prompt(0, "ink comic", &people);
@@ -1014,7 +1014,7 @@ fn a_page_with_at_names_draws_only_the_people_named_with_at() {
         character
     });
     let mut page = Page::new("Test", tiers("test", &[1, 1]));
-    page.cast = people.iter().map(|person| comic::Cast { id: person.id().into(), note: String::new() }).collect();
+    page.cast = people.iter().map(|person| comic::Cast::new(person.id())).collect();
     page.texts = vec!["Close-up on a dead miner's frozen face; Dex's metal hand reaches in.".into(), "@rosa and @mira walk on.".into()];
     assert!(page.uses_mentions());
     // Dex is only named, not @-named: his look is not sent.
@@ -1051,7 +1051,7 @@ fn reference_pictures_go_to_the_people_drawn_in_order_of_first_appearance() {
         character
     });
     let mut page = Page::new("Test", tiers("test", &[1, 1]));
-    page.cast = people.iter().map(|person| comic::Cast { id: person.id().into(), note: String::new() }).collect();
+    page.cast = people.iter().map(|person| comic::Cast::new(person.id())).collect();
     // Without @ names, the whole cast.
     page.texts = vec!["A street.".into(), "Rain.".into()];
     let names = |list: Vec<&characters::Character>| list.iter().map(|c| c.get("name").to_string()).collect::<Vec<_>>();
@@ -1060,4 +1060,38 @@ fn reference_pictures_go_to_the_people_drawn_in_order_of_first_appearance() {
     page.texts = vec!["@mira looks at Dex.".into(), "@rosa and @mira run.".into()];
     assert_eq!(names(page.drawn_people(None, &people)), ["Mira Hale", "Rosa Quintero"]);
     assert_eq!(names(page.drawn_people(Some(0), &people)), ["Mira Hale"]);
+}
+
+/// A page says what a character wears on it: the sheet's clothing only
+/// when the page says nothing else, the private details only when the
+/// page has them in nothing.
+#[test]
+fn a_page_says_what_a_character_wears() {
+    use p2p_core::characters::Character;
+    use p2p_core::comic::Wears;
+    let mut mira = Character::default();
+    for (k, v) in [("id", "a"), ("name", "Mira"), ("gender", "woman"), ("hair", "black bob"), ("clothing", "charcoal suit, white harness"), ("genitals", "PRIVATE")] {
+        mira.data.insert(k.into(), v.into());
+    }
+    let people = [mira];
+    let mut page = Page::new("Page 1", tiers("x", &[1]));
+    page.cast_add("a");
+    assert_eq!(page.cast_lines(&people), ["Mira: woman, black bob, charcoal suit, white harness"]);
+    page.cast[0].wears = Wears::Other;
+    assert_eq!(page.cast_lines(&people), ["Mira: woman, black bob, charcoal suit, white harness"], "no outfit written yet: the usual one");
+    page.cast[0].outfit = " striped pyjamas ".into();
+    page.cast[0].note = "half asleep".into();
+    assert_eq!(page.cast_lines(&people), ["Mira: woman, black bob, striped pyjamas. half asleep"]);
+    page.cast[0].wears = Wears::Shots;
+    assert_eq!(page.cast_lines(&people), ["Mira: woman, black bob. half asleep"]);
+    page.cast[0].wears = Wears::Nothing;
+    assert_eq!(page.cast_lines(&people), ["Mira: woman, black bob, wearing nothing, PRIVATE. half asleep"]);
+    // A page saved before this has no `wears`: the usual outfit, and a
+    // page that keeps to the usual outfit is saved as it was.
+    let old: p2p_core::comic::Cast = serde_json::from_str(r#"{"id":"a","note":""}"#).unwrap();
+    assert_eq!(old.wears, Wears::Usual);
+    assert_eq!(serde_json::to_string(&old).unwrap(), r#"{"id":"a","note":""}"#);
+    page.cast[0].wears = Wears::Other;
+    let kept: p2p_core::comic::Cast = serde_json::from_str(&serde_json::to_string(&page.cast[0]).unwrap()).unwrap();
+    assert_eq!(kept, page.cast[0]);
 }

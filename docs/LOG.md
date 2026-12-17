@@ -4,6 +4,11 @@ Decisions and findings, newest first. Commit messages hold the why of each chang
 
 ## 2026-12-17
 
+- **Owner on characters in prompts**: "if i use a character from the characters it doesnt need to copy say like outfits or privates etc if it doesnt need it, so say they change outfits in story … the llm should know and write it in instead of appending it because i think its messing it up or it can use vision on reference images for a baseline". Cause: `look()` joined all nine sheet fields into every page and panel prompt, beside the page's Cast note. Proposed four steps; owner: "Build steps 1 and 2".
+  - **Built (1, 2)**: `Cast.wears` (usual / other with `Cast.outfit` / shots / nothing) and `look_on`; identity always, clothing by the page's choice, private details only with nothing. A fourth choice, Nothing, was added to the three proposed: the proposal said private details go only "when the page says they wear nothing" and gave no way to say it.
+  - **Run in the test copy** (Walk One, page 1): each of the four choices changed the line under the name and the Prompt sent the same way; a page saved before reads as Usual.
+  - **Not changed, on purpose**: Replace characters, the reference-picture prompt in Characters and the cast the Assistant is told still use the whole sheet (`look`). Step 3 is the Assistant: a `Wears @name:` script line and the sheet given in its three parts. Step 4, vision on reference pictures, is undecided.
+  - **Not run**: a page drawn with each choice (prompts only were read); Panel by panel, Moss and the Edit fix with a choice set (they share `cast_line`/`look_on`, covered by the unit test for the page).
 - **Owner: "yes run the never run list"**, then "Fix all three". Run by `person.mjs` in the test copy (Walk One):
   - Captions hidden, **Letter with model**: placed take and model take both without captions, the sound effect kept. **Approve** on the art take approved the model-lettered take, as written.
   - ComfyUI address set to a dead port, Go on "Generate page 1": the step failed with the reason; address put back, **Try again** drew the page. The **Style Lab link** on the card opened Style Lab and the step kept waiting.

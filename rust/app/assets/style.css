@@ -6841,3 +6841,9 @@ details.comic-tool-box:not([open]) { display: none; }
 :root[data-theme="light"] .comic-edit-tools .comic-edit-tool:hover,
 :root[data-theme="light"] .comic-edit-tools .comic-edit-tool[aria-pressed="true"],
 :root[data-theme="light"] .comic-edit-tool[aria-pressed="true"] .comic-edit-tool-key { color: color-mix(in srgb, var(--group) 55%, #000); }
+
+/* Cast: what a character wears on this page. */
+.comic-cast-wears { display: flex; align-items: center; gap: 8px; }
+.comic-cast-wears > span { flex: none; font-size: 0.8rem; color: var(--text-secondary); }
+.comic-cast-wears .comic-select { flex: 1 1 auto; min-width: 0; margin: 0; }
+.comic-cast-hint { margin: 0; }

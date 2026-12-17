@@ -1202,7 +1202,10 @@ fn comic_style_words(edit: EditState, target: &Target, typed: &str) -> String {
         let people = p2p_core::characters::load(&library);
         if let Some(c) = people.iter().find(|c| c.id() == who) {
             let name = c.get("name").trim().to_string();
-            let look = p2p_core::comic::look(c);
+            // As the page describes them: what it has them wear, not the sheet's outfit.
+            let on = page.as_ref().and_then(|p| p.cast.iter().find(|k| k.id == who)).cloned()
+                .unwrap_or_else(|| p2p_core::comic::Cast::new(who.as_str()));
+            let look = p2p_core::comic::look_on(c, &on);
             parts.push(if look.is_empty() { name } else { format!("{name}: {look}") });
         }
     }

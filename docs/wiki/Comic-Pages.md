@@ -84,6 +84,15 @@ Set the shared medium, linework, colors and gutters in **Style Lab**: write it i
 
 In the **Page** tab the right side shows the page's name, a **Look** line, and four closed sections, each with its current value beside its name: **Layout and format**, **Scene**, **Cast** and **Chapter**. **Look** shows the comic's style; pressing it opens **Style Lab**, the one place it is changed. Press one to open it; it stays open as you move between pages.
 
+**Cast** lists the characters on the page. Under each name is the line the image model is sent for them on this page: who they are (gender, age, body, hair, eyes, ears, tail), then what they wear. **Wears** says which outfit:
+
+- **Usual outfit**: the Clothing field from the Characters tab.
+- **Something else**: an outfit you write for this page, in place of the usual one.
+- **Said in the shots**: no outfit is sent; say it in each shot. For a page where they change partway.
+- **Nothing**: no clothes. Only then are the character's private details sent.
+
+The box under it is for anything else that holds on this page only: a mood, what they carry.
+
 **Page** is for arranging panels, writing shots, and making the art. The **Art** card at the foot of the right side has the **Whole page** / **Panel by panel** switch, **Generate page** (or **Generate panel**), the run's state under it, and then, under **Tools for the render shown**, four tiles that hold the art tools: **Prompt and run** (blue), **Replace characters** (purple), **Remove text** (orange) and **Approve page** (green). Each tile shows what it is set to; click one to open its box under the tiles, outlined in the same colour, and again to close it. **Approve page** approves at once. Compare is under the renders. **Lettering** holds **Draw as placed**, **Letter with model**, and the tools beside the page. Selecting a take in the Lettering strip keeps you on that tab. A page with no art yet shows only **Prompt and run**; the other tiles, **Art** and **Fit to render** appear with its first render. A step that cannot run yet is greyed out; hold the mouse over it to read why.
 
 **Use reference pictures**, over the switch, shows when someone drawn on the page has a reference picture (Characters tab). Ticked, each one's first reference picture is sent with new art, and the prompt says which picture is whom, so they are drawn as in it; with **Panel by panel**, only the people in that panel. It works with the bundled Ideogram 4.6 art workflow and others of its family; a workflow that cannot take pictures draws from the descriptions only and says so. A drawn person copies the picture closely, pose and background included, so a plain full-body front view works best.

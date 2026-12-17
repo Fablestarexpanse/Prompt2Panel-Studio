@@ -472,15 +472,50 @@ impl std::ops::Deref for LetteringPlanRow {
     }
 }
 
+/// What a character wears on one page. Their sheet's clothing and private
+/// details were sent with every page they were on, so a page where the
+/// story had them in something else got two outfits (owner, 2026-12-17).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Wears {
+    /// Their usual outfit: the sheet's clothing.
+    #[default]
+    Usual,
+    /// `Cast::outfit`, in place of the usual one.
+    Other,
+    /// No outfit is sent: the shots say it (they change partway).
+    Shots,
+    /// No clothes. The only case their private details are sent.
+    Nothing,
+}
+
+impl Wears {
+    fn is_usual(&self) -> bool {
+        *self == Wears::Usual
+    }
+}
+
 /// A character from the library on a page.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
 pub struct Cast {
     /// The character's id (characterData.id); the description is read from
     /// the library each time, so an edit there reaches every page.
     pub id: String,
-    /// What holds on this page only: outfit, mood, what they carry.
+    /// What holds on this page only: mood, what they carry.
     #[serde(default)]
     pub note: String,
+    /// What they wear on this page.
+    #[serde(default, skip_serializing_if = "Wears::is_usual")]
+    pub wears: Wears,
+    /// The outfit for `Wears::Other`. Empty: the usual one.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub outfit: String,
+}
+
+impl Cast {
+    pub fn new(id: impl Into<String>) -> Self {
+        Cast { id: id.into(), ..Cast::default() }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -549,12 +584,33 @@ pub fn character_swap_prompt(replacements: &[CharacterReplacement], people: &[Ch
 /// fields that can be drawn. Its style, personality and tags are left out
 /// (the comic has one style; the rest is not visible).
 pub fn look(c: &Character) -> String {
-    let parts: Vec<&str> = ["gender", "age", "body", "hair", "eyes", "ears", "tail", "clothing", "genitals"]
-        .iter()
-        .map(|k| c.get(k).trim())
-        .filter(|v| !crate::characters::says_nothing(v))
-        .collect();
+    said(c, &["gender", "age", "body", "hair", "eyes", "ears", "tail", "clothing", "genitals"])
+}
+
+/// The sheet's fields named in `keys` that say something, joined.
+fn said(c: &Character, keys: &[&str]) -> String {
+    let parts: Vec<&str> = keys.iter().map(|k| c.get(k).trim()).filter(|v| !crate::characters::says_nothing(v)).collect();
     parts.join(", ")
+}
+
+/// Who a character is, whatever they wear: the part of the sheet every
+/// page they are on is sent.
+pub fn identity(c: &Character) -> String {
+    said(c, &["gender", "age", "body", "hair", "eyes", "ears", "tail"])
+}
+
+/// How a character is described on a page: who they are, then what that
+/// page has them wear. Private details only with `Wears::Nothing`.
+pub fn look_on(c: &Character, cast: &Cast) -> String {
+    let usual = || said(c, &["clothing"]);
+    let worn = match cast.wears {
+        Wears::Usual => usual(),
+        Wears::Other if cast.outfit.trim().is_empty() => usual(),
+        Wears::Other => cast.outfit.trim().to_string(),
+        Wears::Shots => String::new(),
+        Wears::Nothing => ["wearing nothing".to_string(), said(c, &["genitals"])].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", "),
+    };
+    [identity(c), worn].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ")
 }
 
 /// What every page of the comic shares, kept in `comics/comic.json`.
@@ -911,13 +967,14 @@ impl Page {
     pub fn cast_add(&mut self, id: &str) -> bool {
         let new = !id.is_empty() && self.cast.iter().all(|c| c.id != id);
         if new {
-            self.cast.push(Cast { id: id.into(), note: String::new() });
+            self.cast.push(Cast::new(id));
         }
         new
     }
 
     /// One paragraph per character on the page that `people` still has:
-    /// "Name: look. This page's note". A character deleted from the library
+    /// "Name: who they are, what this page has them wear. This page's note"
+    /// (`look_on`). A character deleted from the library
     /// has no paragraph.
     pub fn cast_lines(&self, people: &[Character]) -> Vec<String> {
         self.cast.iter().filter_map(|cast| self.cast_line(cast, people)).collect()
@@ -925,7 +982,7 @@ impl Page {
 
     fn cast_line(&self, cast: &Cast, people: &[Character]) -> Option<String> {
         let c = people.iter().find(|c| c.id() == cast.id)?;
-        let said: Vec<String> = [look(c), cast.note.trim().to_string()].into_iter().filter(|p| !p.is_empty()).collect();
+        let said: Vec<String> = [look_on(c, cast), cast.note.trim().to_string()].into_iter().filter(|p| !p.is_empty()).collect();
         Some(format!("{}: {}", c.get("name"), said.join(". ")).trim_end_matches(": ").to_string())
     }
 
@@ -1160,7 +1217,7 @@ impl Page {
             // hand" is only words (his description drew his face, 2026-12-15).
             crate::characters::mentioned(shot, people).0.into_iter().filter_map(|c| {
                 let cast = self.cast.iter().find(|k| k.id == c.id()).cloned()
-                    .unwrap_or_else(|| Cast { id: c.id().to_string(), note: String::new() });
+                    .unwrap_or_else(|| Cast::new(c.id()));
                 self.cast_line(&cast, people)
             }).collect()
         } else {
@@ -2873,7 +2930,12 @@ pub fn who_to_find(page: &Page, people: &[Character]) -> Vec<(Rect, String, Stri
         let gender = c.get("gender").to_lowercase();
         let noun = if ["female", "woman", "girl"].iter().any(|w| gender.contains(w)) { "woman" }
             else if ["male", "man", "boy"].iter().any(|w| gender.contains(w)) { "man" } else { "person" };
-        let worn = first(c.get("clothing"));
+        // What this page has them in, when it says: SAM is to find them as drawn.
+        let worn = match cast.wears {
+            Wears::Other if !cast.outfit.trim().is_empty() => first(&cast.outfit),
+            Wears::Usual | Wears::Other => first(c.get("clothing")),
+            Wears::Shots | Wears::Nothing => String::new(),
+        };
         let hair = first(c.get("hair"));
         let words = if !worn.is_empty() && !worn.to_lowercase().starts_with("no") { format!("{noun} in {worn}") }
             else if !hair.is_empty() && !hair.to_lowercase().starts_with("no") { format!("{noun} with {hair}") }
