@@ -6643,3 +6643,9 @@ details.comic-tool-box:not([open]) { display: none; }
 .comic-layout-thumb i { position: absolute; box-sizing: border-box; border: 1.5px solid var(--text-secondary); border-radius: 1px; background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
 .comic-layout-tile.chosen .comic-layout-thumb i { border-color: var(--accent-primary); }
 .comic-layout-count { font-size: .7rem; line-height: 1; }
+
+/* Assistant step card: what the user can change before Go. */
+.assistant-step-edit { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-input); color: var(--text-primary); font: inherit; resize: vertical; }
+.assistant-step-change > summary { cursor: pointer; font-size: .85rem; color: var(--text-secondary); }
+.assistant-step-warn { color: #b7791f; }
+.assistant-step-link { padding: 0; border: 0; background: none; color: var(--accent-primary); font: inherit; text-decoration: underline; cursor: pointer; }

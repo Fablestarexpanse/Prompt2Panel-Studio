@@ -329,7 +329,16 @@ pub fn ImportScript(
                                         }).collect();
                                     p2p_core::comic::place_pages(data, &pages, &spots).map(|()| (id.clone(), true))
                                 }
-                                None => comic_projects::create_with_pages(&library, &script.title, &script.style, &pages, script.book.clone()).map(|id| (id, false)),
+                                None => {
+                                    // A new comic starts on a cover, as New comic's does,
+                                    // unless the script brings its own.
+                                    let mut pages = pages.clone();
+                                    if let Some(first) = pages.first().filter(|_| !pages.iter().any(|page| p2p_core::comic::is_cover(&page.name))) {
+                                        let cover = p2p_core::comic_script::cover_page(&script.title, &first.layout);
+                                        pages.insert(0, cover);
+                                    }
+                                    comic_projects::create_with_pages(&library, &script.title, &script.style, &pages, script.book.clone()).map(|id| (id, false))
+                                }
                             }
                         };
                         match result {

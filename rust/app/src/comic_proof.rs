@@ -115,6 +115,7 @@ pub fn FinalProof(
         many => format!("{} pages are", many.len()),
     };
     let picked = list.iter().position(|p| p.id == chosen());
+    let numbers = p2p_core::comic::page_numbers(&list.iter().map(|p| p.name.as_str()).collect::<Vec<_>>());
     let book = shared.read().book.clone();
     let book_title = if book.title.trim().is_empty() { title.clone() } else { book.title.trim().to_owned() };
     rsx! {
@@ -154,7 +155,10 @@ pub fn FinalProof(
                             div { class: "comic-proof-card-foot",
                                 span { class: "comic-proof-name", title: if entry.chapter.is_empty() { String::new() } else { format!("Chapter: {}", entry.chapter) },
                                     if !entry.chapter.is_empty() { strong { "{entry.chapter} · " } }
-                                    "{index + 1} · {entry.name}"
+                                    // "Cover" and "Page 3" say their place themselves;
+                                    // a page with a name of its own gets its number.
+                                    if p2p_core::comic::is_cover(&entry.name) || p2p_core::comic::renumbered(&entry.name, 0).is_some() { "{entry.name}" }
+                                    else { "{numbers[index]} · {entry.name}" }
                                 }
                                 if !entry.note.trim().is_empty() {
                                     span { class: "comic-proof-noted", title: "Has a note", Icon { name: "message-square" } }

@@ -3021,6 +3021,18 @@ async fn generate_outcome(ui: Ui) -> Result<(), String> {
     Ok(())
 }
 
+
+/// Everyone a page's shots name by @ joins its cast, so the page's Cast
+/// section shows who is drawn on it.
+fn join_cast(page: &mut Page, library: &std::path::Path) {
+    let people = p2p_core::characters::load(library);
+    let ids: Vec<String> = page.texts.iter().flat_map(|shot| p2p_core::characters::mentioned(shot, &people).0)
+        .map(|c| c.id().to_string()).collect();
+    for id in ids {
+        page.cast_add(&id);
+    }
+}
+
 /// Run one step of the Assistant's "step by step" on the open comic, through
 /// the page store, as the buttons do. What was done, or why not.
 async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::assistant::Step) -> Result<String, String> {
@@ -3066,14 +3078,24 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
         Step::Done => Ok(String::new()),
         Step::Open { .. } => Ok(format!("{shown} is open.")),
         Step::Write { script, .. } => {
-            let revised = p2p_core::comic_script::parse(&script).map_err(|e| e.to_string())?
+            let mut revised = p2p_core::comic_script::parse(&script).map_err(|e| e.to_string())?
                 .pages.into_iter().next().ok_or("The script has no page.")?;
+            // A cover written without lettering keeps the title it has.
+            if number == 0 && (0..revised.layout.panels.len()).all(|i| revised.lettering(i).is_empty()) {
+                let (from, to) = (page.peek().layout.reading_order(), revised.layout.reading_order());
+                for (from, to) in from.into_iter().zip(to) {
+                    let rows = page.peek().lettering(from).to_vec();
+                    revised.edit_lettering(to, |kept| *kept = rows);
+                }
+            }
             p2p_core::comic_script::revise(&mut page.write(), &revised)?;
+            join_cast(&mut page.write(), &ui.data.peek());
             store.save_page();
             let now = page.peek();
             let words: usize = (0..now.layout.panels.len()).map(|i| now.lettering(i).len()).sum();
-            Ok(format!("{shown} now has {} panel{} with their shots and {words} lettering piece{}. Nothing is drawn yet.",
-                now.layout.panels.len(), if now.layout.panels.len() == 1 { "" } else { "s" }, if words == 1 { "" } else { "s" }))
+            Ok(format!("{shown} now has {} and {words} lettering piece{}. Nothing is drawn yet.",
+                if now.layout.panels.len() == 1 { "1 panel with its shot".to_string() } else { format!("{} panels with their shots", now.layout.panels.len()) },
+                if words == 1 { "" } else { "s" }))
         }
         Step::Undo { .. } => {
             if store.undo.peek().is_empty() {
@@ -3100,6 +3122,7 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
                     p.texts.resize(i + 1, String::new());
                 }
                 p.texts[i] = shot.clone();
+                join_cast(&mut p, &ui.data.peek());
             }
             store.save_page();
             Ok(format!("Panel {panel}'s shot is now: {shot}"))

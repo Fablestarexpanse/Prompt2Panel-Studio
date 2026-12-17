@@ -80,6 +80,9 @@ pub struct Assistant {
     turns: Vec<Turn>,
     /// Ids of the library characters the script is to be written for.
     cast: Vec<String>,
+    /// Step by step: the open comic has no Style Lab look, said on the
+    /// cards of drawing steps.
+    no_look: bool,
     /// The turn whose script is open in the import dialog.
     reviewing: Option<usize>,
     /// A key is saved for the current address.
@@ -885,7 +888,9 @@ fn send(mut ui: Ui, text: String) -> bool {
         let mut instructions = if checking {
             assistant::render_check_instructions(&page_script, lettered)
         } else if stepping {
-            steps_note(&ui.data.peek())
+            let (note, no_look) = steps_note(&ui.data.peek(), &a.cast);
+            a.no_look = no_look;
+            note
         } else {
             rules + &assistant::library_note(&cast, &look) + &open_comic + &page_casts
         };
@@ -1000,24 +1005,7 @@ fn send(mut ui: Ui, text: String) -> bool {
                 let text = assistant::up_to_step(&text);
                 // A shot with an @ name nobody has is sent back like a bad
                 // line; so is a page script the importer cannot read.
-                let unknown = |words: &str| {
-                    let unknown = p2p_core::characters::mentioned(words, &p2p_core::characters::load(&ui.data.peek())).1;
-                    if unknown.is_empty() { Ok(()) } else {
-                        Err(format!("no character has the @ name {}; use only the @ names given", unknown.iter().map(|n| format!("@{n}")).collect::<Vec<_>>().join(", ")))
-                    }
-                };
-                let step = assistant::step_in(&text).map(|read| read.and_then(|step| match &step {
-                    assistant::Step::Revise { shot, .. } => unknown(shot).map(|()| step),
-                    assistant::Step::Write { script, .. } => {
-                        let parsed = comic_script::parse(script).map_err(|e| format!("the page's script cannot be read ({e})"))?;
-                        if parsed.pages.len() != 1 {
-                            return Err(format!("a write step takes one page; the script has {}. Write one page, then the next in the next step", parsed.pages.len()));
-                        }
-                        let shots: Vec<String> = parsed.pages[0].texts.clone();
-                        unknown(&shots.join("\n")).map(|()| step)
-                    }
-                    _ => Ok(step),
-                }));
+                let step = assistant::step_in(&text).map(|read| read.and_then(|step| step_problem(ui, &step).map(|()| step)));
                 let step = match step {
                     Some(Err(problem)) if retries < 1 => {
                         retries += 1;
@@ -1096,10 +1084,10 @@ fn stop(mut ui: Ui) {
 
 /// What the model of "step by step" is told: how to write a step, and the
 /// open comic page by page.
-fn steps_note(library: &std::path::Path) -> String {
+fn steps_note(library: &std::path::Path, chosen: &[String]) -> (String, bool) {
     use p2p_core::comic::{self, Output};
     let id = comic_projects::active(library);
-    let Some(data) = comic_projects::data_for(library, &id) else { return String::new() };
+    let Some(data) = comic_projects::data_for(library, &id) else { return (String::new(), false) };
     let title = comic_projects::list(library).into_iter().find(|(known, _)| *known == id).map_or_else(String::new, |(_, title)| title);
     let open = comic::load_page(&data);
     let pages = comic::pages(&data);
@@ -1119,13 +1107,41 @@ fn steps_note(library: &std::path::Path) -> String {
     let at = pages.iter().position(|page| page.id() == open.id()).map(|i| comic::step_number(&names, i));
     let people = p2p_core::characters::load(library);
     let mut cast: Vec<(String, String, String)> = Vec::new();
-    for c in pages.iter().flat_map(|page| page.cast.iter()).filter_map(|k| people.iter().find(|c| c.id() == k.id)) {
+    // Who has an @ name: everyone on a page's cast, and everyone ticked
+    // under Cast in the panel.
+    let ids = pages.iter().flat_map(|page| page.cast.iter().map(|k| k.id.as_str())).chain(chosen.iter().map(String::as_str));
+    for c in ids.filter_map(|id| people.iter().find(|c| c.id() == id)) {
         let handle = p2p_core::characters::handle(c);
         if !handle.is_empty() && !cast.iter().any(|(h, ..)| *h == handle) {
             cast.push((handle, c.get("name").trim().to_string(), comic::look(c)));
         }
     }
-    assistant::step_instructions(&title, &comic::load_comic(&data).style, &cast, &states, at)
+    let style = comic::load_comic(&data).style;
+    (assistant::step_instructions(&title, &style, &cast, &states, at), style.trim().is_empty())
+}
+
+/// Why a write or revise step cannot run as it is written: an @ name nobody
+/// has, or a page script the importer cannot read. Checked when the model
+/// proposes it and again on Go, after the user changed it on the card.
+fn step_problem(ui: Ui, step: &assistant::Step) -> Result<(), String> {
+    let unknown = |words: &str| {
+        let unknown = p2p_core::characters::mentioned(words, &p2p_core::characters::load(&ui.data.peek())).1;
+        if unknown.is_empty() { Ok(()) } else {
+            Err(format!("no character has the @ name {}; use only the @ names given", unknown.iter().map(|n| format!("@{n}")).collect::<Vec<_>>().join(", ")))
+        }
+    };
+    match step {
+        assistant::Step::Revise { shot, .. } if shot.trim().is_empty() => Err("the new shot is empty".into()),
+        assistant::Step::Revise { shot, .. } => unknown(shot),
+        assistant::Step::Write { script, .. } => {
+            let parsed = comic_script::parse(script).map_err(|e| format!("the page's script cannot be read ({e})"))?;
+            if parsed.pages.len() != 1 {
+                return Err(format!("a write step takes one page; the script has {}. Write one page, then the next in the next step", parsed.pages.len()));
+            }
+            unknown(&parsed.pages[0].texts.join("\n"))
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Go on a step card: the Comic view runs it; a check then looks at the
@@ -1140,10 +1156,17 @@ fn go(mut ui: Ui, index: usize) {
         if !reply.step_open {
             return;
         }
-        reply.step_open = false;
         let Some(step) = reply.step.clone() else { return };
         step
     };
+    // The user may have changed the shot or the script on the card.
+    if let Err(problem) = step_problem(ui, &step) {
+        ui.toast("error", format!("This step cannot run yet: {problem}."));
+        return;
+    }
+    if let Some(Turn::Reply(reply)) = ui.assistant.write().turns.get_mut(index) {
+        reply.step_open = false;
+    }
     start(ui, step, index);
 }
 
@@ -1402,15 +1425,54 @@ fn imported(mut ui: Ui, index: usize, id: String, added: bool) {
 
 /// The card of a proposed step: what it will do, and Go, Skip, Stop; while
 /// it runs, the run's progress and Stop.
-fn step_card(ui: Ui, index: usize, step: &assistant::Step, open: bool, busy: bool) -> Element {
+fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy: bool) -> Element {
+    use assistant::Step;
     let (title, what) = (step.title(), step.what());
     let progress = if open { String::new() } else { ui.gen.read().status.clone() };
+    // What the user can change before Go: a revise step's shot, a write
+    // step's page script.
+    let mut change = move |words: String| {
+        if let Some(Turn::Reply(reply)) = ui.assistant.write().turns.get_mut(index) {
+            match reply.step.as_mut() {
+                Some(Step::Revise { shot, .. }) => *shot = words,
+                Some(Step::Write { script, .. }) => *script = words,
+                _ => {}
+            }
+        }
+    };
+    let no_look = open && ui.assistant.read().no_look && matches!(step, Step::Generate { .. } | Step::Redraw { .. });
     rsx! {
         div { class: if open { "assistant-step" } else { "assistant-step running" }, role: "group", aria_label: "{title}",
             p { class: "assistant-step-top", if open { "Waiting for Go" } else { "Running" } }
             b { class: "assistant-step-title", "{title}" }
-            if !what.is_empty() {
-                p { class: "assistant-step-what", "{what}" }
+            match step {
+                Step::Revise { shot, .. } if open => rsx! {
+                    label { class: "assistant-step-what",
+                        "New shot. Change the words here if you want, then Go:"
+                        textarea { class: "assistant-step-edit", rows: "5", spellcheck: "true", value: "{shot}",
+                            oninput: move |e: FormEvent| change(e.value()) }
+                    }
+                    p { class: "assistant-step-what", "The other panels stay as they are. Undo puts it back." }
+                },
+                Step::Write { script, .. } if open => rsx! {
+                    p { class: "assistant-step-what", "{what}" }
+                    details { class: "assistant-step-change",
+                        summary { "Change the words before Go" }
+                        textarea { class: "assistant-step-edit", rows: "12", spellcheck: "true", value: "{script}",
+                            aria_label: "The page as a script",
+                            oninput: move |e: FormEvent| change(e.value()) }
+                    }
+                },
+                _ if !what.is_empty() => rsx! { p { class: "assistant-step-what", "{what}" } },
+                _ => rsx! {},
+            }
+            if no_look {
+                p { class: "assistant-step-what assistant-step-warn",
+                    "This comic has no look set yet, so it is drawn in the model's plain style. "
+                    button { class: "assistant-step-link", r#type: "button", title: "Open Style Lab to pick the comic's look; the step waits here",
+                        onclick: move |_| { document::eval("document.getElementById('comicStyleLabBtn')?.click();"); },
+                        "Set a look in Style Lab" }
+                }
             }
             if !progress.is_empty() {
                 p { class: "assistant-step-what", "{progress}" }
@@ -1620,7 +1682,9 @@ pub fn AssistantPanel() -> Element {
                         summary {
                             if a.cast.is_empty() { "Cast: none chosen" } else { "Cast: {a.cast.len()} chosen" }
                         }
-                        p { class: "generate-note", "The script uses the names you tick, and each joins the cast of the pages that name them." }
+                        p { class: "generate-note",
+                            if stepping { "Tick who is in this comic. They are written by @ name and drawn from their Characters description, so they look the same in every panel. With nobody ticked, people are only described in words and can change from panel to panel." }
+                            else { "The script uses the names you tick, and each joins the cast of the pages that name them." } }
                         div { class: "assistant-cast-list",
                             for (id, name) in people.read().iter().cloned() {
                                 label { key: "{id}", class: "generate-check",
@@ -1770,6 +1834,19 @@ pub fn AssistantPanel() -> Element {
                                                     title: "Put these shots and lettering on the open page. Its layout and placed lettering stay, unless the revision has another number of panels: the page is then laid out again. Ctrl+Z on the page puts it back.",
                                                     onclick: move |_| apply(ui, index),
                                                     if reply.imported { "Applied" } else { "Apply to page" }
+                                                }
+                                                if reply.imported && index + 1 == a.turns.len() && in_comic {
+                                                    button {
+                                                        class: "generate-btn assistant-apply-undo",
+                                                        title: "Take the revision back off the page: the same as Undo over the page (Ctrl+Z). It undoes the page's last change, so use it before changing the page yourself.",
+                                                        onclick: move |_| {
+                                                            document::eval("document.getElementById('comicUndoBtn')?.click();");
+                                                            if let Some(Turn::Reply(reply)) = ui.assistant.write().turns.get_mut(index) {
+                                                                reply.imported = false;
+                                                            }
+                                                        },
+                                                        "Undo"
+                                                    }
                                                 }
                                             } else if reply.check.is_ok() {
                                                 button {

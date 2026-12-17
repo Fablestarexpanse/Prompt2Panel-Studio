@@ -6,6 +6,11 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **Assistant, step by step**: change a step's words before Go: the new shot on a Revise card, the page's script on a Write card.
+- **Assistant, step by step**: the characters ticked under Cast are written by @ name and join the cast of the pages that name them. With none ticked the model is told to describe each person in the same words in every shot.
+- **Assistant, step by step**: a drawing step in a comic with no look set says so on its card, with a link to Style Lab.
+- **Assistant, Revise the open page**: an Undo button beside Applied.
+- **Import script**: a new comic made from a script starts on a Cover with its title, as New comic does.
 - **Page tab, Frames**: a "Start from" row shows the starting layouts as small pictures; one click lays the page out.
 - **Assistant, step by step, can make a comic from an empty one**: a Write step puts a whole page's shots and lettering on the page and adds the page when it is the next one; an Undo step takes a change back.
 - **Assistant, step by step**: the newest step's row has Try again (after a failure), Again (after a drawing step) or Undo (after a change to the page); an error after a step has Ask again. The view goes to the Page tab when a step runs.
@@ -23,6 +28,8 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Assistant, step by step**: writing the cover without a Title line removed the title from it.
+- **Final proof**: page cards read "1 · Cover", "2 · Page 1". A cover and a "Page N" now show their name alone.
 - **Assistant, step by step**: when the model wrote two steps in one answer ("revise…", then "redraw…") only the last ran, so the panel was redrawn from its old shot. The first step runs now and the rest is dropped.
 - **Assistant, step by step**: a Redraw that failed (ComfyUI not running) left the page switched to Panel by panel.
 - **Assistant, step by step**: with "unload after every answer" on, the request after a quick step could reach the server while it was still unloading and the chat stopped on "Model is unloaded". It waits and asks again.
