@@ -29,6 +29,10 @@ pub struct Builder {
     /// The open comic's characters, with the pages (1-based) whose cast
     /// has them; read when the builder opens.
     in_comic: Vec<(String, Vec<usize>)>,
+    /// The open comic's project id ("" for none): a new character made
+    /// with "All characters" shown is kept with it. It was "Shared
+    /// characters", so one made by hand in a comic was not that comic's.
+    comic: String,
 }
 
 impl Builder {
@@ -43,7 +47,7 @@ impl Builder {
 
     fn new_in_folder(&mut self) {
         let mut character = ch::new_character();
-        character.set_project_id(self.library_folder.as_deref().unwrap_or_default());
+        character.set_project_id(self.library_folder.as_deref().unwrap_or(&self.comic));
         self.reset_editor(character);
     }
 
@@ -190,6 +194,7 @@ pub fn open(mut ui: Ui) {
     {
         let mut b = ui.builder.write();
         b.characters = characters;
+        b.comic = p2p_core::comic_projects::active(&data);
         if !dirty(&b) {
             b.new_in_folder();
         }
@@ -694,6 +699,9 @@ fn export_markdown(mut ui: Ui) {
 #[component]
 pub fn CharacterBuilder() -> Element {
     let mut ui = use_context::<Ui>();
+    // Words to find characters by (name or @ name): 223 characters made
+    // one list about 24,000 px long.
+    let mut search = use_signal(String::new);
     let b = ui.builder.read();
     if !b.open {
         return rsx! {};
@@ -713,8 +721,10 @@ pub fn CharacterBuilder() -> Element {
     let library_folder = b.library_folder.as_deref().unwrap_or("all").to_owned();
     let project_folder = b.project_folder.clone();
     let project_available = folders.iter().any(|(id, _)| *id == project_folder);
+    let wanted = search.read().trim().trim_start_matches('@').to_lowercase();
     let characters: Vec<_> = b.characters.iter().enumerate()
         .filter(|(_, character)| b.library_folder.as_deref().is_none_or(|id| character.project_id() == id))
+        .filter(|(_, character)| wanted.is_empty() || character.get("name").to_lowercase().contains(&wanted) || ch::handle(character).contains(&wanted))
         .map(|(i, character)| (i, character.clone()))
         .collect();
     let form = b.form.clone();
@@ -778,13 +788,27 @@ pub fn CharacterBuilder() -> Element {
                                     }
                                 }
                             }
+                            input {
+                                id: "characterSearch",
+                                class: "character-search",
+                                r#type: "search",
+                                placeholder: "Find by name or @ name",
+                                aria_label: "Find characters by name or @ name",
+                                value: "{search}",
+                                oninput: move |e| search.set(e.value()),
+                            }
                             div { id: "characterLibrary", class: "character-library",
                                 if empty {
                                     div { class: "character-item",
                                         div { class: "character-info",
-                                            div { class: "character-name", "No characters in this folder" }
-                                            div { class: "character-description",
-                                                "Create a character here or browse another folder."
+                                            if wanted.is_empty() {
+                                                div { class: "character-name", "No characters in this folder" }
+                                                div { class: "character-description",
+                                                    "Create a character here or browse another folder."
+                                                }
+                                            } else {
+                                                div { class: "character-name", "No character matches \u{201c}{wanted}\u{201d}" }
+                                                div { class: "character-description", "Search looks at names and @ names in the folder above." }
                                             }
                                         }
                                     }

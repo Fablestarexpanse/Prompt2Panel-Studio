@@ -1114,6 +1114,14 @@ impl Page {
 
     /// The prompt made from the page's panels, cast and style.
     pub fn made_prompt(&self, output: Output, style: &str, people: &[Character]) -> Result<String, String> {
+        // Nothing to draw: no shot, Scene, Look or cast. Moss answered such a
+        // page with a grid of panels (a blank cover, 2026-12-18); any model
+        // can only guess. Said here, before a run is spent on it.
+        let blank = (0..self.layout.panels.len()).all(|i| self.text(i).trim().is_empty())
+            && self.scene.trim().is_empty() && self.effective_style(style).is_empty() && self.cast.is_empty();
+        if blank && !matches!(output, Output::LetteringOverlay | Output::LetteringEdit) {
+            return Err("Nothing on this page says what to draw: no panel has a shot, and it has no Scene, Look or cast. Write what the panel shows first.".into());
+        }
         match output {
             Output::Moss => self.moss_prompt(style, people),
             Output::LetteringOverlay => Ok(self.prose_prompt(Output::LetteringEdit, "", &[])),

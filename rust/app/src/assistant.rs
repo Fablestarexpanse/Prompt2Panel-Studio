@@ -294,6 +294,13 @@ pub(crate) fn follow_comic(mut ui: Ui, comic: Option<String>) {
         }
         a.cast = ids;
     }
+    // A comic just made, with nothing written yet, starts on step by step:
+    // "Write a new comic" there said nothing is added until Create comic.
+    let empty = comic.as_ref().and_then(|id| comic_projects::data_for(&library, id))
+        .is_some_and(|data| p2p_core::comic::pages(&data).iter().all(|page| (0..page.layout.panels.len()).all(|i| page.text(i).trim().is_empty())));
+    if empty && a.turns.is_empty() && a.task.is_empty() {
+        a.task = STEPS.into();
+    }
     a.chat_comic = comic;
     stay_on_steps(&mut a);
 }
@@ -1800,6 +1807,18 @@ fn step_target(ui: Ui, step: &assistant::Step) -> Option<String> {
     p2p_core::comic::step_place(&names, number).and_then(|at| pages.get(at)).map(|page| page.id().to_string())
 }
 
+/// The Cast list as shown: the open comic's own characters first, then
+/// those ticked, then the rest, each part by name; only those whose name
+/// or @ name holds `find`.
+fn cast_rows(people: &[(String, String, String, String)], ticked: &[String], comic: Option<&str>, find: &str) -> Vec<(String, String)> {
+    let find = find.trim().trim_start_matches('@').to_lowercase();
+    let mut rows: Vec<&(String, String, String, String)> = people.iter()
+        .filter(|(_, name, _, handle)| find.is_empty() || name.to_lowercase().contains(&find) || handle.contains(&find))
+        .collect();
+    rows.sort_by_key(|(id, name, project, _)| (comic != Some(project.as_str()), !ticked.contains(id), name.to_lowercase()));
+    rows.into_iter().map(|(id, name, ..)| (id.clone(), name.clone())).collect()
+}
+
 /// Ask the model for its next step, after a step's row (and, when a run to
 /// the end stopped on it, the run's summary row).
 fn ask_next(ui: Ui) {
@@ -2369,9 +2388,11 @@ pub fn AssistantPanel() -> Element {
         p2p_core::characters::load(&ui.data.read())
             .iter()
             .filter(|c| !c.get("name").trim().is_empty())
-            .map(|c| (c.id().to_string(), c.get("name").trim().to_string()))
+            .map(|c| (c.id().to_string(), c.get("name").trim().to_string(), c.project_id().to_string(), p2p_core::characters::handle(c)))
             .collect::<Vec<_>>()
     });
+    // Words to find someone in a long Cast list (223 characters in one).
+    let mut cast_find = use_signal(String::new);
     // Every comic, for the picker that says which one the Assistant works in.
     // Read again when another comic opens (one made, imported or deleted
     // switches to it) and when the list is clicked (a rename keeps the comic).
@@ -2514,8 +2535,13 @@ pub fn AssistantPanel() -> Element {
                         p { class: "generate-note",
                             if stepping { "Tick who is in this comic. They are written by @ name and drawn from their Characters description, so they look the same in every panel. With nobody ticked, people are only described in words and can change from panel to panel." }
                             else { "The script uses the names you tick, and each joins the cast of the pages that name them." } }
+                        if people.read().len() > 8 {
+                            input { id: "assistantCastFind", class: "assistant-cast-search", r#type: "search",
+                                placeholder: "Find by name or @ name", aria_label: "Find a character in the Cast list",
+                                value: "{cast_find}", oninput: move |e| cast_find.set(e.value()) }
+                        }
                         div { class: "assistant-cast-list",
-                            for (id, name) in people.read().iter().cloned() {
+                            for (id, name) in cast_rows(&people.read(), &a.cast, a.chat_comic.as_deref(), &cast_find.read()) {
                                 label { key: "{id}", class: "generate-check",
                                     input {
                                         r#type: "checkbox",

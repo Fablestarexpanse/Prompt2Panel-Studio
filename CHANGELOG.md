@@ -63,6 +63,11 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Generate on a page with nothing to draw** (no shot, Scene, Look or cast) is refused with the reason; Moss drew a grid of panels for it.
+- **Assistant at 1280 wide**: under 1500 px it lies over the right panel, so the page keeps its size (it shrank to about 220 px).
+- **Characters**: a Find box (name or @ name); a new character is kept with the open comic; the comic picker stays on the tab.
+- **Assistant's Cast list**: the comic's own characters first, then those ticked; a Find box when the list is long.
+- **Assistant in a new, empty comic** starts on step by step.
 - **Assistant: shots too long**: a Revise or Write step whose shot runs a quarter past the chosen length is asked for once more, shorter, before the card shows (live: 61 and 69 words where 40 was asked).
 - **Assistant: a card ran on another page** when pages were moved, added or deleted before Go. Go now refuses and says so.
 - **Assistant: Generate stopped with Cancel run** was told to the model as a new render.
