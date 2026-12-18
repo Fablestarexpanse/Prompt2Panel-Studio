@@ -1237,7 +1237,7 @@ fn steps_note(library: &std::path::Path, chosen: &[String]) -> (String, bool) {
     }).collect();
     let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
     let at = pages.iter().position(|page| page.id() == open.id()).map(|i| comic::step_number(&names, i));
-    let cast: Vec<(String, String, String)> = given_cast(&pages, &people, chosen).into_iter()
+    let cast: Vec<(String, String, String)> = given_cast(&pages, &people, chosen, &id).into_iter()
         .map(|c| (p2p_core::characters::handle(c), c.get("name").trim().to_string(), comic::sheet(c)))
         .collect();
     let style = comic::load_comic(&data).style;
@@ -1245,12 +1245,14 @@ fn steps_note(library: &std::path::Path, chosen: &[String]) -> (String, bool) {
 }
 
 /// Who the step-by-step model is given an @ name for: everyone on a page's
-/// cast, and everyone ticked under Cast in the panel. Its steps may name
+/// cast, everyone ticked under Cast in the panel, and everyone saved with
+/// the comic (made for it, on a page yet or not). Its steps may name
 /// only these: another library character with a fitting @ name is not
 /// theirs to draw (a made-up "@bolt" found somebody's robot owl).
-fn given_cast<'a>(pages: &[p2p_core::comic::Page], people: &'a [p2p_core::characters::Character], chosen: &[String]) -> Vec<&'a p2p_core::characters::Character> {
+fn given_cast<'a>(pages: &[p2p_core::comic::Page], people: &'a [p2p_core::characters::Character], chosen: &[String], comic: &str) -> Vec<&'a p2p_core::characters::Character> {
     let mut given: Vec<&p2p_core::characters::Character> = Vec::new();
-    let ids = pages.iter().flat_map(|page| page.cast.iter().map(|k| k.id.as_str())).chain(chosen.iter().map(String::as_str));
+    let made = people.iter().filter(|c| !comic.is_empty() && c.project_id() == comic).map(|c| c.id());
+    let ids = pages.iter().flat_map(|page| page.cast.iter().map(|k| k.id.as_str())).chain(chosen.iter().map(String::as_str)).chain(made);
     for c in ids.filter_map(|id| people.iter().find(|c| c.id() == id)) {
         let handle = p2p_core::characters::handle(c);
         if !handle.is_empty() && !given.iter().any(|g| p2p_core::characters::handle(g) == handle) {
@@ -1266,7 +1268,7 @@ fn given_now(ui: Ui) -> Vec<p2p_core::characters::Character> {
     let people = p2p_core::characters::load(&library);
     let pages = comic_projects::data_for(&library, &comic_projects::active(&library)).map(|data| p2p_core::comic::pages(&data)).unwrap_or_default();
     let chosen = ui.assistant.peek().cast.clone();
-    given_cast(&pages, &people, &chosen).into_iter().cloned().collect()
+    given_cast(&pages, &people, &chosen, &comic_projects::active(&library)).into_iter().cloned().collect()
 }
 
 /// Why a write or revise step cannot run as it is written: an @ name nobody
@@ -1303,6 +1305,7 @@ fn step_problem(ui: Ui, step: &assistant::Step) -> Result<(), String> {
             None => Err(format!("@{who} is not one of the @ names given; make them a character first")),
             Some(c) if c.project_id() != comic_projects::active(&ui.data.peek()) =>
                 Err(format!("@{who} is a character of the user's library, not one made for this comic: draw pictures only of characters you made in this comic")),
+            Some(c) if crate::characters::free_reference_slot(c).is_none() => Err(crate::characters::full_references(c)),
             Some(_) => Ok(()),
         },
         _ => Ok(()),
@@ -1488,7 +1491,8 @@ fn save_character(mut ui: Ui, index: usize) {
             let form = p2p_core::characters::form_from_sheet("", &sheet);
             ui.toast("success", format!("{} is saved in Characters, with this comic, as @{}.", form[0].trim(), p2p_core::characters::handle_of_form(&form)));
         }
-        Err(why) => ui.toast("error", format!("Not saved: {why}.")),
+        // What the model is told after the colon is not for the user.
+        Err(why) => ui.toast("error", format!("Not saved: {}.", why.split_once(": ").map_or(why.as_str(), |(first, _)| first))),
     }
 }
 
@@ -1525,14 +1529,14 @@ fn character_problem(ui: Ui, form: &p2p_core::characters::Form) -> Result<(), St
         return Err(if ours(same) {
             format!("{name} is in this comic already, as @{}: write them by that @ name, with no character step", p2p_core::characters::handle(same))
         } else {
-            format!("{name} is the name of somebody else in the user's library, who is not in this comic: give this character another name and @ name")
+            format!("{name} is the name of somebody else in the library, who is not in this comic: give this character another name and @ name")
         });
     }
     if let Some(other) = people.iter().find(|c| p2p_core::characters::handle(c) == handle) {
         return Err(if ours(other) {
             format!("@{handle} is {} of this comic already: give this character another @ name line", other.get("name").trim())
         } else {
-            format!("@{handle} is the @ name of {}, somebody else in the user's library, who is not in this comic: give this character another @ name line", other.get("name").trim())
+            format!("@{handle} is the @ name of {}, somebody else in the library, who is not in this comic: give this character another @ name line", other.get("name").trim())
         });
     }
     Ok(())
@@ -1634,7 +1638,9 @@ fn run_card(mut ui: Ui, index: usize) {
                     reply.step_open = false;
                 }
                 let title = step.map_or_else(String::new, |step| step.title());
-                a.turns.push(Turn::Step { title, outcome: Err("Not run in a run to the end.".into()), told, step: None });
+                // The user sees why, as the model's first sentence says it.
+                let why = told.split_once(". ").map_or_else(|| told.clone(), |(first, _)| format!("{first}."));
+                a.turns.push(Turn::Step { title, outcome: Err(why), told, step: None });
             }
             send(ui, String::new());
         }

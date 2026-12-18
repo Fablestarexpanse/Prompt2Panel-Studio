@@ -1225,6 +1225,15 @@ pub(crate) fn save_made(mut ui: Ui, form: &ch::Form) -> Result<Character, String
     Ok(character)
 }
 
+/// The first reference picture slot with no picture.
+pub(crate) fn free_reference_slot(character: &Character) -> Option<u8> {
+    ch::REFERENCE_SLOTS.into_iter().find(|&n| character.get(&format!("imagePath{n}")).is_empty())
+}
+
+pub(crate) fn full_references(character: &Character) -> String {
+    format!("{} has four reference pictures already; remove one in Characters first", character.get("name").trim())
+}
+
 /// The Assistant's picture step: one front view of the character in the
 /// comic's Style Lab settings, kept as their first free reference picture,
 /// and as their profile picture when they have none.
@@ -1242,6 +1251,7 @@ pub(crate) async fn make_reference(ui: Ui, id: &str) -> Result<String, String> {
         return Err("A run is going already; wait for it or stop it first.".into());
     }
     let character = ch::load(&library).into_iter().find(|c| c.id() == id).ok_or("That character is no longer in the library.")?;
+    let slot = free_reference_slot(&character).ok_or_else(|| full_references(&character))?;
     let page = reference_page(&folder, id, 0, true).ok_or("Could not make the folder for reference pictures.")?;
     let scope = folder.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
     let prompt = reference_prompt(&character, 0, &p2p_core::comic::load_comic(&scope).style);
@@ -1254,8 +1264,6 @@ pub(crate) async fn make_reference(ui: Ui, id: &str) -> Result<String, String> {
     let (file, _) = p2p_core::comic::render_image(&folder, page.id(), &newest.id).ok_or("The picture's file is missing.")?;
     let bytes = std::fs::read(&file).map_err(|e| format!("The picture could not be read: {e}"))?;
     let name = file.file_name().map_or_else(|| "reference.png".into(), |n| n.to_string_lossy().to_string());
-    let slot = ch::REFERENCE_SLOTS.into_iter().find(|&n| character.get(&format!("imagePath{n}")).is_empty())
-        .ok_or("They have four reference pictures already: the picture is under their Front tries in Characters.")?;
     if !assign_generated_image(ui, id, ImageRole::Reference(slot), Picked { bytes: bytes.clone(), name: name.clone() }) {
         return Err("The picture could not be kept.".into());
     }
