@@ -3267,6 +3267,16 @@ async fn generate_outcome(ui: Ui) -> Result<(), String> {
 }
 
 
+/// Said after a step that changes a page's words or draws it, when the
+/// page has the user's own Prompt sent: Generate sends that as it is, so
+/// revised shots were drawn as before and the model was not told.
+fn own_prompt(page: &comic::Page) -> String {
+    if page.art_prompt.trim().is_empty() {
+        return String::new();
+    }
+    " This page has the user's own words under Prompt sent in the Page tab, and Generate sends those as they are: changes to its shots are not drawn until the user presses Use the made prompt.".into()
+}
+
 /// After a step's words land on a page: its names are written one way and
 /// everyone drawn or speaking joins its cast (`Page::settle_names`), so the
 /// page's Cast section shows who is on it. `was_plain`: the page named its
@@ -3325,7 +3335,7 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     };
     match step {
         // Made in the Assistant panel: they have no page.
-        Step::Done | Step::Character { .. } | Step::Picture { .. } => Ok(String::new()),
+        Step::Done | Step::Character { .. } | Step::Picture { .. } | Step::Change { .. } => Ok(String::new()),
         Step::Wears { who, outfit, .. } => {
             let people = p2p_core::characters::load(&ui.data.peek());
             let name = comic::wearer(&who, &people).map(|c| c.get("name").trim().to_string()).ok_or(format!("No character has the @ name @{who}."))?;
@@ -3368,13 +3378,24 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
                 if now.layout.panels.len() == 1 { "1 panel with its shot".to_string() } else { format!("{} panels with their shots", now.layout.panels.len()) },
                 if words == 1 { "" } else { "s" },
                 if kept { " The script had no lettering lines, so the page's lettering was kept." } else { "" },
-                if lost > 0 { format!(" The page had {had} before: {lost} went with this write. Undo puts them back.") } else { String::new() }))
+                if lost > 0 { format!(" The page had {had} before: {lost} went with this write. Undo puts them back.") } else { String::new() })
+                + &own_prompt(&now))
         }
         Step::Undo { .. } => {
             if store.undo.peek().is_empty() {
                 return Err(format!("There is nothing to undo on {}: Undo reaches changes made since the page was opened.", shown.to_lowercase()));
             }
-            store.step(true);
+            // A redraw turns the page to panel by panel and keeps its art,
+            // undo steps of their own: Undo after revise then redraw took
+            // those back and left the shot. Step back past them.
+            let words = |p: &comic::Page| { let mut p = p.clone(); p.panel_by_panel = false; p.panel_art.clear(); p.panels_made = None; p.preferred_render = None; p };
+            let before = words(&page.peek());
+            loop {
+                store.step(true);
+                if words(&page.peek()) != before || store.undo.peek().is_empty() {
+                    break;
+                }
+            }
             let shots: Vec<String> = page.peek().layout.reading_order().iter().enumerate()
                 .map(|(n, &i)| format!("panel {}: {}", n + 1, page.peek().text(i))).collect();
             Ok(format!("The last change to {} was taken back. Its shots now: {}", shown.to_lowercase(), shots.join("; ")))
@@ -3399,7 +3420,7 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
                 join_cast(&mut p, was_plain, &ui.data.peek());
             }
             store.save_page();
-            Ok(format!("Panel {panel}'s shot is now: {shot}"))
+            Ok(format!("Panel {panel}'s shot is now: {shot}{}", own_prompt(&page.peek())))
         }
         Step::Generate { .. } => {
             busy()?;
@@ -3413,12 +3434,13 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
             }
             let people = p2p_core::characters::load(&ui.data.peek());
             let prompt = now.prompt(Output::Art, &shared.peek().style, &people)?;
+            let before = newest(&data).map(|render| render.id);
             crate::generate::generate_comic(ui, data.clone(), id.clone(), Output::Art, prompt, now.art_pass(), now.negative_prompt.clone());
             generate_outcome(ui).await?;
-            if let Some(render) = newest(&data) {
-                show(render.id);
-            }
-            Ok("A new render of the page was made.".into())
+            // A run stopped part way ends without failing, and with no render.
+            let made = newest(&data).filter(|render| Some(&render.id) != before.as_ref()).ok_or("The run ended with no new render: it was stopped.")?;
+            show(made.id);
+            Ok(format!("A new render of the page was made.{}", own_prompt(&now)))
         }
         Step::Redraw { panel, .. } => {
             busy()?;

@@ -631,17 +631,36 @@ pub fn look(c: &Character) -> String {
 
 /// The sheet's fields named in `keys` that say something, joined.
 fn said(c: &Character, keys: &[&str]) -> String {
-    let parts: Vec<&str> = keys.iter().map(|k| c.get(k).trim()).filter(|v| !crate::characters::says_nothing(v)).collect();
+    // "none, a ridged translucent skull": the "none" says nothing (B11).
+    let parts: Vec<&str> = keys.iter().map(|k| {
+        let v = c.get(k).trim();
+        match v.split_once(',') {
+            Some((head, rest)) if crate::characters::says_nothing(head) => rest.trim(),
+            _ => v,
+        }
+    }).filter(|v| !crate::characters::says_nothing(v)).collect();
     parts.join(", ")
 }
 
 /// A character as the Assistant is told of them: who they are, then the
 /// usual outfit and the private details apart, since a page sends those
 /// two only as its Cast's Wears says.
+///
+/// Short on purpose (B5, B6): what they are and the first outfit given,
+/// no hair, eyes or private details. Handed the whole sheet, the model
+/// copied it into six shots of twelve; the app sends it to the image model
+/// itself. A character with nothing written is said so (B9): the model
+/// made an empty "Pip" a small child.
 pub fn sheet(c: &Character) -> String {
-    let part = |label: &str, key: &str| Some(said(c, &[key])).filter(|v| !v.is_empty()).map(|v| format!("{label}: {v}"));
-    [Some(identity(c)).filter(|v| !v.is_empty()), part("Usual outfit", "clothing"), part("Private details", "genitals")]
-        .into_iter().flatten().collect::<Vec<_>>().join(". ")
+    let who = said(c, &["gender", "age", "body"]);
+    let outfit = said(c, &["clothing"]);
+    let outfit = outfit.split([';', '.']).next().unwrap_or_default().trim();
+    let pictured = (1..=5).any(|n| !c.get(&if n == 1 { "imagePath".to_string() } else { format!("imagePath{n}") }).trim().is_empty());
+    if who.is_empty() && outfit.is_empty() {
+        return if pictured { "No description written; drawn from their reference pictures".into() } else { "No description written".into() };
+    }
+    [who, (!outfit.is_empty()).then(|| format!("Usual outfit: {outfit}")).unwrap_or_default()]
+        .into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(". ")
 }
 
 /// Who a character is, whatever they wear: the part of the sheet every

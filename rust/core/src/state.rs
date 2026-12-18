@@ -49,6 +49,9 @@ pub struct AppSettings {
     /// `settings.assistantSilence`: minutes the Assistant's model server may
     /// send nothing before the answer is given up; 10 when unset.
     pub assistant_silence_minutes: u64,
+    /// `settings.assistantShotLength`: how long the Assistant writes a
+    /// shot, "short", "long", or empty for medium (`assistant::shot_words`).
+    pub assistant_shot_length: String,
 }
 
 impl AppSettings {
@@ -71,6 +74,7 @@ pub fn load_app_settings(data: &Path) -> AppSettings {
         theme: settings["theme"].as_str().unwrap_or_default().to_string(),
         comfy_limit_minutes: settings["comfyRunLimit"].as_u64().unwrap_or(0),
         assistant_silence_minutes: settings["assistantSilence"].as_u64().filter(|m| *m > 0).unwrap_or(10),
+        assistant_shot_length: settings["assistantShotLength"].as_str().unwrap_or_default().to_string(),
     }
 }
 
@@ -82,6 +86,7 @@ pub fn save_app_settings(data: &Path, s: &AppSettings) -> std::io::Result<()> {
         ("theme", json!(s.theme)),
         ("comfyRunLimit", json!(s.comfy_limit_minutes)),
         ("assistantSilence", json!(s.assistant_silence_minutes)),
+        ("assistantShotLength", json!(s.assistant_shot_length)),
     ])
 }
 

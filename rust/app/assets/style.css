@@ -6665,6 +6665,10 @@ details.comic-tool-box:not([open]) { display: none; }
 .comic-layout-count { font-size: .7rem; line-height: 1; }
 
 /* Assistant step card: what the user can change before Go. */
+.assistant-step-changes { margin: 4px 0 0; padding-left: 18px; }
+.assistant-step-changes s { color: var(--text-muted); }
+.assistant-step-warnings { margin: 4px 0 0; padding-left: 18px; }
+.assistant-step-prompt { max-height: 220px; overflow: auto; margin: 4px 0 0; padding: 6px 8px; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-input); white-space: pre-wrap; font-size: 0.78rem; }
 .assistant-step-edit { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-input); color: var(--text-primary); font: inherit; resize: vertical; }
 .assistant-step-change > summary { cursor: pointer; font-size: .85rem; color: var(--text-secondary); }
 .assistant-step-warn { color: var(--warn-text); }
@@ -6873,3 +6877,9 @@ details.comic-tool-box:not([open]) { display: none; }
 .assistant-run-bar { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 6px 0; font-size: 0.8rem;
   border: 1px solid var(--accent-primary); border-radius: var(--radius-sm); }
 .assistant-run-bar span { flex: 1; color: var(--text-secondary); }
+
+/* Settings ▸ Assistant ▸ Writing: the shot guide, folded. */
+.settings-guide { display: block; }
+.settings-guide summary { cursor: pointer; }
+.settings-guide-text { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 0.82rem; resize: vertical; }
+.settings-guide-actions { display: flex; gap: 8px; margin-top: 6px; }

@@ -330,10 +330,12 @@ pub(crate) fn clear(mut ui: Ui) {
 fn save(mut ui: Ui) -> bool {
     let (mut current, form, pending, project, refused) = {
         let b = ui.builder.peek();
-        let refused = ch::check_save(&b.form, b.current.id(), &b.characters).err();
+        let mut form = b.form.clone();
+        ch::keep_handle(&b.current, &mut form);
+        let refused = ch::check_save(&form, b.current.id(), &b.characters).err();
         (
             b.current.clone(),
-            b.form.clone(),
+            form,
             b.pending.clone(),
             b.project_folder.clone(),
             refused,
@@ -357,6 +359,8 @@ fn save(mut ui: Ui) -> bool {
             None => b.characters.push(current.clone()),
         }
         b.current = current;
+        // A kept @ name (a rename) shows in its box.
+        b.form[13] = form[13].clone();
         if moved && b.library_folder.is_some() {
             b.library_folder = Some(project);
         }
