@@ -1060,6 +1060,10 @@ pub fn run_state(history: &Value, id: &str) -> Run {
     };
     let status = &entry["status"];
     if status["status_str"] == "error" {
+        // Stopped by Cancel or Interrupt in ComfyUI: not an error in the run.
+        if status["messages"].as_array().into_iter().flatten().any(|m| m[0] == "execution_interrupted") {
+            return Run::Failed("it was cancelled or interrupted there".into());
+        }
         let why = status["messages"]
             .as_array()
             .into_iter()

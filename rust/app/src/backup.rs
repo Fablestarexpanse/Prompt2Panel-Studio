@@ -37,10 +37,17 @@ fn notice(mut ui: Ui, title: &str, message: String) {
     });
 }
 
+/// Start the work in the app's own scope: Back up, Restore and Verify are
+/// pressed in a menu or in Settings, which close at once and would drop a
+/// task spawned in them before the file window opened.
+fn lasting(ui: Ui, work: impl std::future::Future<Output = ()> + 'static) {
+    dioxus::core::Runtime::current().spawn(ui.modal.origin_scope(), work);
+}
+
 /// Back up…: a cancelled save dialog says nothing.
 pub fn export(mut ui: Ui) {
     ui.toast("info", "Preparing export…");
-    spawn(async move {
+    lasting(ui, async move {
         let now = p2p_core::store::now_ms();
         let dialog = Dialog::Save {
             title: "Export Prompt2Panel Data",
@@ -76,7 +83,7 @@ pub fn import_now(mut ui: Ui) {
     if held().is_some() {
         return;
     }
-    spawn(async move {
+    lasting(ui, async move {
         let Some(zip) = ask(Dialog::Open {
             title: "Import Prompt2Panel Data",
         })
@@ -176,7 +183,7 @@ pub fn release(ui: Ui) {
 
 /// verifyBackupBtn.
 pub fn verify(ui: Ui) {
-    spawn(async move {
+    lasting(ui, async move {
         let Some(zip) = ask(Dialog::Open {
             title: "Select Backup ZIP File to Verify",
         })

@@ -233,6 +233,22 @@ fn a_script_starts_chapters_on_pages() {
 }
 
 #[test]
+fn a_title_line_before_page_1_names_the_comic() {
+    // Read as a speaker it was refused with "Start a Panel before adding
+    // lettering", which did not say what was wrong.
+    let named = script::parse("Title: Harbour Lights\nPage 1\nPanel 1: a\n").unwrap();
+    assert_eq!(named.title, "Harbour Lights");
+    // Under a panel it is still a title drawn on the page.
+    let cover = script::parse("Issue: A\nCover\nPanel 1: the cover\nTitle: A\n").unwrap();
+    assert_eq!(cover.pages[0].lettering(0)[0].text, "A");
+    assert_eq!(cover.title, "A");
+    // Other lettering before any page says where it goes.
+    let early = script::parse("Issue: A\nMira: Hi\nPage 1\nPanel 1: a\n").unwrap_err();
+    assert_eq!(early.line, 2);
+    assert!(early.to_string().contains("under a Page and a Panel line"), "{early}");
+}
+
+#[test]
 fn a_script_may_start_at_a_later_page_and_a_new_comic_starts_it_at_page_1() {
     // The Assistant asked for "page 3" of a comic with two pages writes
     // only Page 3: once refused ("Expected Page 1"), it wrote Pages 1-3.

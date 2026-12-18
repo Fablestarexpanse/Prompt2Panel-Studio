@@ -57,6 +57,19 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Back up, Restore backup and Verify backup** did nothing, from Settings or the app menu: their work was started in the menu or window they were pressed in, which closes at once. They run again.
+- **After Restore backup ▸ Reload no picture showed** (renders, thumbnails) until the app was restarted. They show again.
+- **One-picture pages drawn as a page of panels.** A one-panel page (a cover, a splash) is now asked for as "One single full-page illustration: no panels, no borders, no gutters." with no "Panel 1" line, and a Style Lab test starts with "A single illustration filling the whole picture, no panels, no borders:" (left out of the Look a test gives the comic). Moss read "one full-page panel" and a comic look as a page of panels.
+- **Generate all pages** that stops on a failed run says so in a message that stays until closed, where it was started, with the page and the reason; when it finishes it says so too. A run stopped in ComfyUI is said to be cancelled or interrupted there (it was "ComfyUI reported an error").
+- **Ctrl+Shift+Enter** approves on the Page tab too (it worked only in Lettering), and says why when there is nothing to approve: no render yet, already approved, or another tab.
+- **The Assistant beside the page under 1440 wide** takes at most a quarter of the window, and the right panel keeps 300 px: at 1280 the page was 217 px wide in Lettering and the Art tiles were cut. Lettering layer names no longer run under their sliders.
+
+- **Trash**: why a thing was not put back now shows under its row in the Trash window (it was a message behind the window that stayed until closed). A deleted comic shows how many pages it had, and two things of one name show a closer time, so they can be told apart.
+- **Page tab, Start from a layout**: a layout with fewer panels than the page has filled, or on a page with art drawn panel by panel, asks first and says what changes. Other layouts still go at once; Undo puts any back.
+- **Start, Comics**: a comic with no saved page says "not started" (it said "no pages" while its Pages list showed the blank first page).
+- **Import script**: a `Title:` line before Page 1 names the comic, as `Issue:` does. Lettering before any Page line says where it goes (it said "Start a Panel before adding lettering"). The preview shows chapters: where each starts in the page list, the chapter's name over its first page, and how many there are.
+- **Edit**: Fix, Detail, Remove and Extend close the gear's settings, which stayed open over the Fix card while the answer was made.
+
 - **Make a character with someone open in Characters** no longer writes over them: Open in Characters fills the open character only when the answer names them; anybody else opens as a new character.
 - **Page setup**: the "Apply to every page" confirm closes if the Comic tab changes under it (the Assistant's Go opens a step's tab); confirming it then closed the app. The same holds for every confirm made inside a tab.
 - **Art finished after the app closed** is kept: while ComfyUI draws a page, the comic folder keeps a note of the run (`pending-runs`); the next time the comic opens the picture is fetched from ComfyUI and put on its page, or a run that made nothing is said so.

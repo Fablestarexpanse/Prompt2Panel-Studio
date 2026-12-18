@@ -453,18 +453,24 @@ pub fn parse(input: &str) -> Result<Script, ScriptError> {
         if label.is_empty() || content.is_empty() {
             return Err(error(line, "Enter both a label and its text"));
         }
-        match label.to_ascii_lowercase().as_str() {
+        // Before any page, Title names the comic, as Issue does; under a
+        // panel it is a title drawn on the page.
+        let key = match label.to_ascii_lowercase() {
+            title if title == "title" && draft.is_none() => "issue".to_string(),
+            key => key,
+        };
+        match key.as_str() {
             "issue" | "style" => {
                 if draft.is_some() {
                     return Err(error(line, "Put Issue and Style before Page 1"));
                 }
-                let target = if label.eq_ignore_ascii_case("issue") {
+                let target = if key == "issue" {
                     &mut script.title
                 } else {
                     &mut script.style
                 };
                 if !target.is_empty()
-                    || (label.eq_ignore_ascii_case("issue") && content.chars().count() > 120)
+                    || (key == "issue" && content.chars().count() > 120)
                 {
                     return Err(error(
                         line,
@@ -559,6 +565,9 @@ pub fn parse(input: &str) -> Result<Script, ScriptError> {
                 page.layout = Some((line, layout));
             }
             _ => {
+                if draft.is_none() {
+                    return Err(error(line, format!("\"{label}:\" is read as lettering, which goes under a Page and a Panel line. Before Page 1 only Issue (the comic's title), Style, Genre, Rating, Format, Reading and Chapter lines go")));
+                }
                 let panel = draft
                     .as_mut()
                     .and_then(|page| page.panels.last_mut())

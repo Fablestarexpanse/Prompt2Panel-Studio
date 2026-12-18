@@ -1428,11 +1428,12 @@ impl Page {
             }
         }
         for (n, &i) in self.layout.reading_order().iter().enumerate() {
-            let heading = format!("Panel {}, {}:", n + 1, places[i]);
+            // A one-panel page has no "Panel 1": the word drew panels.
+            let heading = if self.layout.panels.len() == 1 { String::new() } else { format!("Panel {}, {}:", n + 1, places[i]) };
             let shot = crate::characters::spoken(self.text(i).trim(), people);
             let shot = shot.as_str();
             let mut panel = if output != Output::LetteringEdit && !shot.is_empty() {
-                vec![format!("{heading} {shot}")]
+                vec![format!("{heading} {shot}").trim_start().to_string()]
             } else {
                 vec![heading]
             };
@@ -1470,6 +1471,7 @@ impl Page {
                 }
             }
             if panel.len() > 1 || (output != Output::LetteringEdit && !shot.is_empty()) {
+                panel.retain(|line| !line.is_empty());
                 parts.push(panel.join("\n"));
             }
         }
@@ -1773,7 +1775,10 @@ impl Layout {
         let rows = self.rows();
         match rows.as_slice() {
             [] => String::new(),
-            [row] if row.len() == 1 => "One full-page panel.".into(),
+            // "One full-page panel" made Moss draw a page of panels (an
+            // 8-panel grid on a cover, 2026-12-18); these words gave one
+            // picture on every seed tried.
+            [row] if row.len() == 1 => "One single full-page illustration: no panels, no borders, no gutters.".into(),
             [row] => format!("{} side by side.", capital(&panels(row.len()))),
             _ => {
                 let tiers: Vec<String> = rows
@@ -2711,6 +2716,9 @@ pub struct Trashed {
     /// Seconds since 1970, UTC.
     pub deleted: u64,
     homes: Vec<String>,
+    /// For a comic: how many pages it had, to tell two of one name apart.
+    #[serde(skip)]
+    pub pages: Option<usize>,
 }
 
 /// Move `homes` (those that exist; the first must) into a new trash entry.
@@ -2725,7 +2733,7 @@ pub(crate) fn bin(data: &Path, kind: TrashKind, name: &str, homes: &[String]) ->
     let folder = (0..).map(|n| trash.join(format!("{deleted:010}-{n}"))).find(|folder| !folder.exists()).expect("a free name exists");
     fs::create_dir_all(&folder)?;
     let kept: Vec<String> = homes.iter().filter(|home| data.join(home).exists()).cloned().collect();
-    let entry = Trashed { id: String::new(), kind, name: name.into(), deleted, homes: kept.clone() };
+    let entry = Trashed { id: String::new(), kind, name: name.into(), deleted, homes: kept.clone(), pages: None };
     Store::write_json(&folder.join("item.json"), &serde_json::to_value(&entry)?)?;
     for (n, home) in kept.iter().enumerate() {
         if let Err(error) = fs::rename(data.join(home), folder.join(format!("payload{n}"))) {
@@ -2754,6 +2762,9 @@ pub fn trash(data: &Path) -> Vec<Trashed> {
             let text = fs::read_to_string(entry.path().join("item.json")).ok()?;
             let mut item: Trashed = serde_json::from_str(&text).ok()?;
             item.id = entry.file_name().into_string().ok()?;
+            if item.kind == TrashKind::Comic {
+                item.pages = Some(pages(&entry.path().join("payload0")).len());
+            }
             Some(item)
         })
         .collect();
@@ -3054,11 +3065,27 @@ impl Face {
 /// style. With no subject, or another one than the test was made with,
 /// the prompt as it is.
 pub fn test_look<'a>(prompt: &'a str, subject: &str) -> &'a str {
+    let prompt = prompt.trim();
+    let prompt = prompt.strip_prefix(ONE_PICTURE).map_or(prompt, str::trim);
     let subject = subject.trim();
     if subject.is_empty() {
-        return prompt.trim();
+        return prompt;
     }
-    prompt.trim().strip_prefix(subject).and_then(|rest| rest.strip_prefix('.')).map_or(prompt.trim(), str::trim)
+    prompt.strip_prefix(subject).and_then(|rest| rest.strip_prefix('.')).map_or(prompt, str::trim)
+}
+
+/// Put in front of a Style Lab test: told only "comic" and a look, Moss drew
+/// a page of panels with made-up lettering (3 seeds of 3, 2026-12-18); with
+/// these words, one picture (3 of 3). `test_look` takes them off again.
+pub const ONE_PICTURE: &str = "A single illustration filling the whole picture, no panels, no borders:";
+
+/// What a Style Lab test sends: the single-picture words, the test subject
+/// and the Look.
+pub fn test_prompt(subject: &str, look: &str) -> String {
+    match subject.trim() {
+        "" => format!("{ONE_PICTURE} {}", look.trim()),
+        shown => format!("{ONE_PICTURE} {shown}. {}", look.trim()),
+    }
 }
 
 /// Keep where the heads are in a render, as `Render::faces`.

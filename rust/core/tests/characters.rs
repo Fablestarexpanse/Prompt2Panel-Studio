@@ -398,3 +398,18 @@ fn names_in_a_shot_become_at_names() {
     // Read back for the image model, "the @choir" does not say "the" twice.
     assert_eq!(characters::spoken("the @choir sings; @choir waits", &people), "the Choir sings; The Choir waits");
 }
+
+#[test]
+fn a_copy_gets_an_at_name_of_its_own_also_on_disk() {
+    // Seen 2026-12-18: "Ada Ash_01" was written with no @ name, so it was
+    // @ada like the Ada it came from.
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path();
+    let mut ada = characters::new_character();
+    characters::save(library, &mut ada, &form(&["Ada Ash"]), &[]).unwrap();
+    let copy = characters::duplicate(library, &ada, &["Ada Ash"]).unwrap();
+    assert_eq!(characters::handle(&copy), "ada2");
+    let read = characters::load(library);
+    let on_disk = read.iter().find(|c| c.id() == copy.id()).expect("copy is in the library");
+    assert_eq!(characters::handle(on_disk), "ada2");
+}

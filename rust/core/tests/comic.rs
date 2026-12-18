@@ -567,7 +567,7 @@ fn panels_are_named_by_where_they_are() {
         "Five panels in three tiers: one wide panel in the top tier, two panels in the middle tier, two panels in the bottom tier."
     );
     assert_eq!(tiers("x", &[1]).places(), ["full page"]);
-    assert_eq!(tiers("x", &[1]).sentence(), "One full-page panel.");
+    assert_eq!(tiers("x", &[1]).sentence(), "One single full-page illustration: no panels, no borders, no gutters.");
     assert_eq!(tiers("x", &[3]).places(), ["left", "centre", "right"]);
     assert_eq!(tiers("x", &[3]).sentence(), "Three panels side by side.");
     assert_eq!(tiers("x", &[2, 1]).places(), ["top-left", "top-right", "bottom wide"]);
@@ -688,7 +688,7 @@ fn the_pages_characters_are_described_after_the_style() {
     page.set_text(0, "They meet.".into());
     assert_eq!(
         page.full_prompt("Bright.", &people),
-        "Bright.\n\nKenna: woman, 20, honey-blonde hair. black skirt, ears forced upright\n\nKael: dark t-shirt\n\nNobody\n\nHer head reaches his chest.\n\nOne full-page panel.\n\nPanel 1, full page: They meet."
+        "Bright.\n\nKenna: woman, 20, honey-blonde hair. black skirt, ears forced upright\n\nKael: dark t-shirt\n\nNobody\n\nHer head reaches his chest.\n\nOne single full-page illustration: no panels, no borders, no gutters.\n\nThey meet."
     );
     // A new page starts with the same people and notes, and empty panels.
     let dir = tempfile::tempdir().unwrap();
@@ -980,6 +980,11 @@ fn a_style_test_s_subject_is_not_part_of_its_look() {
     // No subject, or a changed one: nothing is cut.
     assert_eq!(test_look("Gritty ink", ""), "Gritty ink");
     assert_eq!(test_look(sent, "a cat"), sent);
+    // A test sent with the single-picture words gives back the Look alone.
+    let new = p2p_core::comic::test_prompt("a scarred captain in a dim airlock", "Gritty ink, cold blue light");
+    assert!(new.starts_with("A single illustration filling the whole picture, no panels, no borders: a scarred captain"), "{new}");
+    assert_eq!(test_look(&new, "a scarred captain in a dim airlock"), "Gritty ink, cold blue light");
+    assert_eq!(test_look(&p2p_core::comic::test_prompt("", "Gritty ink"), ""), "Gritty ink");
 }
 
 #[test]

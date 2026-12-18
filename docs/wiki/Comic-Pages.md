@@ -24,7 +24,7 @@ The first time the Comic view is shown, a short tour points at each part of it. 
 
 ![Import a script](images/import.png)
 
-In **Start** press **Import script…**, or press the import button (a page with a plus) beside **+** at the top of the Pages list, in any tab. Paste text, open a UTF-8 text or Markdown file, or load the example. The preview beside the box follows the text as you type, so check the page layouts, shot descriptions, and lettering there before you create the comic. **Put it in** chooses between **A new comic** (it gets a one-panel **Cover** with the title in front of the script's pages, unless the script brings its own: a first page headed `Cover` in place of a Page line, or titled Cover as in `Page 1 — Cover`; the page after it is Page 1) and the comic that is open; with the Comic view open (also from the Assistant's **Review and import**) it starts on the open comic. A script's Page 1 does not clash with the comic's Page 1: beside each script page the list shows the name it will get, such as **→ Page 6 — The Discovery** at the end. For the open comic, each script page has its own list: a new page at the end, first, or after any page, or **Replace** onto one of the comic's pages, which keeps its name, renders, chapter and cast but loses its approval. A page with a `Place:` line (below) starts on that choice. If its Place line names a page the comic does not have, the list says so and the import waits for you to choose. Press **Add to comic**; pages named Page N are then renumbered by place, and the comic opens on the first page put in. **Blank page**, beside the list that picks the page to preview, writes an empty page at the end of the script with one panel to describe; it does not add anything to the comic.
+In **Start** press **Import script…**, or press the import button (a page with a plus) beside **+** at the top of the Pages list, in any tab. Paste text, open a UTF-8 text or Markdown file, or load the example. The preview beside the box follows the text as you type, so check the page layouts, shot descriptions, and lettering there before you create the comic. **Put it in** chooses between **A new comic** (it gets a one-panel **Cover** with the title in front of the script's pages, unless the script brings its own: a first page headed `Cover` in place of a Page line, or titled Cover as in `Page 1 — Cover`; the page after it is Page 1) and the comic that is open; with the Comic view open (also from the Assistant's **Review and import**) it starts on the open comic. A script's Page 1 does not clash with the comic's Page 1: beside each script page the list shows the name it will get, such as **→ Page 6 — The Discovery** at the end. For the open comic, each script page has its own list: a new page at the end, first, or after any page, or **Replace** onto one of the comic's pages, which keeps its name, renders, chapter and cast but loses its approval. A page with a `Place:` line (below) starts on that choice. If its Place line names a page the comic does not have, the list says so and the import waits for you to choose. Press **Add to comic**; pages named Page N are then renumbered by place, and the comic opens on the first page put in. The script's first line is `Issue:` (or `Title:`) and the comic's title. Chapters show in the preview: the list that picks the page says where each starts. **Blank page**, beside the list that picks the page to preview, writes an empty page at the end of the script with one panel to describe; it does not add anything to the comic.
 
 ```text
 Issue: A signal in the dark
@@ -74,7 +74,7 @@ Open **Style Lab** to try a workflow before laying out a page. Pick one in its *
 
 The **Assistant** stays beside the comic as you move between tabs. Drag its bottom-left corner to resize it, or press its button again to close it.
 
-Set the shared medium, linework, colors and gutters in **Style Lab**: write it in **Look** (what the test shows goes in **Test subject**, which stays out of the comic) and press **Use Look for comic**. Every page uses it. (**Use settings for comic**, beside it, is the other half: the workflow and its settings.) While **Generate test** is grey, the line under it says what is missing.
+Set the shared medium, linework, colors and gutters in **Style Lab**: write it in **Look** (what the test shows goes in **Test subject**, which stays out of the comic; a test is sent as one picture, "A single illustration filling the whole picture, no panels, no borders", which stays out of the comic too) and press **Use Look for comic**. Every page uses it. (**Use settings for comic**, beside it, is the other half: the workflow and its settings.) While **Generate test** is grey, the line under it says what is missing.
 
 ## Page
 
@@ -111,7 +111,7 @@ The page is 1024 × 1536, a 2:3 sheet. Each panel shows its number in reading or
 
 Start in the **Page** tab with **Frames** chosen. The page takes the middle of the window; the panel tools sit in one row over it while Frames is showing, after Frames, Art, Snap and Reset panels.
 
-- **Start from a layout**, at the top of the right panel: small pictures of the starting layouts for the page's size, each with its number of panels. Click one and the page is laid out like it; shots and lettering move along in reading order, and Undo puts it back. Then change it with the tools over the page. Layouts you saved are in the list under **Layout and format**, just below.
+- **Start from a layout**, at the top of the right panel: small pictures of the starting layouts for the page's size, each with its number of panels. Click one and the page is laid out like it; shots and lettering move along in reading order, and Undo puts it back. If the layout has fewer panels than the page has filled (the rest join its last panel), or the page has art drawn panel by panel (it is taken off), it asks first. Then change it with the tools over the page. Layouts you saved are in the list under **Layout and format**, just below.
 - **Add panel** puts a new panel at the end of the page: a row along the bottom (on a strip, a column at the side) and the others make room. It is read last. Drag its lines to size it.
 - **Split left/right** and **Split top/bottom** turn the selected panel into two with a gutter between.
 - **Remove panel** deletes the selected panel.
@@ -190,7 +190,7 @@ A panel without art of its own shows the page render under it, so you can draw t
 
 **Start ▸ Generate all pages…** makes art for every page that has no render yet, in page order, one run at a time. It uses the Art mode chosen on screen (Prose or Moss layout) and the loaded workflow, and asks first, saying how many runs that is. Pages that already have a render are left alone; make another take of those with **Generate page**. A page that cannot be sent (no shot text, or a layout Moss refuses) is named and left out.
 
-While it runs, the page rail shows "Generating page 2 of 5" with **Stop**. Stop drops the page being made and sends no more. If a run fails, it stops there and says which page.
+While it runs, the page rail shows "Generating page 2 of 5" with **Stop**. Stop drops the page being made and sends no more. If a run fails, it stops there and says which page and why, in a message that stays until you close it (also on Start, where you pressed it). Generate all pages again goes on from that page.
 
 ### Review the result
 
@@ -315,7 +315,7 @@ In an exported EPUB the contents list groups the pages under their chapters; pag
 
 ### Trash
 
-Deleting a page, a render, a Style Lab test, a saved layout, an earlier Assistant chat or a whole comic moves it to a trash; nothing is removed yet. **Start ▸ Trash…** lists what is there, newest first. **Put back** returns a thing to where it was: a page comes back with its renders and its place in the order. If something else has taken its name since, rename that first. A render can only go back to a page that exists, so put the page back before its render.
+Deleting a page, a render, a Style Lab test, a saved layout, an earlier Assistant chat or a whole comic moves it to a trash; nothing is removed yet. **Start ▸ Trash…** lists what is there, newest first. **Put back** returns a thing to where it was: a page comes back with its renders and its place in the order. If something else has taken its name since, rename that first: the reason shows under its row. A deleted comic shows how many pages it had. A render can only go back to a page that exists, so put the page back before its render.
 
 **Empty trash…** asks once more, then removes everything in the list for good. The trash is the folder `comics/trash` in the library (and in each comic's own folder for its pages and renders); it takes disk space until it is emptied, and backups leave it out. In a comic other than the Original comic, the list also holds the Original comic's deleted pages and renders, marked "Original comic".
 

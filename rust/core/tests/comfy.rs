@@ -308,6 +308,12 @@ fn history_says_pending_done_or_failed() {
         ["execution_error", {"exception_message": "CUDA out of memory\n"}]
     ]}}});
     assert_eq!(run_state(&failed, "id"), Run::Failed("CUDA out of memory".into()));
+    // Interrupted in ComfyUI: said so, not "ComfyUI reported an error".
+    let stopped = json!({"id": {"status": {"status_str": "error", "completed": false, "messages": [
+        ["execution_start", {}],
+        ["execution_interrupted", {"node_id": "8"}]
+    ]}}});
+    assert_eq!(run_state(&stopped, "id"), Run::Failed("it was cancelled or interrupted there".into()));
 }
 
 #[test]

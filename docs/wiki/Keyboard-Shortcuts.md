@@ -22,7 +22,7 @@ The single letters and Delete do nothing while you are typing in a box.
 | L, R or P | Show the layout, the render or the final proof |
 | Delete | Remove the selected panel (Frames), or its own art (Art, panel by panel) |
 | Ctrl+Enter | Generate the page |
-| Ctrl+Shift+Enter | Approve the page |
+| Ctrl+Shift+Enter | Approve the page (Page or Lettering tab); says why when there is nothing to approve |
 | Ctrl+Z, or Ctrl+Y / Ctrl+Shift+Z | Undo or redo a change to the page; in the **Edit** tab, a selection, paint or mask change |
 
 ## Comic Edit
