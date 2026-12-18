@@ -1019,7 +1019,7 @@ pub(crate) fn generate_comic_pages(mut ui: Ui, data: std::path::PathBuf, output:
                 Ok(prompt) => prompt,
                 Err(why) => {
                     ui.gen.write().batch = None;
-                    return say(ui, format!("Stopped at {} ({} of {total}): {why}", page.name, at + 1), true);
+                    return batch_stopped(ui, &page.name, at + 1, total, &why);
                 }
             };
             generate_comic(ui, data.clone(), page.id().to_string(), output, prompt, page.art_pass(), page.negative_prompt.clone());
@@ -1032,16 +1032,19 @@ pub(crate) fn generate_comic_pages(mut ui: Ui, data: std::path::PathBuf, output:
             if !sent || ui.gen.peek().failed {
                 ui.gen.write().batch = None;
                 let why = ui.gen.peek().status.clone();
-                return say(ui, format!("Stopped at {} ({} of {total}). {why}", page.name, at + 1), true);
+                return batch_stopped(ui, &page.name, at + 1, total, &why);
             }
         }
         ui.gen.write().batch = None;
         let made = total - passed;
         let pages = |n: usize| if n == 1 { "page" } else { "pages" };
-        say(ui, match passed {
+        let done = match passed {
             0 => format!("Art made for {made} {}.", pages(made)),
             _ => format!("Art made for {made} {}; {passed} passed over (given a render or deleted meanwhile).", pages(made)),
-        }, false);
+        };
+        // Said where it was started too (Start), not only on the last page.
+        ui.toast("success", format!("Generate all pages: {}", done));
+        say(ui, done, false);
     });
 }
 
@@ -1597,6 +1600,14 @@ impl PendingRun {
         std::fs::write(&file, serde_json::to_vec(self).ok()?).ok()?;
         Some(PendingFile(file))
     }
+}
+
+/// Generate all pages stopped on a page: said on that page, and in a message
+/// that stays until closed, since it was started from Start.
+fn batch_stopped(mut ui: Ui, page: &str, at: usize, total: usize, why: &str) {
+    let why = why.trim().trim_end_matches('.');
+    ui.toast("error", format!("Generate all pages stopped at {page} ({at} of {total}): {why}. The pages after it were not drawn; Generate all pages again goes on from there."));
+    say(ui, format!("Stopped at {page} ({at} of {total}). {why}."), true);
 }
 
 /// Runs of the open comic that were still in ComfyUI when the app closed:

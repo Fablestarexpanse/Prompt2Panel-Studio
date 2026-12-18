@@ -11,21 +11,19 @@ Where the project stands, for someone picking it up. Keep this file short and cu
 
 ## Not tried by hand
 
-Each of these passes its unit tests, or was driven by script, but nobody has done it at the screen:
+Each of these passes its unit tests, or was driven by script, but nobody has done it at the screen. Run by script on 2026-12-18 and passed, in a test copy (docs/CHECKS_2026-12-18.md): backup, Verify and Restore (after their fix), script `Reading:` and `Chapter:`, chaptered EPUB and PDF, Trash (render, comic, refused Put back, Empty trash), Generate all pages stopping mid-batch, a book mixing page sizes, the comic shortcuts, the tour at 1280 × 720 from Final proof, Edit Reference ▸ Character…, a lost run, Settings under 760 wide, a server with no model chosen, the Light theme on every Comic tab, the Assistant at 1280 wide.
 
 - Run by script on 2026-12-17 and passed, in a test copy: Letter with model and Approve with a lettering layer hidden; Try again after a failed step; the Style Lab link on a step card; Move data folder through the Windows folder picker, and Use the default folder. The Light theme was looked at on every Comic tab at 1920 wide. Still not looked at: a window of 1280 wide or less with the changes of 2026-12-17 (only the Edit tool list was), and the restart after a folder change in a build without the test's debugging port.
 - Design review changes of 2026-12-17 (one row of tools over the page, Final proof with Export first, Settings with a section list and folded model lists, Lettering list icons, Edit tools as a named list, the Art card in grey): clicked through by script in a test copy at 1920 wide, with the Assistant panel open, and at text size Larger; the Edit list also at 1280 and 1150 wide and in the Light theme. Not looked at: the Light theme on the other four, a window under 760 wide (Settings hides its section list there), a server with no model chosen.
-- Restore and Verify backup in Settings; backup and restore of a comic with imported pictures.
-- Script import and export with a `Chapter:` line; a chaptered EPUB in a real e-reader; `epubcheck` on any EPUB.
-- Trash: deleting and putting back a render, a saved layout, a whole comic; Empty trash; a refused Put back.
-- Generate all pages: a run that fails mid-batch; Moss mode; a page that is left out.
-- Right-to-left pages: script import with `Reading:`, model lettering, Moss layout.
-- Page formats: Moss layout on strip and tall pages; a book mixing page sizes exported.
-- Comic shortcuts: Ctrl+Shift+N, Delete, Ctrl+Enter, Ctrl+Shift+Enter.
-- The tour (13 steps since PR #7) on a small window, and started from Final proof.
+- Backup and restore of a comic with imported pictures; the native file window of Back up and Restore (script uses a stand-in).
+- A chaptered EPUB in a real e-reader; `epubcheck` on any EPUB.
+- Trash: a saved layout.
+- Generate all pages: a page that is left out.
+- Right-to-left pages: model lettering, Moss layout.
+- Page formats: Moss layout on strip and tall pages.
 - Assistant: a real vision model; a hosted API with a key; "unload before Generate".
 - The embedded ComfyUI editor stepping aside for native dialogs.
-- Comic Edit: most tools driven by script only. Guide's Depth was run for real; Lines never (no Krea 2 lines control file exists). Reference: Character… and File… never run.
+- Comic Edit: most tools driven by script only. Guide's Depth was run for real; Lines never (no Krea 2 lines control file exists). Reference: File… never run (Character… run 2026-12-18).
 
 ## Known problems
 
@@ -33,7 +31,9 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 - Panel art: Krea 2 does not always follow an extreme expression in the shot (a "scream" came back calm, four tries of four).
 
 - `cargo audit` lists five warnings, none a vulnerability, all in crates the UI toolkit brings in (fxhash, paste and proc-macro-error unmaintained; glib and rand 0.7 unsound).
-- Status lights: only the toolbar lights were seen working; the panel wording, the Workflow bar and a lost run were not tried.
+- Status lights: the panel wording and the Workflow bar were not tried (a lost run was, 2026-12-18).
+- Moss: a one-panel page with no shot and no Look still comes back as a page of panels (the prompt is only the single-picture line and the no-lettering lines).
+- Letter with model (Ideogram 4.6) does not keep joined balloons and may add balloons of its own.
 
 ## Planned, not started
 

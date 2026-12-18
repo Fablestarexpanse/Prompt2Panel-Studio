@@ -2117,6 +2117,12 @@ const TOOLS: &[(&str, &str, &[(&str, &str, &str, &str, &str, &str)])] = &[
 ];
 
 /// The tool box beside the picture.
+
+/// A run closes the gear's settings: left open they cover the answer's note
+/// and the Fix card while the answer waits.
+fn close_more() {
+    document::eval("document.querySelector('.comic-edit-more')?.removeAttribute('open')");
+}
 #[component]
 pub fn EditTools() -> Element {
     rsx! {
@@ -2696,28 +2702,28 @@ pub fn EditFix(edit: EditState) -> Element {
                         id: "editFixBtn", r#type: "button", class: "control-btn primary",
                         disabled: !selected || (prompt.read().trim().is_empty() && !style_on),
                         title: if !selected { "Select a part of the page first" } else { "Change the selected part" },
-                        onclick: move |_| run_fix(ui, edit),
+                        onclick: move |_| { close_more(); run_fix(ui, edit) },
                         if strength() < 100.0 && redraws { "Refine" } else { "Fix" }
                     }
                     button {
                         id: "editDetailBtn", r#type: "button", class: "control-btn",
                         disabled: !selected,
                         title: "Draw the selected part again at four times the size, for finer lines and sharper eyes; the drawing stays the same. Uses the redraw model picked in the Model list, at 25%; the prompt is optional (say what it is, like \"a woman's face\").",
-                        onclick: move |_| run_detail(ui, edit),
+                        onclick: move |_| { close_more(); run_detail(ui, edit) },
                         "Detail"
                     }
                     button {
                         id: "editRemoveBtn", r#type: "button", class: "control-btn",
                         disabled: !selected,
                         title: "Take the selected thing out and draw what is behind it. Uses the instruction model picked last in the Model list (Ideogram 4.6 to start); the prompt is optional (name what to take out, like \"the rubber duck and its splash\").",
-                        onclick: move |_| run_remove(ui, edit),
+                        onclick: move |_| { close_more(); run_remove(ui, edit) },
                         "Remove"
                     }
                     button {
                         id: "editExtendBtn", r#type: "button", class: "control-btn",
                         disabled: !selected,
                         title: "Show more of the scene: what is in the selection's box is made smaller and the redraw model picked in the Model list draws the room round it. Select a panel with the Panel tool (F) to do it inside its frame; Ctrl+A for a one-picture page. Which sides and how much are under the gear; the prompt is optional (naming the place helps).",
-                        onclick: move |_| run_extend(ui, edit),
+                        onclick: move |_| { close_more(); run_extend(ui, edit) },
                         "Extend"
                     }
                 }

@@ -77,7 +77,23 @@ window.__pwKeys = e => {
         return pages[pages.findIndex(p => p.classList.contains('selected')) + by];
       };
       let hit;
-      if (e.ctrlKey && e.key === 'Enter') hit = document.getElementById(e.shiftKey ? 'comicApproveRender' : 'comicGenerateBtn');
+      if (e.ctrlKey && e.shiftKey && e.key === 'Enter') {
+        // Approve: Lettering's button, or the Page tab's Approve tile (not
+        // when it is pressed already: a second press reopens the page).
+        // When there is nothing to approve, say why.
+        const seen = (el) => el && el.getClientRects().length;
+        const tile = document.getElementById('comicTile-approve');
+        const button = document.getElementById('comicApproveRender');
+        if (seen(button) && !button.disabled) hit = button;
+        else if (seen(tile) && !tile.disabled && tile.getAttribute('aria-pressed') !== 'true') hit = tile;
+        else {
+          e.preventDefault();
+          dioxus.send(seen(tile) && tile.getAttribute('aria-pressed') === 'true' ? 'ApproveDone'
+            : (seen(tile) || seen(button) || seen(document.querySelector('.comic-art-tile'))) ? 'ApproveNoRender' : 'ApproveElsewhere');
+          return;
+        }
+      }
+      else if (e.ctrlKey && e.key === 'Enter') hit = document.getElementById('comicGenerateBtn');
       else if (e.ctrlKey && e.shiftKey && (e.key === 'N' || e.key === 'n')) hit = document.getElementById('comicNewPageBtn');
       else if (e.ctrlKey && !e.shiftKey && (e.key === 'd' || e.key === 'D') && !writing) hit = document.getElementById('comicDuplicatePageBtn');
       else if (e.altKey && !writing && (e.key === 'PageUp' || e.key === 'PageDown')) hit = document.getElementById(e.key === 'PageUp' ? 'comicPageEarlier' : 'comicPageLater');
@@ -153,7 +169,7 @@ window.__pwDialogs.observe(document.body, { childList: true, subtree: true });
 /// and the page's keys.
 #[component]
 pub fn Tutorial() -> Element {
-    let ui = use_context::<Ui>();
+    let mut ui = use_context::<Ui>();
     let step = ui.tour;
     use_hook(move || {
         spawn(async move {
@@ -169,6 +185,9 @@ pub fn Tutorial() -> Element {
                     // The open page's undo; in the Edit tab, the selection,
                     // painting and masks there.
                     "Undo" if *ui.comic_view.peek() => { document::eval("const e = document.getElementById('comicEditLayer'); e?.editCommand ? e.editCommand('undo') : document.getElementById('comicUndoBtn')?.click()"); }
+                    "ApproveDone" => ui.toast("info", "This page is approved. Approved on the Page tab reopens it."),
+                    "ApproveNoRender" => ui.toast("info", "Nothing to approve yet: this page has no render. Generate page first."),
+                    "ApproveElsewhere" => ui.toast("info", "Ctrl+Shift+Enter approves the open page on the Page and Lettering tabs."),
                     "Redo" if *ui.comic_view.peek() => { document::eval("const e = document.getElementById('comicEditLayer'); e?.editCommand ? e.editCommand('redo') : document.getElementById('comicRedoBtn')?.click()"); }
                     _ => {}
                 }

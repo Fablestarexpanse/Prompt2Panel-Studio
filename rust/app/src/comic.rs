@@ -83,7 +83,11 @@ pub(crate) fn render_url(project: &str, page: &str, render: &str) -> String {
 /// full-sized image as base64 in the virtual DOM.
 fn use_render_assets(ui: Ui) {
     use dioxus::desktop::wry::http::Response;
-    dioxus::desktop::use_asset_handler("comic-render", move |request, responder| {
+    // Not use_asset_handler: on Reload (after Restore backup) the new tree
+    // registers its handler before the old tree is dropped, and the old
+    // one's cleanup then removed it by name, so no picture loaded until the
+    // app was restarted. Registered once per tree, the newest one stays.
+    use_hook(|| dioxus::desktop::window().register_asset_handler("comic-render".into(), move |request, responder| {
         let path = request.uri().path().to_string();
         let data = ui.data.peek().clone();
         std::thread::spawn(move || {
@@ -110,7 +114,7 @@ fn use_render_assets(ui: Ui) {
             }
             responder.respond(Response::builder().status(404).body(Vec::<u8>::new()).expect("valid status"));
         });
-    });
+    }));
 }
 
 /// What a render is, with its number among the page's renders.
@@ -550,7 +554,8 @@ fn ComicMenu(
         let library = ui.data.peek().clone();
         projects.iter().map(|(id, name)| {
             let n = comic_projects::data_for(&library, id).map_or(0, |d| comic::pages(&d).len());
-            (id.clone(), name.clone(), match n { 0 => "no pages".into(), 1 => "1 page".into(), n => format!("{n} pages") })
+            // With no page saved, the comic opens on a blank first page.
+            (id.clone(), name.clone(), match n { 0 => "not started".into(), 1 => "1 page".into(), n => format!("{n} pages") })
         }).collect()
     } else { Vec::new() };
     rsx! {
@@ -1772,11 +1777,41 @@ fn ComicPageTab(
                             onclick: {
                                 let preset = preset.clone();
                                 move |_| {
-                                    name.set(preset.name.clone());
-                                    selected.set(None);
-                                    change(&|p| {
-                                        p.set_layout(preset.clone());
-                                        true
+                                    let preset = preset.clone();
+                                    let mut lay_out = {
+                                        let preset = preset.clone();
+                                        move || {
+                                            name.set(preset.name.clone());
+                                            selected.set(None);
+                                            change(&|p| {
+                                                p.set_layout(preset.clone());
+                                                true
+                                            });
+                                        }
+                                    };
+                                    // Ask first only when work would be lost or
+                                    // squeezed: per-panel art goes, and the words
+                                    // of panels past the new count join the last.
+                                    let (filled, art) = {
+                                        let p = page.peek();
+                                        ((0..p.layout.panels.len()).filter(|&i| !p.text(i).trim().is_empty() || !p.lettering(i).is_empty()).count(), !p.panel_art.is_empty())
+                                    };
+                                    let fewer = filled > preset.panels.len();
+                                    if !art && !fewer {
+                                        return lay_out();
+                                    }
+                                    let mut why = Vec::new();
+                                    if fewer {
+                                        why.push(format!("{filled} panels have shots or lettering and this layout has {}: the rest go into its last panel.", preset.panels.len()));
+                                    }
+                                    if art {
+                                        why.push("The art drawn panel by panel is taken off the page.".to_string());
+                                    }
+                                    ui.modal.set(Modal::Confirm {
+                                        title: format!("Lay the page out as {}?", preset.name),
+                                        message: format!("{}\n\nUndo puts it back.", why.join(" ")),
+                                        confirm: "Lay it out".into(),
+                                        action: Pending::Run(EventHandler::new(move |_| lay_out())),
                                     });
                                 }
                             },
@@ -4899,10 +4934,7 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
         };
         selected.set(None);
         let sends = ui.gen.peek().sends;
-        let test_prompt = match subject.peek().trim() {
-            "" => prompt.peek().clone(),
-            shown => format!("{shown}. {}", prompt.peek().trim()),
-        };
+        let test_prompt = comic::test_prompt(&subject.peek(), &prompt.peek());
         crate::generate::generate_style_test(ui, data.clone(), page.id().to_string(), test_prompt, workflow.clone());
         // As ComfyUI's "control after generate": a test that went out used
         // the seed shown; the next one gets the seed its rule gives.
@@ -5642,6 +5674,9 @@ fn ComicTrash(library: std::path::PathBuf, scope: std::path::PathBuf, close: Eve
     };
     let mut items = use_signal(read);
     let mut emptying = use_signal(|| false);
+    // Why the last Put back was refused, under its row: a toast would sit
+    // behind this window.
+    let mut refused = use_signal(|| None::<(usize, String, String)>);
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let shut = move || {
         let _ = document::eval("document.getElementById('comicTrashDialog')?.close()");
@@ -5670,6 +5705,11 @@ fn ComicTrash(library: std::path::PathBuf, scope: std::path::PathBuf, close: Eve
                     p { class: "comic-note", "Nothing is in the trash. Deleted pages, renders, saved layouts, chats and comics wait here." }
                 }
                 for (at, item) in items.read().iter().cloned() {
+                    {
+                    // Two of one name are told apart by pages and a closer time.
+                    let twin = items.read().iter().filter(|(_, other)| other.kind == item.kind && other.name == item.name).count() > 1;
+                    let why = refused.read().as_ref().filter(|(a, id, _)| *a == at && *id == item.id).map(|(_, _, why)| why.clone());
+                    rsx! {
                     div { key: "{at}-{item.id}", class: "comic-trash-item",
                         span { class: "comic-trash-kind", {match item.kind {
                             comic::TrashKind::Page => "Page",
@@ -5685,24 +5725,38 @@ fn ComicTrash(library: std::path::PathBuf, scope: std::path::PathBuf, close: Eve
                             if at == 1 && matches!(item.kind, comic::TrashKind::Page | comic::TrashKind::Render) {
                                 small { " · Original comic" }
                             }
+                            if let Some(n) = item.pages {
+                                small { {match n { 0 => " · not started".to_string(), 1 => " · 1 page".to_string(), n => format!(" · {n} pages") }} }
+                            }
                         }
                         span { class: "comic-trash-when", {match now.saturating_sub(item.deleted) {
                             age if age < 90 => "just now".to_string(),
                             age if age < 5400 => format!("{} min ago", age / 60),
+                            age if twin && age < 129_600 => format!("{} h {} min ago", age / 3600, age % 3600 / 60),
                             age if age < 129_600 => format!("{} h ago", age / 3600),
+                            age if twin => format!("{} days {} h ago", age / 86_400, age % 86_400 / 3600),
                             age => format!("{} days ago", age / 86_400),
                         }} }
-                        button { class: "control-btn", onclick: move |_| {
-                            let result = comic::restore(&roots.peek()[at], &item.id);
-                            match result {
-                                Ok(back) => {
-                                    ui.toast("success", format!("{} is back.", back.name));
-                                    items.set(read());
-                                    restored.call(back.kind);
+                        button { class: "control-btn", onclick: {
+                            let id = item.id.clone();
+                            move |_| {
+                                let result = comic::restore(&roots.peek()[at], &id);
+                                match result {
+                                    Ok(back) => {
+                                        refused.set(None);
+                                        ui.toast("success", format!("{} is back.", back.name));
+                                        items.set(read());
+                                        restored.call(back.kind);
+                                    }
+                                    Err(error) => refused.set(Some((at, id.clone(), format!("Not put back: {}", plain(&error))))),
                                 }
-                                Err(error) => ui.toast("error", format!("Not put back: {}", plain(&error))),
                             }
                         }, "Put back" }
+                        if let Some(why) = why {
+                            p { class: "comic-trash-refused", role: "alert", "{why}" }
+                        }
+                    }
+                    }
                     }
                 }
             }

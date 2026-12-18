@@ -2,6 +2,13 @@
 
 Decisions and findings, newest first. Commit messages hold the why of each change; this file holds what is decided or measured outside one change.
 
+## 2026-12-18
+
+- Checks of the open shakedown items and the never-tried lists: docs/CHECKS_2026-12-18.md, worst first, with what was fixed after (owner's word "Fix rough edges", then "Start fixing issues").
+- Moss reads "one full-page panel" and a comic look with no other words as a page of panels; "single illustration, no panels, no borders" with no "Panel 1" line gave one picture on every seed tried (3 of 3 for the cover wordings, 3 of 3 for Style Lab). With nothing described at all it still drew panels.
+- An app task spawned from a menu or a Settings window is dropped when that window closes: start long work in a lasting scope (`ui.<signal>.origin_scope()`), as backup now does.
+- `use_asset_handler` in a tree that Reload remounts loses its handler (new tree registers, old tree's cleanup removes by name): register once with `register_asset_handler` instead.
+
 ## 2026-12-17
 
 - **Shakedown** (owner: "Begin then with all of these"): findings in `docs/SHAKEDOWN_2026-12-17.md`, worst first. Owner then: "Fix biggest issues". Fixed and run in the test copy on branch `shakedown-2026-12-17`: both breaks (Make a character over the open character: new Miso opened as new, Mr Tanaka's file unchanged, a change to Mr Tanaka still went into him; Page setup confirm with the tab changed under it: closed, app up, a normal confirm still applies), art finished after the app closed (app killed mid-run, Page 2 went from 2 renders to 3 on the next open; a run ComfyUI does not know gives "1 art run stopped when the app closed"), the 60-page comic (the question about page 30 answered in 33 s, was a memory error), Edit on a lettered take, the stale Cast list, Style Lab in a new comic, the one-outfit rule and the second reference picture (turned down, nothing drawn). Not fixed from the list: Moss grids for one picture, the empty thought balloon, duplicate @ names, the Assistant at 1280 wide, and the rough items.

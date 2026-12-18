@@ -155,7 +155,7 @@ pub fn ImportScript(
                             inspect();
                         }
                     }
-                    p { class: "comic-note", "Start with Issue: and a title. An optional Format: line (page, strip, tall scroll, square, landscape) sets the page shape, and Reading: right to left numbers each tier from the right. A Chapter: line just before a Page starts a chapter there. Then Page 1 (or PAGE ONE) and Panel 1 headings, each panel’s shot on the heading line or the line below. Under a panel: Speaker: dialogue, Caption:, SFX:. Add [thought] or [radio] after a speaker’s name. The preview follows as you type." }
+                    p { class: "comic-note", "Start with Issue: (or Title:) and the comic's title. An optional Format: line (page, strip, tall scroll, square, landscape) sets the page shape, and Reading: right to left numbers each tier from the right. A Chapter: line just before a Page starts a chapter there. Then Page 1 (or PAGE ONE) and Panel 1 headings, each panel’s shot on the heading line or the line below. Under a panel: Speaker: dialogue, Caption:, SFX:. Add [thought] or [radio] after a speaker’s name. The preview follows as you type." }
                     if !error.read().is_empty() {
                         p { class: "comic-import-error", role: "alert", "{error}" }
                     }
@@ -169,12 +169,17 @@ pub fn ImportScript(
                         let layout = &page.layout;
                         let order = layout.reading_order();
                         let script_pages: Vec<String> = script.pages.iter().map(|p| p.name.clone()).collect();
+                        let chapters = match script.pages.iter().filter(|p| !p.chapter.is_empty()).count() {
+                            0 => String::new(),
+                            1 => " · 1 chapter".to_string(),
+                            n => format!(" · {n} chapters"),
+                        };
                         let into = into_open().unwrap_or(into_open_first(script, in_comic, waiting.as_ref()));
                         let spots: Vec<String> = open_comic.as_ref().map(|(_, _, _, existing)| spot_values(&script, existing, &picked.read())).unwrap_or_default();
                         let becomes = open_comic.as_ref().map(|(_, _, _, existing)| becomes(&script_pages, existing, &spots)).unwrap_or_default();
                         rsx! {
                         h4 { "{script.title}" }
-                        p { class: "comic-note", "{pages} pages · {panels} panels" }
+                        p { class: "comic-note", "{pages} pages · {panels} panels{chapters}" }
                         if let Some((_, _, title, existing)) = open_comic.clone() {
                             div { class: "comic-import-target",
                                 label { r#for: "comicImportInto", "Put it in" }
@@ -228,7 +233,9 @@ pub fn ImportScript(
                                 id: "comicScriptPreviewPage", class: "comic-select", aria_label: "Preview page",
                                 onchange: move |event| { if let Ok(index) = event.value().parse() { selected.set(index); } },
                                 for (index, candidate) in script.pages.iter().enumerate() {
-                                    option { value: "{index}", selected: index == selected(), "{candidate.name}" }
+                                    option { value: "{index}", selected: index == selected(),
+                                        if candidate.chapter.is_empty() { "{candidate.name}" } else { "{candidate.name} · starts {candidate.chapter}" }
+                                    }
                                 }
                             }
                             // Another page at the end of the script, to fill in.
@@ -244,6 +251,9 @@ pub fn ImportScript(
                                 Icon { name: "plus" }
                                 " Blank page"
                             }
+                        }
+                        if !page.chapter.is_empty() {
+                            p { class: "comic-chapter-head", "{page.chapter}" }
                         }
                         div { class: "comic-script-sheet", aria_hidden: "true",
                             for (number, &index) in order.iter().enumerate() {
