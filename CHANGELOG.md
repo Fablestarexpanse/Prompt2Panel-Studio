@@ -68,12 +68,12 @@ All notable changes to Prompt2Panel are documented in this file.
 - **Assistant: Generate stopped with Cancel run** was told to the model as a new render.
 - **Assistant: Undo after a revise and a redraw** took back the redraw's switch to panel by panel and left the shot. It now goes back past that to the shot.
 - **Assistant: a page with its own Prompt sent** was drawn from those words after a step changed its shots, with no word to the model or the user. The step's row now says so.
-- **Assistant: closing the Comic view while a step ran** left the Assistant waiting for ever. It now says the result is not known.
+- **Assistant: closing the Comic view while a step ran** (the Workflow view, another comic) left its card showing Running for ever, with nothing in the chat. The chat being left now gets a row saying so, and a ComfyUI run it started keeps its picture.
 - **Assistant: Resend** after steps had run took their rows away and left their changes. It is now refused with the reason.
 - **Assistant: Wears**: told that a script with no Wears line puts the usual outfit back, when on a written page it keeps what the page has them wear. The rule now says that.
 - **Assistant: replies showed Markdown marks** (`**`, backticks, `#` headings) as typed.
 - **Assistant: words changed, nothing drawn**: it said it was done after changing a page's shots. It now proposes generating or redrawing first.
-- **Characters: a renamed character lost its @ name**: shots written `@pip` named nobody once Pip was renamed Pippa. A saved character keeps its @ name on rename.
+- **Characters: a renamed character lost its @ name**: shots written `@pip` named nobody once Pip was renamed Pippa. A saved character keeps its @ name on rename, and its @ name box shows it after Save.
 - **Write a new comic wrote its story into the open comic**: it was always told the open comic's pages, so a new story came back as `Issue: <the open comic>` with Place lines, refused as a new comic or added as a second cover. It is no longer told, and its script is offered as a new comic unless the open comic is still empty.
 - **Show it the page ticked itself** on words like "look", "picture" or "start", and then turned a new comic into a revision of the open page. Only you tick it, and it shows only with Revise the open page, where it works.
 - **A step the Assistant could not use vanished without a word**: the answer promised a step and left nothing to press. It now says why, with Try again.

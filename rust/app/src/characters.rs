@@ -359,6 +359,8 @@ fn save(mut ui: Ui) -> bool {
             None => b.characters.push(current.clone()),
         }
         b.current = current;
+        // A kept @ name (a rename) shows in its box.
+        b.form[13] = form[13].clone();
         if moved && b.library_folder.is_some() {
             b.library_folder = Some(project);
         }

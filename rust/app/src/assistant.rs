@@ -257,7 +257,25 @@ pub(crate) fn follow_comic(mut ui: Ui, comic: Option<String>) {
     let library = ui.data.peek().clone();
     let mut a = ui.assistant.write();
     if a.chat_comic == comic { return }
-    if a.busy { a.halt(); a.status = String::new(); }
+    if a.busy {
+        // A step running in the Comic view goes with it (leaving for the
+        // Workflow view, or another comic). Its card showed Running for
+        // ever and the chat said nothing; now its row says so, in the
+        // chat being left, saved before another is shown.
+        let running = a.running.and_then(|i| match a.turns.get(i) { Some(Turn::Reply(reply)) => reply.step.clone(), _ => None });
+        if let Some(step) = running {
+            let outcome = Err("The Comic view was closed while this step ran, so what came of it is not known. A ComfyUI run it started goes on and keeps its picture: open the page to see.".to_string());
+            let told = assistant::step_result(&step, &outcome);
+            a.turns.push(Turn::Step { title: step.title(), outcome, told, step: Some(step) });
+            let turns = a.turns.clone();
+            drop(a);
+            save_chat(ui, &turns);
+            a = ui.assistant.write();
+        }
+        a.halt();
+        a.running = None;
+        a.status = String::new();
+    }
     a.reviewing = None;
     a.left_out = 0;
     a.turns = comic.as_ref()
@@ -1624,11 +1642,6 @@ fn start(mut ui: Ui, step: assistant::Step, index: usize) {
                 tokio::time::sleep(Duration::from_millis(300)).await;
                 if ui.assistant.peek().run != run {
                     return;
-                }
-                // The Comic view runs the step: closed, it is gone with it,
-                // and this waited for ever.
-                if !*ui.comic_view.peek() {
-                    break Err("The Comic view was closed while the step ran, so what came of it is not known. Open the page to see.".into());
                 }
                 let done = ui.agent_done.peek().clone();
                 if let Some((r, outcome)) = done.filter(|(r, _)| *r == run) {
