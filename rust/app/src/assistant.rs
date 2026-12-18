@@ -50,6 +50,11 @@ pub struct Reply {
     step: Option<assistant::Step>,
     /// Its card waits for Go, Skip or Stop.
     step_open: bool,
+    /// An answer of "Make a character": `script` is the character's sheet.
+    character: bool,
+    /// The character open in Characters when it was asked about: Open in
+    /// Characters fills that one in. None: a new character.
+    for_character: Option<String>,
 }
 
 /// The `task` that checks the open page's render against its script.
@@ -60,6 +65,9 @@ const REVISE: &str = "revise page";
 
 /// The `task` that works on the open comic one step at a time.
 const STEPS: &str = "step by step";
+
+/// The `task` that writes a character, for Characters.
+const CHARACTER: &str = "make character";
 
 #[derive(Clone, Default)]
 pub struct Assistant {
@@ -104,12 +112,29 @@ pub struct Assistant {
     show_page: bool,
     /// The turn whose step is running now.
     running: Option<usize>,
+    /// A run to the end that is on: steps are run without a Go.
+    to_end: Option<assistant::Run>,
+    /// The check list before a run to the end, open on a step card.
+    run_setup: Option<RunSetup>,
+}
+
+/// What a run to the end is started with, chosen on its step card.
+#[derive(Clone, Copy, PartialEq)]
+struct RunSetup {
+    /// The turn whose card it is on.
+    index: usize,
+    lettering: assistant::RunLettering,
+    checks: bool,
+    max_art: usize,
+    max_steps: usize,
+    /// Each character the run makes gets a reference picture.
+    pictures: bool,
 }
 
 impl Default for Reply {
     fn default() -> Reply {
         Reply { text: String::new(), script: String::new(), check: Ok(String::new()), retries: 0, layouts_dropped: 0,
-            imported: false, page: None, note: false, step: None, step_open: false }
+            imported: false, page: None, note: false, step: None, step_open: false, character: false, for_character: None }
     }
 }
 
@@ -284,6 +309,8 @@ impl Assistant {
         self.run += 1;
         self.busy = false;
         self.partial.clear();
+        self.to_end = None;
+        self.run_setup = None;
     }
 
     pub fn load(data: &std::path::Path) -> Assistant {
@@ -804,6 +831,9 @@ fn send(mut ui: Ui, text: String) -> bool {
     // (the task list starts afresh when the app does; the chat does not).
     let follow_up = *ui.comic_view.peek() && text.trim().is_empty() && matches!(ui.assistant.peek().turns.last(), Some(Turn::Step { .. }));
     let stepping = (chosen == STEPS && *ui.comic_view.peek()) || follow_up;
+    // Make a character: the one open in Characters is worked on, if any.
+    let making = chosen == CHARACTER && !stepping;
+    let open_character = if making { crate::characters::open_sheet(ui) } else { None };
     // Shown the page: the model sees the picture on screen and revises the page.
     let looking = !checking && !stepping && *ui.comic_view.peek() && ui.assistant.peek().show_page;
     let shown = ui.assistant.peek().shown.clone();
@@ -894,6 +924,11 @@ fn send(mut ui: Ui, text: String) -> bool {
                     reply.step_open = false;
                 }
             }
+            // Words of the user's take over from a run to the end.
+            if let Some(run) = a.to_end.take() {
+                a.turns.push(Turn::Step { title: "Run to the end".into(), outcome: Err(format!("Stopped: you wrote a message. {}", run.summary())), told: String::new(), step: None });
+            }
+            a.run_setup = None;
             a.turns.push(Turn::User(text));
         }
         // The Cast list folds away once a message goes: it is a choice made
@@ -906,9 +941,17 @@ fn send(mut ui: Ui, text: String) -> bool {
         a.failed = false;
         let mut instructions = if checking {
             assistant::render_check_instructions(&page_script, lettered)
+        } else if making {
+            let taken: Vec<String> = p2p_core::characters::load(&ui.data.peek()).iter()
+                .filter(|c| open_character.as_ref().is_none_or(|(id, _)| id != c.id()))
+                .map(|c| c.get("name").trim().to_string()).filter(|n| !n.is_empty()).collect();
+            assistant::character_instructions(open_character.as_ref().map(|(_, sheet)| sheet.as_str()), &taken)
         } else if stepping {
-            let (note, no_look) = steps_note(&ui.data.peek(), &a.cast);
+            let (mut note, no_look) = steps_note(&ui.data.peek(), &a.cast);
             a.no_look = no_look;
+            if let Some(run) = &a.to_end {
+                note.push_str(&assistant::run_note(run));
+            }
             note
         } else {
             rules + &assistant::library_note(&cast, &look) + &open_comic + &page_casts
@@ -920,12 +963,19 @@ fn send(mut ui: Ui, text: String) -> bool {
             }
         }
         let mut messages = vec![Message { role: "system", content: instructions, image: None }];
-        messages.extend(a.turns.iter().filter_map(|turn| match turn {
-            Turn::User(text) => Some(Message { role: "user", content: text.clone(), image: None }),
-            Turn::Reply(reply) => Some(Message { role: "assistant", content: reply.text.clone(), image: None }),
-            Turn::Step { told, .. } => Some(Message { role: "user", content: told.clone(), image: None }),
+        // (the user wrote it, the message)
+        let said: Vec<(bool, Message)> = a.turns.iter().filter_map(|turn| match turn {
+            Turn::User(text) => Some((true, Message { role: "user", content: text.clone(), image: None })),
+            Turn::Reply(reply) => Some((false, Message { role: "assistant", content: reply.text.clone(), image: None })),
+            // A row the model is told nothing of: a run's summary.
+            Turn::Step { told, .. } if told.is_empty() => None,
+            Turn::Step { told, .. } => Some((false, Message { role: "user", content: told.clone(), image: None })),
             Turn::Problem(_) => None,
-        }));
+        }).collect();
+        // A run to the end sends the request and the newest results only:
+        // the comic's state is in the instructions, told afresh each time.
+        let keep: Option<Vec<usize>> = a.to_end.is_some().then(|| assistant::run_window(&said.iter().map(|(typed, _)| *typed).collect::<Vec<_>>(), assistant::RUN_MEMORY));
+        messages.extend(said.into_iter().enumerate().filter(|(i, _)| keep.as_ref().is_none_or(|keep| keep.contains(i))).map(|(_, (_, message))| message));
         // The picture goes with the newest words only.
         if let Some(last) = messages.iter_mut().rev().find(|m| m.role == "user") {
             last.image = picture;
@@ -1015,7 +1065,25 @@ fn send(mut ui: Ui, text: String) -> bool {
             };
             if checking {
                 let script = assistant::without_thinking(&text).trim().to_string();
-                break Turn::Reply(Reply { text, script, check: Ok(String::new()), retries: 0, layouts_dropped: 0, imported: false, page: None, note: true, step: None, step_open: false });
+                break Turn::Reply(Reply { text, script, check: Ok(String::new()), retries: 0, layouts_dropped: 0, imported: false, page: None, note: true, step: None, step_open: false, character: false, for_character: None });
+            }
+            if making {
+                let sheet = assistant::script_in(&text);
+                let form = p2p_core::characters::form_from_sheet("", &sheet);
+                let fields = p2p_core::characters::described(&form);
+                if (fields == 0 || form[0].trim().is_empty()) && retries < 1 {
+                    retries += 1;
+                    messages.push(Message { role: "assistant", content: text, image: None });
+                    messages.push(Message { role: "user", content: "Write the character as Label: value lines (Name, Gender, Age, Body, Hair, Eyes, Clothing…) in a fenced text block.".into(), image: None });
+                    say(ui, "No character in the answer. Asking again…", false);
+                    continue;
+                }
+                let check = if fields == 0 || form[0].trim().is_empty() {
+                    Err("no character in the answer: a Name line and at least one of Body, Hair, Eyes, Clothing".to_string())
+                } else {
+                    Ok(format!("{} \u{00b7} @{}", form[0].trim(), p2p_core::characters::handle_of_form(&form)))
+                };
+                break Turn::Reply(Reply { text, script: sheet, check, retries, character: true, for_character: open_character.as_ref().map(|(id, _)| id.clone()), note: false, ..Reply::default() });
             }
             if stepping {
                 // One step an answer: what a model writes after its first
@@ -1025,8 +1093,17 @@ fn send(mut ui: Ui, text: String) -> bool {
                 // A shot with an @ name nobody has is sent back like a bad
                 // line; so is a page script the importer cannot read.
                 let step = assistant::step_in(&text).map(|read| read.and_then(|step| step_problem(ui, &step).map(|()| step)));
+                // A character written out with no step line under it.
+                let step = step.or_else(|| {
+                    let form = p2p_core::characters::form_from_sheet("", &assistant::script_in(&text));
+                    (!form[0].trim().is_empty() && p2p_core::characters::described(&form) > 0).then(|| {
+                        Err(format!("the character {} has no step line under it: end with Step: character {}", form[0].trim(), form[0].trim()))
+                    })
+                });
+                // In a run to the end nobody is there to ask again: one more try.
+                let tries = if ui.assistant.peek().to_end.is_some() { 2 } else { 1 };
                 let step = match step {
-                    Some(Err(problem)) if retries < 1 => {
+                    Some(Err(problem)) if retries < tries => {
                         retries += 1;
                         messages.push(Message { role: "assistant", content: text, image: None });
                         messages.push(Message { role: "user", content: assistant::step_refusal(&problem), image: None });
@@ -1040,7 +1117,7 @@ fn send(mut ui: Ui, text: String) -> bool {
                     .filter(|line| !line.trim().trim_matches(|c| c == '*' || c == '`').trim().to_lowercase().starts_with("step:"))
                     .collect::<Vec<_>>().join("\n").trim().to_string();
                 let step_open = step.as_ref().is_some_and(|step| *step != assistant::Step::Done);
-                break Turn::Reply(Reply { text, script: said, note: true, step, step_open, ..Reply::default() });
+                break Turn::Reply(Reply { text, script: said, note: true, step, step_open, retries, ..Reply::default() });
             }
             let (script, layouts_dropped) = assistant::without_bad_layouts(&assistant::script_in(&text));
             let check = check(&script, revising.as_ref().map(|(_, panels, _)| *panels));
@@ -1051,7 +1128,7 @@ fn send(mut ui: Ui, text: String) -> bool {
                 say(ui, format!("The importer refused the script ({problem}). Asking for a fix, try {retries} of {}…", assistant::SCRIPT_RETRIES), false);
                 continue;
             }
-            break Turn::Reply(Reply { text, script, check, retries, layouts_dropped, imported: false, page: revising.as_ref().map(|(id, ..)| id.clone()), note: false, step: None, step_open: false });
+            break Turn::Reply(Reply { text, script, check, retries, layouts_dropped, imported: false, page: revising.as_ref().map(|(id, ..)| id.clone()), note: false, step: None, step_open: false, character: false, for_character: None });
         };
         let mut a = ui.assistant.write();
         a.failed = matches!(turn, Turn::Problem(_));
@@ -1065,6 +1142,9 @@ fn send(mut ui: Ui, text: String) -> bool {
         if let Some((address, model)) = unload_after {
             let _ = tokio::task::spawn_blocking(move || unload(&address, &model, Duration::from_secs(30))).await;
         }
+        // A run to the end goes on with the step just proposed, once the
+        // card is free for the image model.
+        run_on(ui);
     });
     true
 }
@@ -1093,6 +1173,9 @@ fn resend(mut ui: Ui) {
 fn stop(mut ui: Ui) {
     if ui.assistant.peek().running.is_some() && ui.gen.peek().busy() {
         crate::generate::cancel(ui);
+    }
+    if ui.assistant.peek().to_end.is_some() {
+        run_end(ui, Err("you pressed Stop".into()));
     }
     let mut a = ui.assistant.write();
     // A stopped answer leaves its model loaded on the server: with "unload
@@ -1154,47 +1237,74 @@ fn steps_note(library: &std::path::Path, chosen: &[String]) -> (String, bool) {
     }).collect();
     let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
     let at = pages.iter().position(|page| page.id() == open.id()).map(|i| comic::step_number(&names, i));
-    let mut cast: Vec<(String, String, String)> = Vec::new();
-    // Who has an @ name: everyone on a page's cast, and everyone ticked
-    // under Cast in the panel.
+    let cast: Vec<(String, String, String)> = given_cast(&pages, &people, chosen).into_iter()
+        .map(|c| (p2p_core::characters::handle(c), c.get("name").trim().to_string(), comic::sheet(c)))
+        .collect();
+    let style = comic::load_comic(&data).style;
+    (assistant::step_instructions(&title, &style, &cast, &states, at), style.trim().is_empty())
+}
+
+/// Who the step-by-step model is given an @ name for: everyone on a page's
+/// cast, and everyone ticked under Cast in the panel. Its steps may name
+/// only these: another library character with a fitting @ name is not
+/// theirs to draw (a made-up "@bolt" found somebody's robot owl).
+fn given_cast<'a>(pages: &[p2p_core::comic::Page], people: &'a [p2p_core::characters::Character], chosen: &[String]) -> Vec<&'a p2p_core::characters::Character> {
+    let mut given: Vec<&p2p_core::characters::Character> = Vec::new();
     let ids = pages.iter().flat_map(|page| page.cast.iter().map(|k| k.id.as_str())).chain(chosen.iter().map(String::as_str));
     for c in ids.filter_map(|id| people.iter().find(|c| c.id() == id)) {
         let handle = p2p_core::characters::handle(c);
-        if !handle.is_empty() && !cast.iter().any(|(h, ..)| *h == handle) {
-            cast.push((handle, c.get("name").trim().to_string(), comic::sheet(c)));
+        if !handle.is_empty() && !given.iter().any(|g| p2p_core::characters::handle(g) == handle) {
+            given.push(c);
         }
     }
-    let style = comic::load_comic(&data).style;
-    (assistant::step_instructions(&title, &style, &cast, &states, at), style.trim().is_empty())
+    given
+}
+
+/// `given_cast` for the comic open now.
+fn given_now(ui: Ui) -> Vec<p2p_core::characters::Character> {
+    let library = ui.data.peek().clone();
+    let people = p2p_core::characters::load(&library);
+    let pages = comic_projects::data_for(&library, &comic_projects::active(&library)).map(|data| p2p_core::comic::pages(&data)).unwrap_or_default();
+    let chosen = ui.assistant.peek().cast.clone();
+    given_cast(&pages, &people, &chosen).into_iter().cloned().collect()
 }
 
 /// Why a write or revise step cannot run as it is written: an @ name nobody
 /// has, or a page script the importer cannot read. Checked when the model
 /// proposes it and again on Go, after the user changed it on the card.
 fn step_problem(ui: Ui, step: &assistant::Step) -> Result<(), String> {
+    let given = given_now(ui);
     let unknown = |words: &str| {
-        let unknown = p2p_core::characters::mentioned(words, &p2p_core::characters::load(&ui.data.peek())).1;
+        let unknown = p2p_core::characters::mentioned(words, &given).1;
         if unknown.is_empty() { Ok(()) } else {
-            Err(format!("no character has the @ name {}; use only the @ names given", unknown.iter().map(|n| format!("@{n}")).collect::<Vec<_>>().join(", ")))
+            Err(format!("@{} is not one of the @ names given; use only those, or make a new character first (Step: character <Name>)", unknown.join(", @")))
         }
     };
     match step {
         assistant::Step::Revise { shot, .. } if shot.trim().is_empty() => Err("the new shot is empty".into()),
         assistant::Step::Revise { shot, .. } => unknown(shot),
-        assistant::Step::Wears { who, .. } if p2p_core::comic::wearer(who, &p2p_core::characters::load(&ui.data.peek())).is_none() =>
-            Err(format!("no character has the @ name @{who}; use only the @ names given")),
+        assistant::Step::Wears { who, .. } if p2p_core::comic::wearer(who, &given).is_none() =>
+            Err(format!("@{who} is not one of the @ names given; use only the @ names given")),
         assistant::Step::Write { script, .. } => {
             let parsed = comic_script::parse(&assistant::page_script(script)).map_err(|e| format!("the page's script cannot be read ({e})"))?;
             if parsed.pages.len() != 1 {
                 return Err(format!("a write step takes one page; the script has {}. Write one page, then the next in the next step", parsed.pages.len()));
             }
-            // A Wears line for somebody the library does not have.
-            let people = p2p_core::characters::load(&ui.data.peek());
-            if let Some((who, ..)) = parsed.pages[0].script_wears.iter().find(|(who, ..)| p2p_core::comic::wearer(who, &people).is_none()) {
+            // A Wears line for somebody it was not given.
+            if let Some((who, ..)) = parsed.pages[0].script_wears.iter().find(|(who, ..)| p2p_core::comic::wearer(who, &given).is_none()) {
                 return Err(format!("the Wears line names {who}, and no character has that @ name; use only the @ names given"));
             }
             unknown(&parsed.pages[0].texts.join("\n"))
         }
+        assistant::Step::Character { name, sheet } => character_problem(ui, &p2p_core::characters::form_from_sheet(name, sheet)),
+        // Pictures are drawn only of characters made for this comic: a
+        // shared library character is the user's to change.
+        assistant::Step::Picture { who } => match p2p_core::comic::wearer(who, &given) {
+            None => Err(format!("@{who} is not one of the @ names given; make them a character first")),
+            Some(c) if c.project_id() != comic_projects::active(&ui.data.peek()) =>
+                Err(format!("@{who} is a character of the user's library, not one made for this comic: draw pictures only of characters you made in this comic")),
+            Some(_) => Ok(()),
+        },
         _ => Ok(()),
     }
 }
@@ -1295,7 +1405,14 @@ fn start(mut ui: Ui, step: assistant::Step, index: usize) {
         None => {}
     }
     dioxus::core::Runtime::current().spawn(ui.assistant.origin_scope(), async move {
-        let outcome = if *ui.comic_view.peek() {
+        let outcome = if let assistant::Step::Character { name, sheet } = &step {
+            make_character(ui, name, sheet)
+        } else if let assistant::Step::Picture { who } = &step {
+            match p2p_core::comic::wearer(who, &given_now(ui)).map(|c| c.id().to_string()) {
+                Some(id) => crate::characters::make_reference(ui, &id).await,
+                None => Err(format!("No character has the @ name @{who}.")),
+            }
+        } else if *ui.comic_view.peek() {
             ui.agent_done.set(None);
             ui.agent_step.set(Some((run, step.clone())));
             loop {
@@ -1325,7 +1442,10 @@ fn start(mut ui: Ui, step: assistant::Step, index: usize) {
             (_, true) => "The user pressed the button to run this step again.\n",
             _ => "",
         };
-        let told = format!("{pressed}{}", assistant::step_result(&step, &outcome));
+        // A run to the end counts the step; a failed one ends the run.
+        let ended = ui.assistant.write().to_end.as_mut().and_then(|run| run.ran(&step, &outcome));
+        let told = format!("{pressed}{}{}", assistant::step_result(&step, &outcome),
+            if ended.is_some() { "\nThe run to the end has stopped here: steps wait for the user's Go again." } else { "" });
         {
             let mut a = ui.assistant.write();
             a.busy = false;
@@ -1335,8 +1455,205 @@ fn start(mut ui: Ui, step: assistant::Step, index: usize) {
             a.status = String::new();
             a.turns.push(Turn::Step { title: step.title(), outcome, told, step: Some(step.clone()) });
         }
-        send(ui, String::new());
+        // Tried again from the step's row; the Assistant is asked what to do, as after any failed step.
+        if let Some(why) = ended {
+            run_end(ui, Err(why));
+        }
+        // The summary row is the newest turn then; the model is asked all the same.
+        ask_next(ui);
     });
+}
+
+/// Open in Characters on a "Make a character" answer.
+fn put_in_editor(ui: Ui, index: usize) {
+    let Some((sheet, onto)) = (match ui.assistant.peek().turns.get(index) {
+        Some(Turn::Reply(reply)) => Some((reply.script.clone(), reply.for_character.clone())),
+        _ => None,
+    }) else { return };
+    crate::characters::fill_editor(ui, &p2p_core::characters::form_from_sheet("", &sheet), onto.as_deref());
+}
+
+/// Save on a "Make a character" answer: kept with the open comic, as the
+/// character step does it, and ticked under Cast.
+fn save_character(mut ui: Ui, index: usize) {
+    let Some(sheet) = (match ui.assistant.peek().turns.get(index) {
+        Some(Turn::Reply(reply)) if !reply.imported => Some(reply.script.clone()),
+        _ => None,
+    }) else { return };
+    match make_character(ui, "", &sheet) {
+        Ok(_) => {
+            if let Some(Turn::Reply(reply)) = ui.assistant.write().turns.get_mut(index) {
+                reply.imported = true;
+            }
+            let form = p2p_core::characters::form_from_sheet("", &sheet);
+            ui.toast("success", format!("{} is saved in Characters, with this comic, as @{}.", form[0].trim(), p2p_core::characters::handle_of_form(&form)));
+        }
+        Err(why) => ui.toast("error", format!("Not saved: {why}.")),
+    }
+}
+
+/// The character step: saved with the open comic and ticked under Cast.
+fn make_character(mut ui: Ui, name: &str, sheet: &str) -> Result<String, String> {
+    let form = p2p_core::characters::form_from_sheet(name, sheet);
+    character_problem(ui, &form)?;
+    let made = crate::characters::save_made(ui, &form)?;
+    let handle = p2p_core::characters::handle_of_form(&form);
+    let mut a = ui.assistant.write();
+    if !a.cast.iter().any(|id| id == made.id()) {
+        a.cast.push(made.id().to_string());
+    }
+    Ok(format!("{} is saved to Characters with this comic and ticked under Cast as @{handle}. Write them as @{handle} in shots.", form[0].trim()))
+}
+
+/// Why a character the model wrote cannot be saved: a name or @ name
+/// somebody has, or nothing that can be drawn.
+fn character_problem(ui: Ui, form: &p2p_core::characters::Form) -> Result<(), String> {
+    let name = form[0].trim();
+    if name.is_empty() {
+        return Err("the character has no name".into());
+    }
+    if p2p_core::characters::described(form) == 0 {
+        return Err("the character has no fields that say how they look (Body, Hair, Eyes, Clothing…)".into());
+    }
+    let people = p2p_core::characters::load(&ui.data.peek());
+    let given = given_now(ui);
+    let handle = p2p_core::characters::handle_of_form(form);
+    let ours = |c: &p2p_core::characters::Character| given.iter().any(|g| g.id() == c.id());
+    // Somebody of this comic: written by @ name. Somebody else of the
+    // user's library with that name: this one needs another.
+    if let Some(same) = people.iter().find(|c| c.get("name").trim().eq_ignore_ascii_case(name)) {
+        return Err(if ours(same) {
+            format!("{name} is in this comic already, as @{}: write them by that @ name, with no character step", p2p_core::characters::handle(same))
+        } else {
+            format!("{name} is the name of somebody else in the user's library, who is not in this comic: give this character another name and @ name")
+        });
+    }
+    if let Some(other) = people.iter().find(|c| p2p_core::characters::handle(c) == handle) {
+        return Err(if ours(other) {
+            format!("@{handle} is {} of this comic already: give this character another @ name line", other.get("name").trim())
+        } else {
+            format!("@{handle} is the @ name of {}, somebody else in the user's library, who is not in this comic: give this character another @ name line", other.get("name").trim())
+        });
+    }
+    Ok(())
+}
+
+/// Ask the model for its next step, after a step's row (and, when a run to
+/// the end stopped on it, the run's summary row).
+fn ask_next(ui: Ui) {
+    if matches!(ui.assistant.peek().turns.last(), Some(Turn::Step { .. })) {
+        send(ui, String::new());
+    }
+}
+
+/// Run to the end on a step card: its check list opens on the card.
+fn run_setup(mut ui: Ui, index: usize) {
+    // Whether the comic has a look, as it is now (not as of the last message).
+    let library = ui.data.peek().clone();
+    let no_look = comic_projects::data_for(&library, &comic_projects::active(&library))
+        .is_some_and(|data| p2p_core::comic::load_comic(&data).style.trim().is_empty());
+    let mut a = ui.assistant.write();
+    if a.busy || a.to_end.is_some() {
+        return;
+    }
+    a.no_look = no_look;
+    // Checks are offered when the chosen model is known to see pictures.
+    let sees = a.looked.get(&p2p_core::comfy::base(&a.settings.address)).and_then(|answer| answer.as_ref().ok())
+        .and_then(|models| models.iter().find(|m| m.id == a.settings.model)).and_then(|m| m.vision) == Some(true);
+    a.run_setup = Some(RunSetup { index, lettering: assistant::RunLettering::Hand, checks: sees, max_art: 3, max_steps: 80, pictures: false });
+}
+
+/// Start on the check list: the run begins with the card it is on.
+fn run_begin(mut ui: Ui) {
+    let index = {
+        let mut a = ui.assistant.write();
+        let Some(setup) = a.run_setup.take() else { return };
+        if a.busy || !matches!(a.turns.get(setup.index), Some(Turn::Reply(Reply { step_open: true, .. }))) {
+            return;
+        }
+        let mut run = assistant::Run::new(setup.lettering, setup.checks, setup.max_art, setup.max_steps);
+        run.pictures = setup.pictures;
+        a.to_end = Some(run);
+        setup.index
+    };
+    run_card(ui, index);
+}
+
+/// A run to the end, after the model answered: go on with its newest
+/// answer, or end the run when the model could not be asked.
+fn run_on(ui: Ui) {
+    let (index, failed) = {
+        let a = ui.assistant.peek();
+        if a.to_end.is_none() || a.busy {
+            return;
+        }
+        match a.turns.last() {
+            Some(Turn::Reply(_)) => (a.turns.len() - 1, None),
+            Some(Turn::Problem(why)) => (0, Some(format!("the Assistant's model could not be asked ({})", why.trim_end_matches('.')))),
+            _ => return,
+        }
+    };
+    match failed {
+        Some(why) => run_end(ui, Err(why)),
+        None => run_card(ui, index),
+    }
+}
+
+/// A run to the end and the answer at `index`: run the step it proposed,
+/// tell the model why not, or end the run.
+fn run_card(mut ui: Ui, index: usize) {
+    use assistant::RunNext;
+    let (step, next) = {
+        let a = ui.assistant.peek();
+        let (Some(run), Some(Turn::Reply(reply))) = (a.to_end.as_ref(), a.turns.get(index)) else { return };
+        // Its card was answered by hand meanwhile.
+        if a.busy || (reply.step.as_ref().is_some_and(|step| *step != assistant::Step::Done) && !reply.step_open) {
+            return;
+        }
+        let drops = match &reply.step {
+            Some(assistant::Step::Write { page, script }) => write_lettering(ui, *page, script).is_some_and(|(warn, _)| warn),
+            _ => false,
+        };
+        (reply.step.clone(), run.next(reply.step.as_ref(), drops))
+    };
+    match next {
+        RunNext::Go(step) => {
+            if let Some(Turn::Reply(reply)) = ui.assistant.write().turns.get_mut(index) {
+                reply.step = Some(step.clone());
+                reply.step_open = false;
+            }
+            start(ui, step, index);
+        }
+        RunNext::Tell(told) => {
+            {
+                let mut a = ui.assistant.write();
+                if let Some(run) = a.to_end.as_mut() {
+                    run.turned_down += 1;
+                }
+                if let Some(Turn::Reply(reply)) = a.turns.get_mut(index) {
+                    reply.step_open = false;
+                }
+                let title = step.map_or_else(String::new, |step| step.title());
+                a.turns.push(Turn::Step { title, outcome: Err("Not run in a run to the end.".into()), told, step: None });
+            }
+            send(ui, String::new());
+        }
+        RunNext::Stop(why) => run_end(ui, Err(why)),
+        RunNext::Finished => run_end(ui, Ok(())),
+    }
+}
+
+/// End a run to the end: a row in the chat says what it did and why it
+/// stopped. The model is not told (the row's `told` is empty).
+fn run_end(mut ui: Ui, outcome: Result<(), String>) {
+    let mut a = ui.assistant.write();
+    let Some(run) = a.to_end.take() else { return };
+    let summary = run.summary();
+    let outcome = match outcome {
+        Ok(()) => Ok(format!("Finished. {summary}")),
+        Err(why) => Err(format!("Stopped: {why}. {summary}")),
+    };
+    a.turns.push(Turn::Step { title: "Run to the end".into(), outcome, told: String::new(), step: None });
 }
 
 /// Skip on a step card: the model is told, and proposes another.
@@ -1538,6 +1855,7 @@ fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy:
             match reply.step.as_mut() {
                 Some(Step::Revise { shot, .. }) => *shot = words,
                 Some(Step::Write { script, .. }) => *script = words,
+                Some(Step::Character { sheet, .. }) => *sheet = words,
                 _ => {}
             }
         }
@@ -1548,9 +1866,19 @@ fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy:
         Step::Write { page, script } if open => write_lettering(ui, *page, script),
         _ => None,
     };
+    // Run to the end: its check list, open on this card.
+    let setup = ui.assistant.read().run_setup.filter(|setup| open && setup.index == index);
+    let to_end = ui.assistant.read().to_end.is_some();
+    let mut set = move |change: &dyn Fn(&mut RunSetup)| {
+        if let Some(setup) = ui.assistant.write().run_setup.as_mut() {
+            change(setup);
+        }
+    };
     rsx! {
         div { class: if open { "assistant-step" } else { "assistant-step running" }, role: "group", aria_label: "{title}",
-            p { class: "assistant-step-top", if open { "Waiting for Go" } else { "Running" } }
+            // In a run to the end the card is not waiting for anyone: it
+            // runs as soon as the model's server lets go of the card.
+            p { class: "assistant-step-top", if open && to_end { "Next in the run" } else if open { "Waiting for Go" } else { "Running" } }
             b { class: "assistant-step-title", "{title}" }
             match step {
                 Step::Revise { shot, .. } if open => rsx! {
@@ -1560,6 +1888,15 @@ fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy:
                             oninput: move |e: FormEvent| change(e.value()) }
                     }
                     p { class: "assistant-step-what", "The other panels stay as they are. Undo puts it back." }
+                },
+                Step::Character { sheet, .. } if open => rsx! {
+                    p { class: "assistant-step-what", "{what}" }
+                    label { class: "assistant-step-what",
+                        "Change any line before Go:"
+                        textarea { class: "assistant-step-edit", rows: "8", spellcheck: "true", value: "{sheet}",
+                            aria_label: "The character, a field a line",
+                            oninput: move |e: FormEvent| change(e.value()) }
+                    }
                 },
                 Step::Write { script, .. } if open => rsx! {
                     p { class: "assistant-step-what", "{what}" }
@@ -1587,11 +1924,78 @@ fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy:
             if !progress.is_empty() {
                 p { class: "assistant-step-what", "{progress}" }
             }
+            if let Some(setup) = setup {
+                {
+                    use assistant::RunLettering as L;
+                    let gen = ui.gen.read();
+                    let a = ui.assistant.read();
+                    let comfy = gen.online == Some(true);
+                    let art = gen.workflow.is_some();
+                    let letterer = setup.lettering != L::Model || gen.lettering.is_some();
+                    let cast = a.cast.len();
+                    // (state, words): "ok", "warn" (the run goes on) or "bad" (it cannot start).
+                    let lines: Vec<(&str, String)> = vec![
+                        if comfy { ("ok", "ComfyUI answers.".into()) } else { ("bad", "ComfyUI does not answer. Start it, then open this again.".into()) },
+                        if art { ("ok", "An art workflow is chosen.".into()) } else { ("bad", "No art workflow is chosen: pick one on the Page tab, under Art.".into()) },
+                        if a.no_look { ("warn", "No look is set: pages are drawn in the image model's plain style.".into()) } else { ("ok", "The comic has a look.".into()) },
+                        if cast == 0 { ("warn", "Nobody is ticked under Cast: people are described in words in every shot.".into()) }
+                            else { ("ok", format!("{cast} character{} ticked under Cast.", if cast == 1 { "" } else { "s" })) },
+                        if letterer { ("ok", match setup.lettering { L::Hand => "Lettering is drawn as placed.", L::Model => "A lettering model is chosen.", L::None => "Lettering is left to you." }.into()) }
+                            else { ("bad", "No lettering model is chosen: pick one in the Lettering tab, or letter by hand.".into()) },
+                    ];
+                    let blocked = !(comfy && art && letterer);
+                    rsx! {
+                        div { id: "assistantRunSetup", class: "assistant-run-setup", role: "group", aria_label: "Run to the end",
+                            b { "Run to the end" }
+                            p { class: "assistant-step-what", "Runs this step and every step the Assistant proposes after it, with no Go, until it is done or something stops it. No page is approved: that stays yours." }
+                            ul { class: "assistant-run-checks",
+                                for (state, words) in lines {
+                                    li { class: "{state}", span { class: "assistant-run-mark", match state { "ok" => "\u{2713}", "warn" => "!", _ => "\u{2715}" } } "{words}" }
+                                }
+                            }
+                            label { class: "assistant-run-field", "Lettering"
+                                select { id: "assistantRunLettering", class: "comic-select",
+                                    onchange: move |e: FormEvent| { let v = e.value(); set(&|s| s.lettering = match v.as_str() { "model" => L::Model, "none" => L::None, _ => L::Hand }) },
+                                    option { value: "hand", selected: setup.lettering == L::Hand, "By hand" }
+                                    option { value: "model", selected: setup.lettering == L::Model, "With a model" }
+                                    option { value: "none", selected: setup.lettering == L::None, "None" }
+                                }
+                            }
+                            label { class: "comic-check", title: "After a page is drawn the Assistant looks at it and may redraw a panel, once. Needs an Assistant model that can see pictures; with one that cannot, the check step fails and the run stops there.",
+                                input { id: "assistantRunChecks", r#type: "checkbox", checked: setup.checks, onchange: move |e: FormEvent| { let on = e.checked(); set(&|s| s.checks = on) } }
+                                "Check each page"
+                            }
+                            label { class: "comic-check", title: "The Assistant makes a character for anyone the story has on more than one page. Ticked, each one is also drawn once from the front and kept as their reference picture: one ComfyUI run each.",
+                                input { id: "assistantRunPictures", r#type: "checkbox", checked: setup.pictures, onchange: move |e: FormEvent| { let on = e.checked(); set(&|s| s.pictures = on) } }
+                                "Draw a reference picture of each new character"
+                            }
+                            label { class: "assistant-run-field", "Art runs a page, at most"
+                                input { id: "assistantRunArt", class: "comic-input", r#type: "number", min: "1", max: "10", value: "{setup.max_art}",
+                                    oninput: move |e: FormEvent| if let Ok(n) = e.value().trim().parse::<usize>() { set(&|s| s.max_art = n.clamp(1, 10)) } }
+                            }
+                            label { class: "assistant-run-field", "Steps in all, at most"
+                                input { id: "assistantRunSteps", class: "comic-input", r#type: "number", min: "1", max: "500", value: "{setup.max_steps}",
+                                    oninput: move |e: FormEvent| if let Ok(n) = e.value().trim().parse::<usize>() { set(&|s| s.max_steps = n.clamp(1, 500)) } }
+                            }
+                            div { class: "assistant-step-btns",
+                                button { id: "assistantRunStart", class: "generate-btn primary", disabled: blocked || busy,
+                                    title: if blocked { "Put right the lines marked with a cross first" } else { "Start: this step runs now, and the rest follow" },
+                                    onclick: move |_| run_begin(ui), "Start the run" }
+                                button { class: "generate-btn", onclick: move |_| ui.assistant.write().run_setup = None, "Cancel" }
+                            }
+                        }
+                    }
+                }
+            }
             div { class: "assistant-step-btns",
-                if open {
+                if open && setup.is_none() && !to_end {
                     button { class: "generate-btn primary assistant-step-go", disabled: busy, title: "Run this step", onclick: move |_| go(ui, index), "Go" }
                     button { class: "generate-btn", disabled: busy, title: "Do not run it; the Assistant proposes another step", onclick: move |_| skip(ui, index), "Skip" }
                     button { class: "generate-btn assistant-step-stop", title: "Do not run it, and stop here", onclick: move |_| stop_steps(ui, index), "Stop" }
+                    button { id: "assistantRunToEnd", class: "generate-btn assistant-run-btn", disabled: busy,
+                        title: "Run this step and every step after it without pressing Go, until the Assistant is done or something stops it. A check list comes first.",
+                        onclick: move |_| run_setup(ui, index), "Run to the end\u{2026}" }
+                } else if open {
                 } else {
                     button { class: "generate-btn assistant-step-stop", title: "Stop the step that is running", onclick: move |_| stop(ui), "Stop" }
                 }
@@ -1681,6 +2085,7 @@ pub fn AssistantPanel() -> Element {
     let revising = a.task == REVISE && in_comic;
     let checking = a.task == CHECK && in_comic;
     let stepping = a.task == STEPS && in_comic;
+    let making = a.task == CHARACTER;
     let mut submit = move || {
         let text = draft.peek().clone();
         let wordless = ui.assistant.peek().task == CHECK;
@@ -1779,7 +2184,8 @@ pub fn AssistantPanel() -> Element {
                             drop(a);
                             new_chat(ui);
                         },
-                        option { value: "", selected: !revising && !checking && !stepping, "Write a new comic" }
+                        option { value: "", selected: !revising && !checking && !stepping && !making, "Write a new comic" }
+                        option { value: CHARACTER, selected: making, "Make a character" }
                         if in_comic {
                             option { value: REVISE, selected: revising, "Revise the open page" }
                             option { value: CHECK, selected: checking, "Check the page's render (vision model)" }
@@ -1787,7 +2193,7 @@ pub fn AssistantPanel() -> Element {
                         }
                     }
                 }
-                if !checking && !people.read().is_empty() {
+                if !checking && !making && !people.read().is_empty() {
                     details { id: "assistantCast", class: "assistant-cast",
                         summary {
                             if a.cast.is_empty() { "Cast: none chosen" } else { "Cast: {a.cast.len()} chosen" }
@@ -1929,6 +2335,12 @@ pub fn AssistantPanel() -> Element {
                                         }
                                         match &reply.check {
                                             Ok(_) if reply.note => rsx! {},
+                                            Ok(who) if reply.character => rsx! {
+                                                p { class: "assistant-check", "A character: {who}" }
+                                            },
+                                            Err(problem) if reply.character => rsx! {
+                                                p { class: "assistant-check failed", "{problem}" }
+                                            },
                                             Ok(size) => rsx! {
                                                 p { class: "assistant-check",
                                                     if reply.page.is_some() { "Reads as a revision: {size}" } else { "Reads as a script: {size}" }
@@ -1945,6 +2357,24 @@ pub fn AssistantPanel() -> Element {
                                         }
                                         div { class: "assistant-reply-actions",
                                             if reply.note {
+                                            } else if reply.character {
+                                                if reply.check.is_ok() {
+                                                    button {
+                                                        class: if reply.for_character.is_some() { "generate-btn primary" } else { "generate-btn" },
+                                                        title: if reply.for_character.is_some() { "Put these fields in the character open in Characters, unsaved: check them, then Save there" } else { "Open Characters with this character filled in, unsaved: check it, add pictures, then Save there" },
+                                                        onclick: move |_| put_in_editor(ui, index),
+                                                        "Open in Characters"
+                                                    }
+                                                    if reply.for_character.is_none() {
+                                                        button {
+                                                            class: "generate-btn primary",
+                                                            disabled: reply.imported,
+                                                            title: "Save this character with the open comic, as it is written, and tick them under Cast",
+                                                            onclick: move |_| save_character(ui, index),
+                                                            if reply.imported { "Saved" } else { "Save" }
+                                                        }
+                                                    }
+                                                }
                                             } else if reply.check.is_ok() && reply.page.is_some() {
                                                 button {
                                                     class: "generate-btn primary",
@@ -1999,6 +2429,13 @@ pub fn AssistantPanel() -> Element {
                         }
                     }
                 }
+                if let Some(run) = &a.to_end {
+                    div { id: "assistantRunBar", class: "assistant-run-bar", role: "status",
+                        b { "Running to the end" }
+                        span { "{run.progress()}" }
+                        button { class: "generate-btn assistant-step-stop", title: "End the run here; the step that is running is stopped", onclick: move |_| stop(ui), "Stop the run" }
+                    }
+                }
                 p {
                     id: "assistantStatus",
                     class: if a.failed { "generate-status failed" } else { "generate-status" },
@@ -2012,7 +2449,7 @@ pub fn AssistantPanel() -> Element {
                     textarea {
                         id: "assistantDraft",
                         aria_label: "Message to the assistant",
-                        placeholder: if stepping { "On page 2 panel 3, make the frozen face scream." } else if checking { "Optional: look only at the lettering." } else if revising { "Make the dialogue in panel 2 shorter." } else { "Two witches lose their cat in a flooded library. 2 pages." },
+                        placeholder: if making { "A grumpy retired lighthouse keeper, Scottish, in his seventies." } else if stepping { "On page 2 panel 3, make the frozen face scream." } else if checking { "Optional: look only at the lettering." } else if revising { "Make the dialogue in panel 2 shorter." } else { "Two witches lose their cat in a flooded library. 2 pages." },
                         rows: "2",
                         value: "{draft}",
                         oninput: move |e| {

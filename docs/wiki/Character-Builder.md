@@ -14,6 +14,10 @@ From here you can also duplicate or delete a character, copy its prompt, and exp
 
 From **Comic → Page → Cast**, **New character** opens this tab. Choose **Save and add to page** to save the character and add them to that page’s cast.
 
+## Ask the Assistant
+
+In the Assistant panel, choose **Make a character** in the **Task** list and describe who you want. Its answer can be saved with the open comic, or put in this editor unsaved with **Open in Characters**. With a character open here, the Assistant works on that one: ask it to fill in what is empty, or to change a field. See [Assistant](Assistant).
+
 ## Make a reference picture
 
 A character can be drawn in the open comic's look, so it looks the same in every panel. Under **Character images**, pick a view (**Front**, **Side**, **Back**, **Face close-up** or **Turnaround sheet**) and press **Make 4 tries**. A new or changed character is saved first, since the tries are drawn from what is saved.

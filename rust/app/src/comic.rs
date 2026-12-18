@@ -3270,7 +3270,8 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
         render_view.set(Some(true));
     };
     match step {
-        Step::Done => Ok(String::new()),
+        // Made in the Assistant panel: they have no page.
+        Step::Done | Step::Character { .. } | Step::Picture { .. } => Ok(String::new()),
         Step::Wears { who, outfit, .. } => {
             let people = p2p_core::characters::load(&ui.data.peek());
             let name = comic::wearer(&who, &people).map(|c| c.get("name").trim().to_string()).ok_or(format!("No character has the @ name @{who}."))?;
