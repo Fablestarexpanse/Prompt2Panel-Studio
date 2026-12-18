@@ -154,6 +154,7 @@ const HANDLES: [(&str, [bool; 4]); 8] = [
 
 #[component]
 pub fn ComicView() -> Element {
+    crate::dialogs::use_confirm_owner();
     let mut ui = use_context::<Ui>();
     use_render_assets(ui);
     // Pane widths dragged earlier (assets/splits.js).
@@ -520,6 +521,7 @@ fn ComicMenu(
     approved_pages: usize,
     total_pages: usize,
 ) -> Element {
+    crate::dialogs::use_confirm_owner();
     let PageStore { mut ui, scope, mut page, mut shared, mut names, mut rail_version, .. } = store;
     let open = move |p: Page| store.open(p);
     let page_names = move || store.page_names();
@@ -846,6 +848,7 @@ fn ComicMenu(
 /// page of the comic. A new page takes the shape of the page before it.
 #[component]
 fn ComicPageSetup(store: PageStore) -> Element {
+    crate::dialogs::use_confirm_owner();
     let PageStore { mut ui, scope, page, mut names, mut rail_version, .. } = store;
     rail_version.read();
     // A page added, duplicated or deleted changes the names: count again.
@@ -1162,6 +1165,19 @@ fn ComicHeader(
                             compare.set(None);
                             full_size.set(false);
                             edit_view.set(true);
+                            // Edit opens on art: a Fix on a lettered take paints
+                            // over its balloons and bakes them into the picture.
+                            let data = store.scope.peek().clone();
+                            let now = store.page.peek().clone();
+                            let all = comic::renders(&data, now.id());
+                            let lettered = |id: &str| all.iter().any(|r| r.id == id && matches!(r.output, Output::LetteringEdit | Output::LetteringOverlay));
+                            let shown = render_choice.peek().clone().or_else(|| now.preferred_render.clone()).or_else(|| all.first().map(|r| r.id.clone()));
+                            if shown.as_deref().is_some_and(lettered) {
+                                if let Some(art) = all.iter().find(|r| !lettered(&r.id)) {
+                                    render_choice.set(Some(art.id.clone()));
+                                    store.ui.clone().toast("info", "Edit shows the art before lettering: a Fix on a lettered take paints over its balloons. Pick the lettered take below to edit it anyway.");
+                                }
+                            }
                             // Panel by panel: Edit opens on the page made from the panels.
                             spawn(async move { page_from_panels(store).await; });
                         }, "Edit" }
@@ -1252,6 +1268,7 @@ fn ComicRenderStrip(
     comparing: bool,
     has_compared: bool,
 ) -> Element {
+    crate::dialogs::use_confirm_owner();
     let PageStore { mut ui, scope, mut page, mut compare, mut lettering_preview, mut full_size, mut render_choice, mut render_view, mut proof_row, mut rail_version, .. } = store;
     let save_page = move || store.save_page();
     let history = renders.read();
@@ -1690,6 +1707,7 @@ fn ComicPageTab(
     relation: String,
     show_render: bool,
 ) -> Element {
+    crate::dialogs::use_confirm_owner();
     let PageStore { mut ui, scope, mut page, mut shared, mut names, mut page_name, mut name, mut selected, mut rail_version, .. } = store;
     let (lw, lh) = (layout.width, layout.height);
     let save_page = move || store.save_page();
@@ -2613,6 +2631,7 @@ fn ComicGenerateFooter(
     seed: u64,
     seed_mode: SeedMode,
 ) -> Element {
+    crate::dialogs::use_confirm_owner();
     let PageStore { mut ui, scope, mut page, shared, mut names, mut compare, mut letter_wait, mut full_size, mut inspector, mut lettering_preview, mut render_choice, mut rail_version, .. } = store;
     let save_page = move || store.save_page();
     let page_names = move || store.page_names();
@@ -4047,6 +4066,8 @@ fn ComicStage(
 fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
     let mut ui = use_context::<Ui>();
     use_drop(move || crate::characters::close_comic_editor(ui));
+    // Art ComfyUI finished after the app closed lands on its page now.
+    use_hook(move || crate::generate::recover_runs(ui));
     // The first time the Comic view is shown, its tour opens by itself.
     use_hook(move || {
         if !p2p_core::state::load_startup_state(&ui.data.peek()).comic_tutorial_shown {
@@ -4719,6 +4740,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
 
 #[component]
 fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: EventHandler<String>) -> Element {
+    crate::dialogs::use_confirm_owner();
     let mut ui = use_context::<Ui>();
     let draft_file = data.join("prompt.txt");
     let mut prompt = use_signal(|| std::fs::read_to_string(&draft_file).unwrap_or(style));
@@ -4899,7 +4921,9 @@ fn StyleLab(data: std::path::PathBuf, project: String, style: String, apply: Eve
                     value: "{subject}",
                     oninput: move |event| subject.set(event.value()),
                     onchange: move |event| {
-                        if let Err(e) = std::fs::write(&subject_file, event.value()) {
+                        // A new comic has no style-lab folder until its first test.
+                        let made = subject_file.parent().map_or(Ok(()), std::fs::create_dir_all);
+                        if let Err(e) = made.and_then(|_| std::fs::write(&subject_file, event.value())) {
                             ui.toast("error", format!("Could not save the test subject: {}", plain(&e)));
                         }
                     },

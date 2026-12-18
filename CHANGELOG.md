@@ -57,6 +57,14 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Make a character with someone open in Characters** no longer writes over them: Open in Characters fills the open character only when the answer names them; anybody else opens as a new character.
+- **Page setup**: the "Apply to every page" confirm closes if the Comic tab changes under it (the Assistant's Go opens a step's tab); confirming it then closed the app. The same holds for every confirm made inside a tab.
+- **Art finished after the app closed** is kept: while ComfyUI draws a page, the comic folder keeps a note of the run (`pending-runs`); the next time the comic opens the picture is fetched from ComfyUI and put on its page, or a run that made nothing is said so.
+- **Assistant in a long comic**: when the pages would take more than about 3,000 tokens, step by step lists in full only the open page and its neighbours, the pages the message names and the next page to write; the rest get one line. A 60-page comic was 25,600 tokens and no question fitted an 8,192-token model. A request that is still too long says so in words instead of the server's raw reply.
+- **Edit opens on art**: when the take shown is lettered, Edit shows the newest art before lettering and says why (a Fix on a lettered take paints over its balloons). Pick the lettered take to edit it anyway.
+- **Assistant's Cast list** shows characters saved after it opened, without a restart.
+- **Style Lab in a new comic**: the test subject saves (the folder was not there yet).
+- **Assistant characters**: Clothing is one outfit, the one worn most; an outfit for part of the story goes on its page (a summer daisy chain was drawn in the snow). A second reference picture of someone who has one is turned down (it drew the same front view again).
 - **Lettering had no tools on a page without art.** The Lettering tab only said "Lettering needs page art", so on a new page nothing could be placed. It now shows the page's frames on white with the same tools (Speech, Shout, Thought, Caption, SFX): place, move, size and reword the lettering before the art exists. The words belong to the page and sit on top of the art once it is made.
 
 - **Characters lost their description when a page named them two ways.** A page from a script or from "Write a new comic" named people plainly ("Mira"); one @ name added to it, by an Assistant step or the @ buttons under the shot box, made every plainly named person on the page be drawn alone with no description and no reference picture. Now such a page's names are turned into @ names: on import, when a step or a revision lands on it, and in the other panels when the first @ name is typed. A name counts where it starts with a capital, so "a black cat" does not name Rose Black. Pages that already mix the two are not changed; write their names with @.

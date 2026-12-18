@@ -3143,6 +3143,7 @@ fn layer_kind(layer: &EditLayer) -> (&'static str, &'static str) {
 /// row; the chosen one opens to show its strength, blend and buttons.
 #[component]
 pub fn EditLayers(edit: EditState) -> Element {
+    crate::dialogs::use_confirm_owner();
     let ui = use_context::<Ui>();
     let layers = (edit.layers)();
     let count = layers.len();

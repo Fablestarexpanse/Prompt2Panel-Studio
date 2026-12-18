@@ -852,6 +852,8 @@ fn send(mut ui: Ui, text: String) -> bool {
         "" if checking => "Check the page.".to_string(),
         text => text.to_string(),
     };
+    // Pages the message names are told in full in a long comic.
+    let asked = assistant::named_pages(&text);
     let rules = assistant::script_rules(&ui.data.peek());
     let cast: Vec<(String, String)> = chosen_cast(ui).into_iter().map(|(_, name, look)| (name, look)).collect();
     // The look set in Style Lab for the comic the Assistant works in; with
@@ -947,7 +949,7 @@ fn send(mut ui: Ui, text: String) -> bool {
                 .map(|c| c.get("name").trim().to_string()).filter(|n| !n.is_empty()).collect();
             assistant::character_instructions(open_character.as_ref().map(|(_, sheet)| sheet.as_str()), &taken)
         } else if stepping {
-            let (mut note, no_look) = steps_note(&ui.data.peek(), &a.cast);
+            let (mut note, no_look) = steps_note(&ui.data.peek(), &a.cast, &asked);
             a.no_look = no_look;
             if let Some(run) = &a.to_end {
                 note.push_str(&assistant::run_note(run));
@@ -1083,7 +1085,14 @@ fn send(mut ui: Ui, text: String) -> bool {
                 } else {
                     Ok(format!("{} \u{00b7} @{}", form[0].trim(), p2p_core::characters::handle_of_form(&form)))
                 };
-                break Turn::Reply(Reply { text, script: sheet, check, retries, character: true, for_character: open_character.as_ref().map(|(id, _)| id.clone()), note: false, ..Reply::default() });
+                // The open character is only the one meant when the answer
+                // names them: asked for somebody new with Silas open, Open in
+                // Characters filled Silas's editor and Save wrote over him.
+                let same = |(_, open): &&(String, String)| {
+                    p2p_core::characters::form_from_sheet("", open)[0].trim().eq_ignore_ascii_case(form[0].trim())
+                };
+                let for_character = open_character.as_ref().filter(same).map(|(id, _)| id.clone());
+                break Turn::Reply(Reply { text, script: sheet, check, retries, character: true, for_character, note: false, ..Reply::default() });
             }
             if stepping {
                 // One step an answer: what a model writes after its first
@@ -1210,7 +1219,7 @@ fn cast_said(c: &p2p_core::comic::Cast) -> String {
     [wears, c.note.trim().to_string()].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(". ")
 }
 
-fn steps_note(library: &std::path::Path, chosen: &[String]) -> (String, bool) {
+fn steps_note(library: &std::path::Path, chosen: &[String], asked: &[usize]) -> (String, bool) {
     use p2p_core::comic::{self, Output};
     let id = comic_projects::active(library);
     let Some(data) = comic_projects::data_for(library, &id) else { return (String::new(), false) };
@@ -1241,7 +1250,7 @@ fn steps_note(library: &std::path::Path, chosen: &[String]) -> (String, bool) {
         .map(|c| (p2p_core::characters::handle(c), c.get("name").trim().to_string(), comic::sheet(c)))
         .collect();
     let style = comic::load_comic(&data).style;
-    (assistant::step_instructions(&title, &style, &cast, &states, at), style.trim().is_empty())
+    (assistant::step_instructions(&title, &style, &cast, &states, at, asked), style.trim().is_empty())
 }
 
 /// Who the step-by-step model is given an @ name for: everyone on a page's
@@ -1305,6 +1314,10 @@ fn step_problem(ui: Ui, step: &assistant::Step) -> Result<(), String> {
             None => Err(format!("@{who} is not one of the @ names given; make them a character first")),
             Some(c) if c.project_id() != comic_projects::active(&ui.data.peek()) =>
                 Err(format!("@{who} is a character of the user's library, not one made for this comic: draw pictures only of characters you made in this comic")),
+            // The step draws the same front view each time: a second one
+            // was a wasted art run (seen in a run, the same cub twice).
+            Some(c) if !c.get(&format!("imagePath{}", p2p_core::characters::REFERENCE_SLOTS[0])).is_empty() =>
+                Err(format!("@{who} has a reference picture already; draw one only for a character with none, then go on with the pages")),
             Some(c) if crate::characters::free_reference_slot(c).is_none() => Err(crate::characters::full_references(c)),
             Some(_) => Ok(()),
         },
@@ -2062,6 +2075,9 @@ pub fn AssistantPanel() -> Element {
         if !open() {
             return Vec::new();
         }
+        // Read again after any character is saved or deleted: a character
+        // made while the panel was open was missing until a restart.
+        ui.characters_rev.read();
         p2p_core::characters::load(&ui.data.read())
             .iter()
             .filter(|c| !c.get("name").trim().is_empty())

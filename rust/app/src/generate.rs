@@ -1400,6 +1400,13 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
                 }
             }
         };
+        // Kept until this run ends here (the guard removes it): when the app
+        // closes first, the picture ComfyUI finishes is fetched at the next
+        // start. Before, it was in ComfyUI's history and never on the page.
+        let _pending = comic.as_ref().filter(|run| run.panel.is_none() && run.style_test.is_none()).and_then(|run| PendingRun {
+            id: id.clone(), address: address.clone(), page: run.page.clone(), output: run.output, prompt: prompt.clone(),
+            seed, art_pass: run.art_pass.clone(), workflow: workflow_name.clone(),
+        }.keep(&run.data));
         let started = std::time::Instant::now();
         // History answers that failed in a row. One slow or failed answer
         // does not end the wait: ComfyUI goes on with the run regardless.
@@ -1553,6 +1560,101 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
             return say(ui, format!("Could not keep every image on the comic page. The images are in Generate. {error}"), true);
         }
         say(ui, format!("Done in {} s: {n} {}.", started.elapsed().as_secs(), if n == 1 { "picture" } else { "pictures" }), false);
+    });
+}
+
+/// A page's art run in ComfyUI, written to the comic's `pending-runs`
+/// folder while the app waits for it.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct PendingRun {
+    id: String,
+    address: String,
+    page: String,
+    output: Output,
+    prompt: String,
+    seed: u64,
+    art_pass: Option<ArtPass>,
+    workflow: Option<String>,
+}
+
+/// Removes its pending-run file when the wait ends, however it ends.
+struct PendingFile(std::path::PathBuf);
+
+impl Drop for PendingFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+impl PendingRun {
+    fn folder(data: &std::path::Path) -> std::path::PathBuf {
+        data.join("pending-runs")
+    }
+
+    fn keep(&self, data: &std::path::Path) -> Option<PendingFile> {
+        let file = Self::folder(data).join(format!("{}.json", self.id));
+        std::fs::create_dir_all(Self::folder(data)).ok()?;
+        std::fs::write(&file, serde_json::to_vec(self).ok()?).ok()?;
+        Some(PendingFile(file))
+    }
+}
+
+/// Runs of the open comic that were still in ComfyUI when the app closed:
+/// a finished one is fetched and kept on its page, a lost one is said so.
+/// One still in ComfyUI's queue is left for the next open.
+pub(crate) fn recover_runs(mut ui: Ui) {
+    let library = ui.data.peek().clone();
+    let Some(data) = p2p_core::comic_projects::data_for(&library, &p2p_core::comic_projects::active(&library)) else { return };
+    let Ok(files) = std::fs::read_dir(PendingRun::folder(&data)) else { return };
+    let files: Vec<_> = files.flatten().map(|entry| entry.path()).collect();
+    if files.is_empty() {
+        return;
+    }
+    let running = ui.gen.peek().running.clone();
+    spawn(async move {
+        let found = tokio::task::spawn_blocking(move || {
+            let (mut kept, mut lost) = (Vec::new(), 0);
+            let pages = p2p_core::comic::pages(&data);
+            for file in files {
+                let Some(run) = std::fs::read(&file).ok().and_then(|bytes| serde_json::from_slice::<PendingRun>(&bytes).ok()) else {
+                    let _ = std::fs::remove_file(&file);
+                    continue;
+                };
+                if running.as_deref() == Some(run.id.as_str()) {
+                    continue;
+                }
+                // ComfyUI not answering: asked again at the next open.
+                let Ok(history) = get_json(&run.address, &format!("/history/{}", run.id)) else { continue };
+                match comfy::run_state(&history, &run.id) {
+                    Run::Done(images) => {
+                        for image in &images {
+                            let saved = fetch_shot(&run.address, image, &run.prompt, run.seed).and_then(|shot| shot_bytes(&shot))
+                                .and_then(|bytes| p2p_core::comic::save_render_with_workflow(&data, &run.page, run.output, &run.prompt, run.seed, run.art_pass.clone(), run.workflow.clone(), &bytes).ok());
+                            if let Some(render) = saved {
+                                let name = pages.iter().find(|p| p.id() == run.page).map_or_else(|| "a page".to_string(), |p| p.name.clone());
+                                kept.push((run.page.clone(), render.id, name));
+                            }
+                        }
+                    }
+                    Run::Failed(_) => lost += 1,
+                    Run::Pending if get_json(&run.address, "/queue").is_ok_and(|queue| comfy::in_queue(&queue, &run.id)) => continue,
+                    Run::Pending => lost += 1,
+                }
+                let _ = std::fs::remove_file(&file);
+            }
+            (kept, lost)
+        }).await;
+        let Ok((kept, lost)) = found else { return };
+        if let Some((page, render, _)) = kept.last() {
+            ui.gen.write().last_comic_render = Some((page.clone(), render.clone()));
+        }
+        let names: Vec<&str> = kept.iter().map(|(.., name)| name.as_str()).collect();
+        if !names.is_empty() {
+            ui.toast("success", format!("ComfyUI finished art after the app closed: kept on {}.", names.join(", ")));
+        }
+        if lost > 0 {
+            ui.toast("warning", format!("{lost} art run{} stopped when the app closed and made no picture. Generate again.", if lost == 1 { "" } else { "s" }));
+        }
     });
 }
 
