@@ -899,6 +899,157 @@ pub fn step_instructions(title: &str, style: &str, cast: &[(String, String, Stri
     out
 }
 
+/// How a run to the end letters its pages.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RunLettering {
+    /// Drawn as placed.
+    #[default]
+    Hand,
+    /// Redrawn by the lettering model.
+    Model,
+    /// Left to the user.
+    None,
+}
+
+/// A run to the end of "step by step": every step the model proposes is
+/// run without a Go, inside these limits, until it says it is done or
+/// something stops the run. Approving stays the user's.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Run {
+    pub lettering: RunLettering,
+    /// Pages are checked: the model can see pictures.
+    pub checks: bool,
+    /// The most steps the run may take.
+    pub max_steps: usize,
+    /// The most art runs (generate, redraw) one page may have.
+    pub max_art: usize,
+    /// Steps run so far.
+    pub steps: usize,
+    /// Art runs so far, by page number (0 is the cover).
+    pub art: std::collections::BTreeMap<usize, usize>,
+    /// Steps the run told the model it would not take.
+    pub turned_down: usize,
+    /// Pages written, lettered and checked, for the summary.
+    pub written: usize,
+    pub lettered: usize,
+    pub checked: usize,
+}
+
+/// What a run does with the model's newest answer.
+#[derive(Clone, Debug, PartialEq)]
+pub enum RunNext {
+    /// Run this step (a letter step made to follow the run's choice).
+    Go(Step),
+    /// Not run: the model is told this and proposes another.
+    Tell(String),
+    /// The run ends here, and why. The card stays for the user.
+    Stop(String),
+    /// The model said it is done.
+    Finished,
+}
+
+/// How many steps in a row a run turns down before it gives up.
+const RUN_TURNED_DOWN: usize = 3;
+
+/// How many step results a run sends back to the model: the comic's state
+/// is told afresh every time, so older ones say nothing new.
+pub const RUN_MEMORY: usize = 6;
+
+impl Run {
+    pub fn new(lettering: RunLettering, checks: bool, max_art: usize, max_steps: usize) -> Run {
+        Run { lettering, checks, max_art: max_art.clamp(1, 10), max_steps: max_steps.clamp(1, 500), ..Run::default() }
+    }
+
+    /// What to do with the answer the model just gave: its step, if it
+    /// ended with one, and whether that step is a write that would take
+    /// lettering off a page.
+    pub fn next(&self, step: Option<&Step>, drops_lettering: bool) -> RunNext {
+        let Some(step) = step else {
+            return RunNext::Stop("the Assistant proposed no step: it may be asking you something".into());
+        };
+        if *step == Step::Done {
+            return RunNext::Finished;
+        }
+        if self.steps >= self.max_steps {
+            return RunNext::Stop(format!("it reached its limit of {} steps", self.max_steps));
+        }
+        let turn_down = |said: String| if self.turned_down >= RUN_TURNED_DOWN {
+            RunNext::Stop("the Assistant kept proposing steps this run does not take".into())
+        } else {
+            RunNext::Tell(said)
+        };
+        match step {
+            Step::Approve { page } => turn_down(format!(
+                "Not run: approving is left to the user in a run to the end. Do not propose approving {} or any page; go on with the rest, or end with Step: done.", pg(*page))),
+            Step::Letter { page, .. } if self.lettering == RunLettering::None => turn_down(format!(
+                "Not run: the user letters the pages themself in this run. Do not propose lettering {} or any page; go on with the rest, or end with Step: done.", pg(*page))),
+            Step::Letter { page, .. } => RunNext::Go(Step::Letter { page: *page, model: self.lettering == RunLettering::Model }),
+            Step::Check { page } if !self.checks => turn_down(format!(
+                "Not run: pages are not checked in this run. Do not propose checking {} or any page; go on with the rest, or end with Step: done.", pg(*page))),
+            Step::Write { page, .. } if drops_lettering => RunNext::Stop(format!(
+                "writing {} again would take lettering off it: that is yours to decide", pg(*page))),
+            Step::Generate { page } | Step::Redraw { page, .. } if self.art.get(page).copied().unwrap_or(0) >= self.max_art => RunNext::Stop(format!(
+                "{} has had {} art run{}, the limit for one page", pg(*page), self.max_art, if self.max_art == 1 { "" } else { "s" })),
+            step => RunNext::Go(step.clone()),
+        }
+    }
+
+    /// Count a step that ran. A failed one ends the run: why.
+    pub fn ran(&mut self, step: &Step, outcome: &Result<String, String>) -> Option<String> {
+        self.steps += 1;
+        self.turned_down = 0;
+        if let Step::Generate { page } | Step::Redraw { page, .. } = step {
+            *self.art.entry(*page).or_default() += 1;
+        }
+        match (step, outcome) {
+            (_, Err(why)) => return Some(format!("the step \u{201c}{}\u{201d} failed ({})", step.title(), why.trim_end_matches('.'))),
+            (Step::Write { .. }, _) => self.written += 1,
+            (Step::Letter { .. }, _) => self.lettered += 1,
+            (Step::Check { .. }, _) => self.checked += 1,
+            _ => {}
+        }
+        None
+    }
+
+    /// The run in a line, for the bar while it runs.
+    pub fn progress(&self) -> String {
+        let art: usize = self.art.values().sum();
+        format!("step {} of at most {} \u{00b7} {art} art run{}", self.steps + 1, self.max_steps, if art == 1 { "" } else { "s" })
+    }
+
+    /// What the run did, said when it ends.
+    pub fn summary(&self) -> String {
+        let n = |count: usize, one: &str, many: &str| format!("{count} {}", if count == 1 { one } else { many });
+        let art: usize = self.art.values().sum();
+        format!("{}: {} written, {} on {}, {} lettered, {} checked. No page was approved: that is left to you.",
+            n(self.steps, "step", "steps"), n(self.written, "page", "pages"), n(art, "art run", "art runs"),
+            n(self.art.len(), "page", "pages"), n(self.lettered, "page", "pages"), n(self.checked, "page", "pages"))
+    }
+}
+
+/// Added to the step instructions while a run to the end is on.
+pub fn run_note(run: &Run) -> String {
+    let lettering = match run.lettering {
+        RunLettering::Hand => "letter it (Step: letter page N)",
+        RunLettering::Model => "letter it with the model (Step: letter page N with the model)",
+        RunLettering::None => "do not letter it: the user does that",
+    };
+    let check = if run.checks { "check it (Step: check page N), and redraw a panel the check finds wrong, once; " } else { "do not check it (the user turned checks off); " };
+    format!("\nThe user pressed Run to the end: every step you propose is run at once, with nobody pressing Go, until you end with Step: done. So do not ask questions and do not wait for an answer: decide, and go on. Take the pages in order, the cover first. For each page: write it if it has no shots; draw it if it has no render (Step: generate page N); {check}{lettering}; then the next page. Leave a page that is already drawn and lettered as it is. Never propose approving a page: the user approves. A page may have at most {} art runs in this run. When every page is done, end with Step: done and say in two or three lines what you did.\n",
+        run.max_art)
+}
+
+/// Which turns of a chat a run sends to the model, by index: the user's
+/// newest words and the last `keep` step results with the answers around
+/// them. `typed` says of each turn whether the user wrote it.
+pub fn run_window(typed: &[bool], keep: usize) -> Vec<usize> {
+    let Some(asked) = typed.iter().rposition(|&typed| typed) else { return (0..typed.len()).collect() };
+    let after = typed.len() - asked - 1;
+    // An answer and its step's result go together.
+    let from = asked + 1 + after.saturating_sub(keep * 2) / 2 * 2;
+    std::iter::once(asked).chain(from..typed.len()).collect()
+}
+
 /// What the model is told after a step: what happened.
 pub fn step_result(step: &Step, outcome: &Result<String, String>) -> String {
     match outcome {
@@ -914,6 +1065,59 @@ pub fn step_refusal(problem: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_run_to_the_end_stops_where_it_should() {
+        use super::{Run, RunLettering, RunNext, Step};
+        let mut run = Run::new(RunLettering::Hand, true, 2, 5);
+        let draw = Step::Generate { page: 1 };
+        // No step: it asked something. Done: finished.
+        assert!(matches!(run.next(None, false), RunNext::Stop(why) if why.contains("no step")));
+        assert_eq!(run.next(Some(&Step::Done), false), RunNext::Finished);
+        // A step is run; a letter step follows the run's choice, not the model's.
+        assert_eq!(run.next(Some(&draw), false), RunNext::Go(draw.clone()));
+        assert_eq!(run.next(Some(&Step::Letter { page: 1, model: true }), false), RunNext::Go(Step::Letter { page: 1, model: false }));
+        // Approving is the user's: the model is told, three times at most.
+        let approve = Step::Approve { page: 1 };
+        assert!(matches!(run.next(Some(&approve), false), RunNext::Tell(said) if said.contains("left to the user")));
+        run.turned_down = 3;
+        assert!(matches!(run.next(Some(&approve), false), RunNext::Stop(_)));
+        run.turned_down = 0;
+        // A write that would take lettering off a page is the user's call.
+        let write = Step::Write { page: 2, script: "Page 2\nPanel 1: A door.".into() };
+        assert_eq!(run.next(Some(&write), false), RunNext::Go(write.clone()));
+        assert!(matches!(run.next(Some(&write), true), RunNext::Stop(why) if why.contains("lettering")));
+        // Two art runs a page here; another page still has its own.
+        assert_eq!(run.ran(&draw, &Ok("Drawn.".into())), None);
+        assert_eq!(run.ran(&Step::Redraw { page: 1, panel: 2 }, &Ok("Drawn.".into())), None);
+        assert!(matches!(run.next(Some(&draw), false), RunNext::Stop(why) if why.contains("page 1 has had 2 art runs")));
+        assert_eq!(run.next(Some(&Step::Generate { page: 2 }), false), RunNext::Go(Step::Generate { page: 2 }));
+        // A failed step ends the run, and says which.
+        let failed = run.ran(&Step::Check { page: 1 }, &Err("ComfyUI did not answer.".into())).unwrap();
+        assert!(failed.contains("Check page 1") && failed.contains("ComfyUI did not answer"), "{failed}");
+        // Five steps in all.
+        run.ran(&write, &Ok(String::new()));
+        run.ran(&Step::Letter { page: 1, model: false }, &Ok(String::new()));
+        assert!(matches!(run.next(Some(&Step::Generate { page: 2 }), false), RunNext::Stop(why) if why.contains("limit of 5 steps")));
+        assert_eq!(run.summary(), "5 steps: 1 page written, 2 art runs on 1 page, 1 page lettered, 0 pages checked. No page was approved: that is left to you.");
+        // No lettering chosen: a letter step is turned down.
+        let none = Run::new(RunLettering::None, false, 3, 80);
+        assert!(matches!(none.next(Some(&Step::Letter { page: 1, model: false }), false), RunNext::Tell(_)));
+        assert!(matches!(none.next(Some(&Step::Check { page: 1 }), false), RunNext::Tell(_)));
+        assert!(super::run_note(&none).contains("do not letter it") && super::run_note(&none).contains("do not check it"));
+        assert!(super::run_note(&run).contains("Step: check page N"));
+    }
+
+    #[test]
+    fn a_run_sends_the_request_and_the_newest_results() {
+        // typed, then answer and result pairs, then the newest answer.
+        let chat = [true, false, false, true, false, false, false, false, false, false, false];
+        // The newest request (3) and the last two results with their answers, and the open answer.
+        assert_eq!(super::run_window(&chat, 2), vec![3, 6, 7, 8, 9, 10]);
+        assert_eq!(super::run_window(&chat, 6), vec![3, 4, 5, 6, 7, 8, 9, 10]);
+        // Nothing typed (an old chat): everything goes.
+        assert_eq!(super::run_window(&[false, false], 1), vec![0, 1]);
+    }
+
     #[test]
     fn step_lines_are_read() {
         let step = |t: &str| super::step_in(t).unwrap();

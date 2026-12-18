@@ -104,6 +104,21 @@ pub struct Assistant {
     show_page: bool,
     /// The turn whose step is running now.
     running: Option<usize>,
+    /// A run to the end that is on: steps are run without a Go.
+    to_end: Option<assistant::Run>,
+    /// The check list before a run to the end, open on a step card.
+    run_setup: Option<RunSetup>,
+}
+
+/// What a run to the end is started with, chosen on its step card.
+#[derive(Clone, Copy, PartialEq)]
+struct RunSetup {
+    /// The turn whose card it is on.
+    index: usize,
+    lettering: assistant::RunLettering,
+    checks: bool,
+    max_art: usize,
+    max_steps: usize,
 }
 
 impl Default for Reply {
@@ -284,6 +299,8 @@ impl Assistant {
         self.run += 1;
         self.busy = false;
         self.partial.clear();
+        self.to_end = None;
+        self.run_setup = None;
     }
 
     pub fn load(data: &std::path::Path) -> Assistant {
@@ -894,6 +911,11 @@ fn send(mut ui: Ui, text: String) -> bool {
                     reply.step_open = false;
                 }
             }
+            // Words of the user's take over from a run to the end.
+            if let Some(run) = a.to_end.take() {
+                a.turns.push(Turn::Step { title: "Run to the end".into(), outcome: Err(format!("Stopped: you wrote a message. {}", run.summary())), told: String::new(), step: None });
+            }
+            a.run_setup = None;
             a.turns.push(Turn::User(text));
         }
         // The Cast list folds away once a message goes: it is a choice made
@@ -907,8 +929,11 @@ fn send(mut ui: Ui, text: String) -> bool {
         let mut instructions = if checking {
             assistant::render_check_instructions(&page_script, lettered)
         } else if stepping {
-            let (note, no_look) = steps_note(&ui.data.peek(), &a.cast);
+            let (mut note, no_look) = steps_note(&ui.data.peek(), &a.cast);
             a.no_look = no_look;
+            if let Some(run) = &a.to_end {
+                note.push_str(&assistant::run_note(run));
+            }
             note
         } else {
             rules + &assistant::library_note(&cast, &look) + &open_comic + &page_casts
@@ -920,12 +945,19 @@ fn send(mut ui: Ui, text: String) -> bool {
             }
         }
         let mut messages = vec![Message { role: "system", content: instructions, image: None }];
-        messages.extend(a.turns.iter().filter_map(|turn| match turn {
-            Turn::User(text) => Some(Message { role: "user", content: text.clone(), image: None }),
-            Turn::Reply(reply) => Some(Message { role: "assistant", content: reply.text.clone(), image: None }),
-            Turn::Step { told, .. } => Some(Message { role: "user", content: told.clone(), image: None }),
+        // (the user wrote it, the message)
+        let said: Vec<(bool, Message)> = a.turns.iter().filter_map(|turn| match turn {
+            Turn::User(text) => Some((true, Message { role: "user", content: text.clone(), image: None })),
+            Turn::Reply(reply) => Some((false, Message { role: "assistant", content: reply.text.clone(), image: None })),
+            // A row the model is told nothing of: a run's summary.
+            Turn::Step { told, .. } if told.is_empty() => None,
+            Turn::Step { told, .. } => Some((false, Message { role: "user", content: told.clone(), image: None })),
             Turn::Problem(_) => None,
-        }));
+        }).collect();
+        // A run to the end sends the request and the newest results only:
+        // the comic's state is in the instructions, told afresh each time.
+        let keep: Option<Vec<usize>> = a.to_end.is_some().then(|| assistant::run_window(&said.iter().map(|(typed, _)| *typed).collect::<Vec<_>>(), assistant::RUN_MEMORY));
+        messages.extend(said.into_iter().enumerate().filter(|(i, _)| keep.as_ref().is_none_or(|keep| keep.contains(i))).map(|(_, (_, message))| message));
         // The picture goes with the newest words only.
         if let Some(last) = messages.iter_mut().rev().find(|m| m.role == "user") {
             last.image = picture;
@@ -1025,8 +1057,10 @@ fn send(mut ui: Ui, text: String) -> bool {
                 // A shot with an @ name nobody has is sent back like a bad
                 // line; so is a page script the importer cannot read.
                 let step = assistant::step_in(&text).map(|read| read.and_then(|step| step_problem(ui, &step).map(|()| step)));
+                // In a run to the end nobody is there to ask again: one more try.
+                let tries = if ui.assistant.peek().to_end.is_some() { 2 } else { 1 };
                 let step = match step {
-                    Some(Err(problem)) if retries < 1 => {
+                    Some(Err(problem)) if retries < tries => {
                         retries += 1;
                         messages.push(Message { role: "assistant", content: text, image: None });
                         messages.push(Message { role: "user", content: assistant::step_refusal(&problem), image: None });
@@ -1065,6 +1099,9 @@ fn send(mut ui: Ui, text: String) -> bool {
         if let Some((address, model)) = unload_after {
             let _ = tokio::task::spawn_blocking(move || unload(&address, &model, Duration::from_secs(30))).await;
         }
+        // A run to the end goes on with the step just proposed, once the
+        // card is free for the image model.
+        run_on(ui);
     });
     true
 }
@@ -1093,6 +1130,9 @@ fn resend(mut ui: Ui) {
 fn stop(mut ui: Ui) {
     if ui.assistant.peek().running.is_some() && ui.gen.peek().busy() {
         crate::generate::cancel(ui);
+    }
+    if ui.assistant.peek().to_end.is_some() {
+        run_end(ui, Err("you pressed Stop".into()));
     }
     let mut a = ui.assistant.write();
     // A stopped answer leaves its model loaded on the server: with "unload
@@ -1325,7 +1365,10 @@ fn start(mut ui: Ui, step: assistant::Step, index: usize) {
             (_, true) => "The user pressed the button to run this step again.\n",
             _ => "",
         };
-        let told = format!("{pressed}{}", assistant::step_result(&step, &outcome));
+        // A run to the end counts the step; a failed one ends the run.
+        let ended = ui.assistant.write().to_end.as_mut().and_then(|run| run.ran(&step, &outcome));
+        let told = format!("{pressed}{}{}", assistant::step_result(&step, &outcome),
+            if ended.is_some() { "\nThe run to the end has stopped here: steps wait for the user's Go again." } else { "" });
         {
             let mut a = ui.assistant.write();
             a.busy = false;
@@ -1335,8 +1378,129 @@ fn start(mut ui: Ui, step: assistant::Step, index: usize) {
             a.status = String::new();
             a.turns.push(Turn::Step { title: step.title(), outcome, told, step: Some(step.clone()) });
         }
-        send(ui, String::new());
+        // Tried again from the step's row; the Assistant is asked what to do, as after any failed step.
+        if let Some(why) = ended {
+            run_end(ui, Err(why));
+        }
+        // The summary row is the newest turn then; the model is asked all the same.
+        ask_next(ui);
     });
+}
+
+/// Ask the model for its next step, after a step's row (and, when a run to
+/// the end stopped on it, the run's summary row).
+fn ask_next(ui: Ui) {
+    if matches!(ui.assistant.peek().turns.last(), Some(Turn::Step { .. })) {
+        send(ui, String::new());
+    }
+}
+
+/// Run to the end on a step card: its check list opens on the card.
+fn run_setup(mut ui: Ui, index: usize) {
+    // Whether the comic has a look, as it is now (not as of the last message).
+    let library = ui.data.peek().clone();
+    let no_look = comic_projects::data_for(&library, &comic_projects::active(&library))
+        .is_some_and(|data| p2p_core::comic::load_comic(&data).style.trim().is_empty());
+    let mut a = ui.assistant.write();
+    if a.busy || a.to_end.is_some() {
+        return;
+    }
+    a.no_look = no_look;
+    // Checks are offered when the chosen model is known to see pictures.
+    let sees = a.looked.get(&p2p_core::comfy::base(&a.settings.address)).and_then(|answer| answer.as_ref().ok())
+        .and_then(|models| models.iter().find(|m| m.id == a.settings.model)).and_then(|m| m.vision) == Some(true);
+    a.run_setup = Some(RunSetup { index, lettering: assistant::RunLettering::Hand, checks: sees, max_art: 3, max_steps: 80 });
+}
+
+/// Start on the check list: the run begins with the card it is on.
+fn run_begin(mut ui: Ui) {
+    let index = {
+        let mut a = ui.assistant.write();
+        let Some(setup) = a.run_setup.take() else { return };
+        if a.busy || !matches!(a.turns.get(setup.index), Some(Turn::Reply(Reply { step_open: true, .. }))) {
+            return;
+        }
+        a.to_end = Some(assistant::Run::new(setup.lettering, setup.checks, setup.max_art, setup.max_steps));
+        setup.index
+    };
+    run_card(ui, index);
+}
+
+/// A run to the end, after the model answered: go on with its newest
+/// answer, or end the run when the model could not be asked.
+fn run_on(ui: Ui) {
+    let (index, failed) = {
+        let a = ui.assistant.peek();
+        if a.to_end.is_none() || a.busy {
+            return;
+        }
+        match a.turns.last() {
+            Some(Turn::Reply(_)) => (a.turns.len() - 1, None),
+            Some(Turn::Problem(why)) => (0, Some(format!("the Assistant's model could not be asked ({})", why.trim_end_matches('.')))),
+            _ => return,
+        }
+    };
+    match failed {
+        Some(why) => run_end(ui, Err(why)),
+        None => run_card(ui, index),
+    }
+}
+
+/// A run to the end and the answer at `index`: run the step it proposed,
+/// tell the model why not, or end the run.
+fn run_card(mut ui: Ui, index: usize) {
+    use assistant::RunNext;
+    let (step, next) = {
+        let a = ui.assistant.peek();
+        let (Some(run), Some(Turn::Reply(reply))) = (a.to_end.as_ref(), a.turns.get(index)) else { return };
+        // Its card was answered by hand meanwhile.
+        if a.busy || (reply.step.as_ref().is_some_and(|step| *step != assistant::Step::Done) && !reply.step_open) {
+            return;
+        }
+        let drops = match &reply.step {
+            Some(assistant::Step::Write { page, script }) => write_lettering(ui, *page, script).is_some_and(|(warn, _)| warn),
+            _ => false,
+        };
+        (reply.step.clone(), run.next(reply.step.as_ref(), drops))
+    };
+    match next {
+        RunNext::Go(step) => {
+            if let Some(Turn::Reply(reply)) = ui.assistant.write().turns.get_mut(index) {
+                reply.step = Some(step.clone());
+                reply.step_open = false;
+            }
+            start(ui, step, index);
+        }
+        RunNext::Tell(told) => {
+            {
+                let mut a = ui.assistant.write();
+                if let Some(run) = a.to_end.as_mut() {
+                    run.turned_down += 1;
+                }
+                if let Some(Turn::Reply(reply)) = a.turns.get_mut(index) {
+                    reply.step_open = false;
+                }
+                let title = step.map_or_else(String::new, |step| step.title());
+                a.turns.push(Turn::Step { title, outcome: Err("Not run in a run to the end.".into()), told, step: None });
+            }
+            send(ui, String::new());
+        }
+        RunNext::Stop(why) => run_end(ui, Err(why)),
+        RunNext::Finished => run_end(ui, Ok(())),
+    }
+}
+
+/// End a run to the end: a row in the chat says what it did and why it
+/// stopped. The model is not told (the row's `told` is empty).
+fn run_end(mut ui: Ui, outcome: Result<(), String>) {
+    let mut a = ui.assistant.write();
+    let Some(run) = a.to_end.take() else { return };
+    let summary = run.summary();
+    let outcome = match outcome {
+        Ok(()) => Ok(format!("Finished. {summary}")),
+        Err(why) => Err(format!("Stopped: {why}. {summary}")),
+    };
+    a.turns.push(Turn::Step { title: "Run to the end".into(), outcome, told: String::new(), step: None });
 }
 
 /// Skip on a step card: the model is told, and proposes another.
@@ -1548,6 +1712,14 @@ fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy:
         Step::Write { page, script } if open => write_lettering(ui, *page, script),
         _ => None,
     };
+    // Run to the end: its check list, open on this card.
+    let setup = ui.assistant.read().run_setup.filter(|setup| open && setup.index == index);
+    let to_end = ui.assistant.read().to_end.is_some();
+    let mut set = move |change: &dyn Fn(&mut RunSetup)| {
+        if let Some(setup) = ui.assistant.write().run_setup.as_mut() {
+            change(setup);
+        }
+    };
     rsx! {
         div { class: if open { "assistant-step" } else { "assistant-step running" }, role: "group", aria_label: "{title}",
             p { class: "assistant-step-top", if open { "Waiting for Go" } else { "Running" } }
@@ -1587,11 +1759,76 @@ fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy:
             if !progress.is_empty() {
                 p { class: "assistant-step-what", "{progress}" }
             }
+            if let Some(setup) = setup {
+                {
+                    use assistant::RunLettering as L;
+                    let gen = ui.gen.read();
+                    let a = ui.assistant.read();
+                    let comfy = gen.online == Some(true);
+                    let art = gen.workflow.is_some();
+                    let letterer = setup.lettering != L::Model || gen.lettering.is_some();
+                    let cast = a.cast.len();
+                    // (state, words): "ok", "warn" (the run goes on) or "bad" (it cannot start).
+                    let lines: Vec<(&str, String)> = vec![
+                        if comfy { ("ok", "ComfyUI answers.".into()) } else { ("bad", "ComfyUI does not answer. Start it, then open this again.".into()) },
+                        if art { ("ok", "An art workflow is chosen.".into()) } else { ("bad", "No art workflow is chosen: pick one on the Page tab, under Art.".into()) },
+                        if a.no_look { ("warn", "No look is set: pages are drawn in the image model's plain style.".into()) } else { ("ok", "The comic has a look.".into()) },
+                        if cast == 0 { ("warn", "Nobody is ticked under Cast: people are described in words in every shot.".into()) }
+                            else { ("ok", format!("{cast} character{} ticked under Cast.", if cast == 1 { "" } else { "s" })) },
+                        if letterer { ("ok", match setup.lettering { L::Hand => "Lettering is drawn as placed.", L::Model => "A lettering model is chosen.", L::None => "Lettering is left to you." }.into()) }
+                            else { ("bad", "No lettering model is chosen: pick one in the Lettering tab, or letter by hand.".into()) },
+                    ];
+                    let blocked = !(comfy && art && letterer);
+                    rsx! {
+                        div { id: "assistantRunSetup", class: "assistant-run-setup", role: "group", aria_label: "Run to the end",
+                            b { "Run to the end" }
+                            p { class: "assistant-step-what", "Runs this step and every step the Assistant proposes after it, with no Go, until it is done or something stops it. No page is approved: that stays yours." }
+                            ul { class: "assistant-run-checks",
+                                for (state, words) in lines {
+                                    li { class: "{state}", span { class: "assistant-run-mark", match state { "ok" => "\u{2713}", "warn" => "!", _ => "\u{2715}" } } "{words}" }
+                                }
+                            }
+                            label { class: "assistant-run-field", "Lettering"
+                                select { id: "assistantRunLettering", class: "comic-select",
+                                    onchange: move |e: FormEvent| { let v = e.value(); set(&|s| s.lettering = match v.as_str() { "model" => L::Model, "none" => L::None, _ => L::Hand }) },
+                                    option { value: "hand", selected: setup.lettering == L::Hand, "By hand" }
+                                    option { value: "model", selected: setup.lettering == L::Model, "With a model" }
+                                    option { value: "none", selected: setup.lettering == L::None, "None" }
+                                }
+                            }
+                            label { class: "comic-check", title: "After a page is drawn the Assistant looks at it and may redraw a panel, once. Needs an Assistant model that can see pictures; with one that cannot, the check step fails and the run stops there.",
+                                input { id: "assistantRunChecks", r#type: "checkbox", checked: setup.checks, onchange: move |e: FormEvent| { let on = e.checked(); set(&|s| s.checks = on) } }
+                                "Check each page"
+                            }
+                            label { class: "assistant-run-field", "Art runs a page, at most"
+                                input { id: "assistantRunArt", class: "comic-input", r#type: "number", min: "1", max: "10", value: "{setup.max_art}",
+                                    oninput: move |e: FormEvent| if let Ok(n) = e.value().trim().parse::<usize>() { set(&|s| s.max_art = n.clamp(1, 10)) } }
+                            }
+                            label { class: "assistant-run-field", "Steps in all, at most"
+                                input { id: "assistantRunSteps", class: "comic-input", r#type: "number", min: "1", max: "500", value: "{setup.max_steps}",
+                                    oninput: move |e: FormEvent| if let Ok(n) = e.value().trim().parse::<usize>() { set(&|s| s.max_steps = n.clamp(1, 500)) } }
+                            }
+                            div { class: "assistant-step-btns",
+                                button { id: "assistantRunStart", class: "generate-btn primary", disabled: blocked || busy,
+                                    title: if blocked { "Put right the lines marked with a cross first" } else { "Start: this step runs now, and the rest follow" },
+                                    onclick: move |_| run_begin(ui), "Start the run" }
+                                button { class: "generate-btn", onclick: move |_| ui.assistant.write().run_setup = None, "Cancel" }
+                            }
+                        }
+                    }
+                }
+            }
             div { class: "assistant-step-btns",
-                if open {
+                if open && setup.is_none() {
                     button { class: "generate-btn primary assistant-step-go", disabled: busy, title: "Run this step", onclick: move |_| go(ui, index), "Go" }
                     button { class: "generate-btn", disabled: busy, title: "Do not run it; the Assistant proposes another step", onclick: move |_| skip(ui, index), "Skip" }
                     button { class: "generate-btn assistant-step-stop", title: "Do not run it, and stop here", onclick: move |_| stop_steps(ui, index), "Stop" }
+                    if !to_end {
+                        button { id: "assistantRunToEnd", class: "generate-btn assistant-run-btn", disabled: busy,
+                            title: "Run this step and every step after it without pressing Go, until the Assistant is done or something stops it. A check list comes first.",
+                            onclick: move |_| run_setup(ui, index), "Run to the end\u{2026}" }
+                    }
+                } else if open {
                 } else {
                     button { class: "generate-btn assistant-step-stop", title: "Stop the step that is running", onclick: move |_| stop(ui), "Stop" }
                 }
@@ -1997,6 +2234,13 @@ pub fn AssistantPanel() -> Element {
                         div { class: "assistant-reply",
                             pre { id: "assistantPartial", class: "assistant-script", "{a.partial}" }
                         }
+                    }
+                }
+                if let Some(run) = &a.to_end {
+                    div { id: "assistantRunBar", class: "assistant-run-bar", role: "status",
+                        b { "Running to the end" }
+                        span { "{run.progress()}" }
+                        button { class: "generate-btn assistant-step-stop", title: "End the run here; the step that is running is stopped", onclick: move |_| stop(ui), "Stop the run" }
                     }
                 }
                 p {
