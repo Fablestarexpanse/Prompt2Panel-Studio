@@ -249,6 +249,25 @@ pub fn sheet_of(form: &Form) -> String {
         .collect::<Vec<_>>().join("\n")
 }
 
+/// What a change sheet (only the lines that change, "Hair: short and
+/// grey") does to `c`: each line it changes as (label, old, new), and the
+/// character's form with them in. The name, @ name and private details
+/// are never changed this way.
+pub fn changed(c: &Character, sheet: &str) -> (Vec<(&'static str, String, String)>, Form) {
+    let given = form_from_sheet("", sheet);
+    let mut form = c.form();
+    let mut lines = Vec::new();
+    for (label, i) in SHEET {
+        let new = given[i].trim();
+        if i == 0 || i == 13 || new.is_empty() || new == form[i].trim() {
+            continue;
+        }
+        lines.push((label, form[i].trim().to_string(), new.to_string()));
+        form[i] = new.to_string();
+    }
+    (lines, form)
+}
+
 /// How many fields a sheet fills besides the name and the @ name: a sheet
 /// with none says nothing that can be drawn.
 pub fn described(form: &Form) -> usize {
@@ -342,6 +361,20 @@ pub fn check_save(form: &Form, id: &str, saved: &[Character]) -> std::result::Re
 
 /// The @ name shots use for a character, without the @: its own, else its
 /// first name; lower case, letters, digits, _ and - only.
+/// A saved character renamed with no @ name of its own keeps the one its
+/// shots use: "Mira" renamed "Mira Hale" stays @mira, and "Pip" renamed
+/// "Pippa" stays @pip, not a new @pippa that no shot names (B7). The @ name
+/// box shows it and can change it.
+pub fn keep_handle(c: &Character, form: &mut Form) {
+    if c.get("filePath").is_empty() || !form[13].trim().is_empty() {
+        return;
+    }
+    let was = handle(c);
+    if !was.is_empty() && handle_of("", &form[0]) != was {
+        form[13] = was;
+    }
+}
+
 pub fn handle(c: &Character) -> String {
     handle_of(c.get("handle"), c.get("name"))
 }
@@ -830,6 +863,23 @@ pub fn markdown(form: &Form, date: &str) -> String {
 #[cfg(test)]
 mod sheet_tests {
     use super::*;
+
+    #[test]
+    fn a_renamed_character_keeps_its_at_name() {
+        let mut pip = Character::default();
+        pip.data.insert("name".into(), json!("Pip"));
+        let mut form = pip.form();
+        form[0] = "Pippa".into();
+        keep_handle(&pip, &mut form);
+        assert_eq!(form[13], "", "never saved: nothing to keep");
+        pip.data.insert("filePath".into(), json!("snippets/characters/Pip_1.json"));
+        keep_handle(&pip, &mut form);
+        assert_eq!(form[13], "pip");
+        let mut same = pip.form();
+        same[0] = "Pip Lark".into();
+        keep_handle(&pip, &mut same);
+        assert_eq!(same[13], "", "the @ name it would have is the same");
+    }
 
     #[test]
     fn a_sheet_reads_as_the_editor_form_and_back() {

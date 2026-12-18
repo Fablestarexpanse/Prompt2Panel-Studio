@@ -259,6 +259,8 @@ pub fn SettingsModal() -> Element {
             ui.toast("error", format!("The setting could not be saved: {e}"));
         }
     };
+    // The shot guide being edited; saved with Save guide.
+    let mut guide = use_signal(|| p2p_core::assistant::shot_guide(&ui.data.peek()));
     let g = ui.gen.read().clone();
     let a = ui.assistant.read().clone();
     let on = a.settings.enabled;
@@ -453,6 +455,38 @@ pub fn SettingsModal() -> Element {
                                     }
                                     span { class: "settings-hint", "Unload the model when it has finished writing and when Generate is pressed, so ComfyUI has the card (LM Studio and Ollama); the next message loads it again" }
                                     button { id: "settingsAssistantUnloadNow", class: "generate-btn", onclick: move |_| crate::assistant::unload_now(ui), "Unload now" }
+                                }
+                                h5 { class: "settings-sub", "Writing" }
+                                label { class: "settings-row",
+                                    span { "Shot length" }
+                                    select { id: "settingsAssistantShotLength",
+                                        title: "How many words the Assistant writes for a panel's shot; longer than this is flagged on its cards",
+                                        onchange: move |e| { let v = e.value(); keep(&|s| s.assistant_shot_length = if v == "medium" { String::new() } else { v.clone() }) },
+                                        for (value, label) in [("short", "Short: 8 to 25 words"), ("medium", "Medium: 15 to 40 words"), ("long", "Long: 30 to 70 words")] {
+                                            option { value: "{value}", selected: if value == "medium" { !matches!(app.read().assistant_shot_length.as_str(), "short" | "long") } else { app.read().assistant_shot_length == value }, "{label}" }
+                                        }
+                                    }
+                                }
+                                details { id: "settingsShotGuide", class: "settings-row settings-guide",
+                                    summary { "Shot guide" }
+                                    span { class: "settings-hint", "How the Assistant writes a panel's shot, sent with every task that writes shots. The image model family that draws the comic is added after it." }
+                                    textarea { id: "settingsShotGuideText", class: "settings-guide-text", rows: "10", spellcheck: "true", value: "{guide}",
+                                        aria_label: "Shot guide", oninput: move |e| guide.set(e.value()) }
+                                    div { class: "settings-guide-actions",
+                                        button { id: "settingsShotGuideSave", class: "generate-btn primary",
+                                            onclick: move |_| match { let saved = p2p_core::assistant::save_shot_guide(&ui.data.peek(), &guide.peek()); saved } {
+                                                Ok(()) => ui.toast("success", "Shot guide saved"),
+                                                Err(e) => ui.toast("error", format!("The shot guide could not be saved: {e}")),
+                                            },
+                                            "Save guide" }
+                                        button { id: "settingsShotGuideReset", class: "generate-btn",
+                                            title: "Go back to the built-in shot guide",
+                                            onclick: move |_| match { let saved = p2p_core::assistant::save_shot_guide(&ui.data.peek(), ""); saved } {
+                                                Ok(()) => { guide.set(p2p_core::assistant::SHOT_GUIDE.to_string()); ui.toast("success", "Shot guide reset") }
+                                                Err(e) => ui.toast("error", format!("The shot guide could not be reset: {e}")),
+                                            },
+                                            "Reset" }
+                                    }
                                 }
                                 div { class: "settings-row",
                                     span { "Script rules" }

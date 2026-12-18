@@ -200,12 +200,16 @@ Control [radio]: DO NOT DOCK
 
 ## Writing well for this tool
 
-- The shot text is sent to an image model. Write what is visible: framing
-  (wide, close-up, over the shoulder), the characters by name, their position
-  left or right, the action, the setting, the light. One or two sentences.
+- The shot text is sent to an image model. Write it as the shot guide that
+  comes with these rules says: what is visible in one moment, framing first,
+  then who with pose and face, then where.
+- Someone you invent (not one of the user's characters) has no description
+  the app can send: describe them in the same few words (what they are,
+  build, hair, clothes) in every shot they are in, or later panels draw
+  somebody else.
 - Name each character the same way in shots and in lettering. The user
   attaches each name's appearance in the app, so do not repeat hair, clothes
-  or build in every panel.
+  or build in any shot.
 - Put the left-most speaker first in a panel and give the first speaker
   `[left]` and the reply `[right]` when two people talk, so the balloons read
   in order.

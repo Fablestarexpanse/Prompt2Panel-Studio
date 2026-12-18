@@ -6,6 +6,11 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **Assistant ▸ Change step**: "give Mira a scar from now on" makes a card with each line of the character as it was and as it will be; Go saves it in Characters. Run to the end stops on one: a character is yours to change.
+- **Assistant ▸ shot guide**: one guide for how a panel's shot is written (one moment; framing, then who with pose, face and hands, then where; no sounds, time passing or "no …"; never the look, Scene or character description), sent with every task that writes shots, with each panel's shape (wide, tall, square) and the image model family that draws the comic. Script writing had six lines it did not keep to (shots of 45 to 80 words); step by step had one sentence.
+- **Settings ▸ Assistant ▸ Writing**: Shot length (short, medium, long) and the Shot guide to change, with Reset.
+- **Assistant step cards check the shots**: Revise and Write cards list, without a model, a shot that is too long or names a sound, time passing or something not there; a Revise card shows the whole prompt the image model would get.
+- **Assistant ▸ Add pages to this comic**: a task of its own for pages of the open comic (a cover, a new page 3, a page written again). Write a new comic is no longer told about the open comic.
 - **Assistant, characters.** In step by step the Assistant can make a character (`Step: character <Name>`, the fields on its card, changeable before Go): it is kept with the comic and ticked under Cast, so every page that names them sends the same description. It does this for anyone the story has on more than one page who is not a character yet. A Picture step draws a character's reference picture once. Run to the end makes these characters first (at most 6 a run), and draws their pictures when **Draw a reference picture of each new character** is ticked in its check list.
 - **Assistant, Make a character.** A new entry in the Task list: describe someone and the Assistant writes them as a character, to **Save** with the open comic or **Open in Characters** unsaved. With the Characters tab open on a character, it works on that one and fills in what is empty.
 - **Assistant, Run to the end.** In **Work on the comic, step by step**, a step card has a fourth button, **Run to the end…**. It runs that step and every step the Assistant proposes after it, with no Go between them. A check list comes first (ComfyUI answers, an art workflow is chosen, the comic has a look, who is ticked under Cast), with the choices for the run: lettering **By hand**, **With a model** or **None**; **Check each page**; at most how many art runs a page (3) and steps in all (80). While it runs a bar says the step it is on, with **Stop the run**; every step is still a row in the chat, and a row at the end says what was done. It stops when the Assistant says it is done, when you press Stop or write a message, when a step fails, when the Assistant asks something in place of a step, when a Write step would take lettering off a page, or at a limit. It never approves a page: that stays yours.
@@ -34,6 +39,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Changed
 
+- **Assistant: characters**: the model is told of each Cast character only what they are and their usual outfit (first one written), not hair, eyes or private details, which the app sends the image model itself. Given the whole sheet it copied it into six shots of twelve. A character with nothing written is said so. Step cards flag a shot that repeats a character's description. Script writing describes an invented person the same way in every shot they are in. A field starting "none," ("none, a ridged skull") is read without the "none". The page Cast note no longer asks the model to write a page's look into the shots.
 - **A character's sheet is no longer copied whole into every page.** Who they are (gender, age, body, hair, eyes, ears, tail) is always sent; the usual outfit only while the page's Cast does not say otherwise; the private details only on a page whose Cast says they wear nothing. Before, a page where the story had them in other clothes was sent two outfits, and the private details went with every page. A page you already have keeps the usual outfit and stops sending the private details until you choose **Nothing** for it. The same holds for a panel drawn alone, the Moss layout prompt, Edit's Comic style fix and finding people by words. Replace characters, a character's reference picture and what the Assistant is told still use the whole sheet.
 - **Final proof**: Earlier and Later are **Move earlier** and **Move later**. They move the chosen page in the book; the short names read as previous and next page.
 - **Style Lab**: while **Generate test** is grey, a line under it says what is missing (a Look, a workflow, or both); it used to say so at the foot of the panel. "Use Look as comic style" is **Use Look for comic**, beside **Use settings for comic**, so the two read as a pair.
@@ -56,6 +62,23 @@ All notable changes to Prompt2Panel are documented in this file.
 - **Wiki**: a new page, *Your First Comic*, makes a two-page example comic step by step, and every guide page now opens with an annotated picture of its tab.
 
 ### Fixed
+
+- **Assistant: shots too long**: a Revise or Write step whose shot runs a quarter past the chosen length is asked for once more, shorter, before the card shows (live: 61 and 69 words where 40 was asked).
+- **Assistant: a card ran on another page** when pages were moved, added or deleted before Go. Go now refuses and says so.
+- **Assistant: Generate stopped with Cancel run** was told to the model as a new render.
+- **Assistant: Undo after a revise and a redraw** took back the redraw's switch to panel by panel and left the shot. It now goes back past that to the shot.
+- **Assistant: a page with its own Prompt sent** was drawn from those words after a step changed its shots, with no word to the model or the user. The step's row now says so.
+- **Assistant: closing the Comic view while a step ran** left the Assistant waiting for ever. It now says the result is not known.
+- **Assistant: Resend** after steps had run took their rows away and left their changes. It is now refused with the reason.
+- **Assistant: Wears**: told that a script with no Wears line puts the usual outfit back, when on a written page it keeps what the page has them wear. The rule now says that.
+- **Assistant: replies showed Markdown marks** (`**`, backticks, `#` headings) as typed.
+- **Assistant: words changed, nothing drawn**: it said it was done after changing a page's shots. It now proposes generating or redrawing first.
+- **Characters: a renamed character lost its @ name**: shots written `@pip` named nobody once Pip was renamed Pippa. A saved character keeps its @ name on rename.
+- **Write a new comic wrote its story into the open comic**: it was always told the open comic's pages, so a new story came back as `Issue: <the open comic>` with Place lines, refused as a new comic or added as a second cover. It is no longer told, and its script is offered as a new comic unless the open comic is still empty.
+- **Show it the page ticked itself** on words like "look", "picture" or "start", and then turned a new comic into a revision of the open page. Only you tick it, and it shows only with Revise the open page, where it works.
+- **A step the Assistant could not use vanished without a word**: the answer promised a step and left nothing to press. It now says why, with Try again.
+- **The Assistant knew only ticked characters**: "Add Rosa" invented a new Rosa though Characters had one. A character the message names (@ name, whole name, or a first or last name only they have) is ticked under Cast and described to the model.
+- **A long chat went past the model's memory** and came back as the server's refusal. The chat sent is cut to fit the loaded model's size, newest first and starting on your message, with a note under the chat; an answer cut off for lack of room says so.
 
 - **Back up, Restore backup and Verify backup** did nothing, from Settings or the app menu: their work was started in the menu or window they were pressed in, which closes at once. They run again.
 - **After Restore backup ▸ Reload no picture showed** (renders, thumbnails) until the app was restarted. They show again.

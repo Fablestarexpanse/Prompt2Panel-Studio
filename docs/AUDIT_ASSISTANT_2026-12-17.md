@@ -4,7 +4,7 @@ Asked for by the owner: a heavy pass over the Assistant, how it works with the r
 
 Nothing was changed by the audit. This file is the list to build from.
 
-**Built since**: batch 1 (A1, A2, A4, A6, A7 and the "The" part of B7) on branch `assistant-audit-batch-1`, 2026-12-17; see `docs/LOG.md`.
+**Built since**: batch 1 (A1, A2, A4, A6, A7 and the "The" part of B7) on branch `assistant-audit-batch-1`, 2026-12-17; see `docs/LOG.md`. Batch 2 (A3, A5, A8, A9, B3) on branch `assistant-batch-2`, 2026-12-18: A3 as a task of its own (Add pages to this comic); B3 by ticking the characters a message names, not by listing the whole library (a list costs memory, A8). Batch 3 (C1-C5, part of D) on the same branch, 2026-12-18: shot guide, family note, panel shapes, card checks, Revise prompt preview, Settings ▸ Writing (shot length, shot guide). Not built from D: panels a page, words a balloon, characters told, private details (batch 4), proposing steps, check after every draw, step rules editable, fix tries. Batch 4 (characters) on the same branch, 2026-12-18: B4 (change step with old/new card; a run stops on it), B5 (short sheet to the model, sheet-repeat flag on cards), B6 (private details never sent to the model), B9 (no description said so), B10 (invented people described in every shot), B11 (leading "none,"), B12, B13. Then on the same branch: long shots asked for again, A10 (all seven), the rest of B7 (renames keep their @ name; duplicates had their own already), E raw marks and proposing Generate. Not built: B8 (one naming in all tasks; A1's conversion to @ names covers the pictures), B14 (reference pictures read by a vision model), a Settings choice for private details.
 
 ## How it was done
 

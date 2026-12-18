@@ -14,8 +14,12 @@ use std::{io::Read, path::PathBuf};
 /// with no Place lines is a new comic, wherever it was written, unless
 /// the open comic (`open`: its title, and whether nothing is written or
 /// drawn in it yet) has the script's title or is still empty: a comic
-/// just made, waiting for its pages.
-fn into_open_first(script: &comic_script::Script, in_comic: bool, open: Option<&(String, bool)>) -> bool {
+/// just made, waiting for its pages. A script the Assistant wrote as a new
+/// comic (`new_comic`) goes into the open comic only while that is empty.
+fn into_open_first(script: &comic_script::Script, in_comic: bool, open: Option<&(String, bool)>, new_comic: bool) -> bool {
+    if new_comic {
+        return in_comic && open.is_some_and(|(_, empty)| *empty);
+    }
     let placed = script.places.iter().any(|place| *place != comic_script::Place::End);
     let first = script.pages.first().map(|page| page.name.as_str()).unwrap_or_default();
     let starts_new = first == "Page 1" || first.starts_with("Page 1 ");
@@ -29,6 +33,9 @@ pub fn ImportScript(
     /// A script to open with (one the Assistant wrote); empty starts blank.
     #[props(default)]
     initial: String,
+    /// Written by the Assistant as a new comic, not for the open one.
+    #[props(default)]
+    new_comic: bool,
     cancel: EventHandler<()>,
     /// The comic's id, and whether the pages went into the open comic
     /// rather than a new one.
@@ -174,7 +181,7 @@ pub fn ImportScript(
                             1 => " · 1 chapter".to_string(),
                             n => format!(" · {n} chapters"),
                         };
-                        let into = into_open().unwrap_or(into_open_first(script, in_comic, waiting.as_ref()));
+                        let into = into_open().unwrap_or(into_open_first(script, in_comic, waiting.as_ref(), new_comic));
                         let spots: Vec<String> = open_comic.as_ref().map(|(_, _, _, existing)| spot_values(&script, existing, &picked.read())).unwrap_or_default();
                         let becomes = open_comic.as_ref().map(|(_, _, _, existing)| becomes(&script_pages, existing, &spots)).unwrap_or_default();
                         rsx! {
@@ -312,7 +319,7 @@ pub fn ImportScript(
                                 // What the script's Wears lines said goes on the cast.
                                 page.settle_wears(&known);
                             }
-                            match open_comic.as_ref().filter(|_| into_open.peek().unwrap_or(into_open_first(&script, in_comic, waiting.as_ref()))) {
+                            match open_comic.as_ref().filter(|_| into_open.peek().unwrap_or(into_open_first(&script, in_comic, waiting.as_ref(), new_comic))) {
                                 Some((id, data, _, existing)) => {
                                     let values = spot_values(&script, existing, &picked.peek());
                                     if let Some((i, name)) = values.iter().enumerate().find_map(|(i, value)| value.strip_prefix("missing:").map(|name| (i, name))) {
@@ -347,7 +354,7 @@ pub fn ImportScript(
                         }
                     },
                     {
-                        let first = preview.read().as_ref().is_some_and(|script| into_open_first(script, in_comic, waiting.as_ref()));
+                        let first = preview.read().as_ref().is_some_and(|script| into_open_first(script, in_comic, waiting.as_ref(), new_comic));
                         if open_comic.is_some() && into_open().unwrap_or(first) { "Add to comic" } else { "Create comic" }
                     }
                 }
