@@ -61,7 +61,7 @@ Shown in a small dialog when Run to the end is pressed, each line with a tick or
 - `rust/app/src/assistant.rs`: the button, the check list dialog, the bar, starting the next card, the summary.
 - Docs: CHANGELOG, wiki Assistant page, LOG.
 
-## Tests, in order (none run yet)
+## Tests, in order (run 2026-12-17: results in `docs/LOG.md`; test 2 was folded into 3, as ComfyUI was free)
 
 1. Unit tests of the decision function: every row of the table above.
 2. Words only, no ComfyUI: a 3-page comic, Write/Layout/Wears steps. Needs the Assistant's model, so it waits for his GPU too.

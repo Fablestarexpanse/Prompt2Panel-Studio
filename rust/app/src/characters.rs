@@ -1145,6 +1145,124 @@ fn reference_page(folder: &std::path::Path, character: &str, view: usize, create
     Some(page)
 }
 
+/// What a reference picture of `character` is drawn from: who they are, the
+/// view, a plain background, then the look.
+fn reference_prompt(character: &Character, view: usize, style: &str) -> String {
+    let name = character.get("name").trim().to_string();
+    let look = p2p_core::comic::look(character);
+    let mut parts = vec![if look.is_empty() { name } else { format!("{name}: {look}") }, VIEWS[view].1.to_string(),
+        "character reference picture, plain light grey background, no other people, no text".to_string()];
+    if !style.trim().is_empty() {
+        parts.push(style.trim().to_string());
+    }
+    parts.join(". ")
+}
+
+/// Draw one try on a reference page and wait for it: true when it was
+/// made, false when it failed or was not sent.
+async fn draw_once(ui: Ui, folder: &std::path::Path, page_id: &str, prompt: &str, setup: &p2p_core::comfy::StyleSetup) -> bool {
+    let sends = ui.gen.peek().sends;
+    let setup = p2p_core::comfy::StyleSetup { seed: crate::generate::random_seed(), ..setup.clone() };
+    crate::generate::generate_style_test(ui, folder.to_path_buf(), page_id.to_string(), prompt.to_string(), setup);
+    // The run is sent from a task of its own: wait for it to start.
+    for _ in 0..30 {
+        if ui.gen.peek().busy() || ui.gen.peek().sends != sends {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    while ui.gen.peek().busy() {
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+    }
+    !ui.gen.peek().failed && ui.gen.peek().sends != sends
+}
+
+/// The character open in Characters, for the Assistant's "Make a
+/// character": (its id, its fields as sheet lines). None when the tab is
+/// closed or the character has no name or fields yet.
+pub(crate) fn open_sheet(ui: Ui) -> Option<(String, String)> {
+    let b = ui.builder.peek();
+    let something = !b.form[0].trim().is_empty() || ch::described(&b.form) > 0;
+    (b.open && *ui.comic_characters.peek() && something).then(|| (b.current.id().to_string(), ch::sheet_of(&b.form)))
+}
+
+/// Put a character the Assistant wrote in the Characters editor, unsaved.
+/// `onto`: the character it was asked about, filled in where it is still
+/// open (fields the answer leaves empty keep their words); otherwise a new
+/// character, unless the editor holds unsaved work, which is kept.
+pub(crate) fn fill_editor(mut ui: Ui, form: &ch::Form, onto: Option<&str>) {
+    let onto_open = onto.is_some_and(|id| { let b = ui.builder.peek(); b.open && b.current.id() == id });
+    if !onto_open {
+        open(ui);
+        let mut b = ui.builder.write();
+        if dirty(&b) {
+            drop(b);
+            return ui.toast("warning", "Characters has a character you have not saved. Save or clear it first, then press Open in Characters again.");
+        }
+        b.new_in_folder();
+    } else {
+        ui.comic_view.set(true);
+        ui.comic_characters.set(true);
+    }
+    let mut b = ui.builder.write();
+    for (i, value) in form.iter().enumerate() {
+        // The private field is the user's alone.
+        if i != 8 && (!value.trim().is_empty() || !onto_open) {
+            b.form[i] = value.trim().to_string();
+        }
+    }
+}
+
+/// Save a character the Assistant made, kept with the open comic (its
+/// project id), as the Characters tab would save a new one.
+pub(crate) fn save_made(mut ui: Ui, form: &ch::Form) -> Result<Character, String> {
+    let data = ui.data.peek().clone();
+    let mut character = ch::new_character();
+    character.set_project_id(&p2p_core::comic_projects::active(&data));
+    ch::save(&data, &mut character, form, &[]).map_err(|e| format!("{} could not be saved: {e}", form[0].trim()))?;
+    ui.builder.write().characters = ch::load(&data);
+    ui.reload();
+    Ok(character)
+}
+
+/// The Assistant's picture step: one front view of the character in the
+/// comic's Style Lab settings, kept as their first free reference picture,
+/// and as their profile picture when they have none.
+pub(crate) async fn make_reference(ui: Ui, id: &str) -> Result<String, String> {
+    let library = ui.data.peek().clone();
+    let (folder, workflow) = reference_folder(&library).ok_or("No comic is open.")?;
+    // The comic's Style Lab settings; without them, the art workflow its
+    // pages are drawn with, as a page's Generate does.
+    let setup = p2p_core::comfy::StyleSetup::load(&workflow).or_else(|| {
+        let gen = ui.gen.peek();
+        let target = gen.target()?;
+        Some(p2p_core::comfy::StyleSetup { nodes: gen.workflow.clone()?, target: Some((target.node, target.input)), name: gen.workflow_label(), seed: 0, seed_mode: Default::default() })
+    }).ok_or("No art workflow is chosen and this comic has no Style Lab settings: pick a workflow first.")?;
+    if ui.gen.peek().busy() || ui.gen.peek().batch.is_some() {
+        return Err("A run is going already; wait for it or stop it first.".into());
+    }
+    let character = ch::load(&library).into_iter().find(|c| c.id() == id).ok_or("That character is no longer in the library.")?;
+    let page = reference_page(&folder, id, 0, true).ok_or("Could not make the folder for reference pictures.")?;
+    let scope = folder.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
+    let prompt = reference_prompt(&character, 0, &p2p_core::comic::load_comic(&scope).style);
+    let before = p2p_core::comic::renders(&folder, page.id()).len();
+    if !draw_once(ui, &folder, page.id(), &prompt, &setup).await {
+        return Err(if ui.gen.peek().status.trim().is_empty() { "The picture was not made.".to_string() } else { ui.gen.peek().status.clone() });
+    }
+    let renders = p2p_core::comic::renders(&folder, page.id());
+    let newest = renders.first().filter(|_| renders.len() > before).ok_or("The picture was not made.")?;
+    let (file, _) = p2p_core::comic::render_image(&folder, page.id(), &newest.id).ok_or("The picture's file is missing.")?;
+    let bytes = std::fs::read(&file).map_err(|e| format!("The picture could not be read: {e}"))?;
+    let name = file.file_name().map_or_else(|| "reference.png".into(), |n| n.to_string_lossy().to_string());
+    let slot = ch::REFERENCE_SLOTS.into_iter().find(|&n| character.get(&format!("imagePath{n}")).is_empty())
+        .ok_or("They have four reference pictures already: the picture is under their Front tries in Characters.")?;
+    if !assign_generated_image(ui, id, ImageRole::Reference(slot), Picked { bytes: bytes.clone(), name: name.clone() }) {
+        return Err("The picture could not be kept.".into());
+    }
+    let profile = character.display_image_path().is_empty() && assign_generated_image(ui, id, ImageRole::Display, Picked { bytes, name });
+    Ok(format!("{} was drawn from the front and kept as their reference picture{}.", character.get("name").trim(), if profile { " and profile picture" } else { "" }))
+}
+
 /// Make a reference picture: the character drawn by the comic's Style Lab
 /// workflow (Use settings for comic) in its look, in one of VIEWS; each try
 /// can be kept as a reference picture or the profile picture.
@@ -1219,19 +1337,12 @@ fn ReferenceMaker(id: String) -> Element {
                     return;
                 }
             }
-            let name = character.get("name").trim().to_string();
-            let look = p2p_core::comic::look(&character);
             let scope = folder.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
             let style = match &picked {
                 Some(saved) => saved.prompt.trim().to_string(),
                 None => p2p_core::comic::load_comic(&scope).style.trim().to_string(),
             };
-            let mut parts = vec![if look.is_empty() { name } else { format!("{name}: {look}") }, VIEWS[view()].1.to_string(),
-                "character reference picture, plain light grey background, no other people, no text".to_string()];
-            if !style.is_empty() {
-                parts.push(style);
-            }
-            let prompt = parts.join(". ");
+            let prompt = reference_prompt(&character, view(), &style);
             let (folder, page_id) = (folder.clone(), page.id().to_string());
             dioxus::core::Runtime::current().spawn(ui.gen.origin_scope(), async move {
                 ui.gen.write().batch = Some((1, TRIES));
@@ -1240,20 +1351,7 @@ fn ReferenceMaker(id: String) -> Element {
                         return;
                     }
                     ui.gen.write().batch = Some((at + 1, TRIES));
-                    let sends = ui.gen.peek().sends;
-                    let setup = p2p_core::comfy::StyleSetup { seed: crate::generate::random_seed(), ..setup.clone() };
-                    crate::generate::generate_style_test(ui, folder.clone(), page_id.clone(), prompt.clone(), setup);
-                    // The run is sent from a task of its own: wait for it to start.
-                    for _ in 0..30 {
-                        if ui.gen.peek().busy() || ui.gen.peek().sends != sends {
-                            break;
-                        }
-                        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-                    }
-                    while ui.gen.peek().busy() {
-                        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
-                    }
-                    if ui.gen.peek().failed || ui.gen.peek().sends == sends {
+                    if !draw_once(ui, &folder, &page_id, &prompt, &setup).await {
                         break;
                     }
                 }

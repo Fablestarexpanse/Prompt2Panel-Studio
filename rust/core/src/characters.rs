@@ -194,6 +194,72 @@ pub fn load_reporting(data: &Path, skipped: &mut Vec<String>) -> Vec<Character> 
     out
 }
 
+/// The lines of a character sheet as the Assistant writes one, in order:
+/// (label, FIELDS index). The private field is never among them.
+const SHEET: [(&str, usize); 13] = [
+    ("Name", 0), ("@ name", 13), ("Gender", 1), ("Age", 2), ("Body", 12), ("Hair", 3), ("Eyes", 4),
+    ("Ears", 10), ("Tail", 11), ("Clothing", 5), ("Style", 6), ("Personality", 7), ("Tags", 9),
+];
+
+/// The FIELDS index a sheet line's label stands for, with the other words
+/// a model uses for it. None for a label that is not a field, and for the
+/// private one: that is filled by the user only.
+fn sheet_field(label: &str) -> Option<usize> {
+    let label = label.trim().trim_start_matches(['-', '*', ' ']).trim_end_matches('*').trim().to_lowercase();
+    Some(match label.as_str() {
+        "name" | "full name" => 0,
+        "@ name" | "@name" | "@" | "handle" | "at name" | "short name" => 13,
+        "gender" | "sex" => 1,
+        "age" => 2,
+        "body" | "build" | "species" | "kind" | "what they are" | "appearance" => 12,
+        "hair" | "fur" => 3,
+        "eyes" => 4,
+        "ears" => 10,
+        "tail" => 11,
+        "clothing" | "clothes" | "outfit" | "usual outfit" | "wears" => 5,
+        "style" | "style or theme" | "theme" => 6,
+        "personality" => 7,
+        "tags" => 9,
+        _ => return None,
+    })
+}
+
+/// A character written as "Label: value" lines (the Assistant's sheet) as
+/// the editor's form. `name` is used when the sheet has no Name line. Lines
+/// that are not a field, and a private one, are passed over.
+pub fn form_from_sheet(name: &str, sheet: &str) -> Form {
+    let mut form: Form = Default::default();
+    for line in sheet.lines() {
+        let Some((label, value)) = line.split_once(':') else { continue };
+        if let Some(i) = sheet_field(label) {
+            form[i] = value.trim().trim_matches(['"', '\u{201c}', '\u{201d}']).trim().to_string();
+        }
+    }
+    if form[0].is_empty() {
+        form[0] = name.trim().to_string();
+    }
+    form[13] = form[13].trim().trim_start_matches('@').to_string();
+    form
+}
+
+/// The sheet lines that say something of `form`, as `form_from_sheet` reads them.
+pub fn sheet_of(form: &Form) -> String {
+    SHEET.iter().filter(|(_, i)| !form[*i].trim().is_empty())
+        .map(|(label, i)| format!("{label}: {}", form[*i].trim()))
+        .collect::<Vec<_>>().join("\n")
+}
+
+/// How many fields a sheet fills besides the name and the @ name: a sheet
+/// with none says nothing that can be drawn.
+pub fn described(form: &Form) -> usize {
+    SHEET.iter().filter(|(_, i)| *i != 0 && *i != 13 && !form[*i].trim().is_empty()).count()
+}
+
+/// The @ name a form would give its character.
+pub fn handle_of_form(form: &Form) -> String {
+    handle_of(&form[13], &form[0])
+}
+
 /// Comma-split tags, trimmed, empties dropped.
 fn tag_list(tags: &str) -> Vec<&str> {
     tags.split(',')
@@ -759,4 +825,23 @@ pub fn markdown(form: &Form, date: &str) -> String {
     }
     md.push_str("\n---\n\n*Exported from PromptWaffel Character Builder*\n");
     md
+}
+
+#[cfg(test)]
+mod sheet_tests {
+    use super::*;
+
+    #[test]
+    fn a_sheet_reads_as_the_editor_form_and_back() {
+        let form = form_from_sheet("Rusty", "Name: Rusty\n@ name: @rusty\n- **Species**: small copper robot dog\nOutfit: a red collar\nGenitals: anything\nMood: cheerful\nEyes: \"glowing blue\"");
+        assert_eq!((form[0].as_str(), form[13].as_str(), form[12].as_str(), form[5].as_str(), form[4].as_str()),
+            ("Rusty", "rusty", "small copper robot dog", "a red collar", "glowing blue"));
+        // The private field is the user's to fill; a label that is not a field is passed over.
+        assert!(form[8].is_empty() && form[7].is_empty());
+        assert_eq!(described(&form), 3);
+        assert_eq!(form_from_sheet("", &sheet_of(&form)), form);
+        // No Name line: the step line's name; no @ name: the first name.
+        let june = form_from_sheet("June Marlow", "Age: 9");
+        assert_eq!((june[0].as_str(), handle_of_form(&june).as_str()), ("June Marlow", "june"));
+    }
 }
