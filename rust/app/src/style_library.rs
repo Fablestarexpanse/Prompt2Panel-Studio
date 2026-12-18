@@ -10,6 +10,7 @@ use p2p_core::style_library::{self as lib, Style};
 /// a style is saved elsewhere, so the cards are read again.
 #[component]
 pub fn StyleLibrary(rev: Signal<u32>, busy: bool, on_use: EventHandler<Style>, on_close: EventHandler<()>) -> Element {
+    crate::dialogs::use_confirm_owner();
     let mut ui = use_context::<Ui>();
     let mut rev = rev;
     let _ = rev.read();

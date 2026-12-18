@@ -16,7 +16,7 @@ From **Comic → Page → Cast**, **New character** opens this tab. Choose **Sav
 
 ## Ask the Assistant
 
-In the Assistant panel, choose **Make a character** in the **Task** list and describe who you want. Its answer can be saved with the open comic, or put in this editor unsaved with **Open in Characters**. With a character open here, the Assistant works on that one: ask it to fill in what is empty, or to change a field. See [Assistant](Assistant).
+In the Assistant panel, choose **Make a character** in the **Task** list and describe who you want. Its answer can be saved with the open comic, or put in this editor unsaved with **Open in Characters**. With a character open here, the Assistant works on that one: ask it to fill in what is empty, or to change a field. An answer about somebody else (a new character) opens as a new character, so the open one is never written over. See [Assistant](Assistant).
 
 ## Make a reference picture
 

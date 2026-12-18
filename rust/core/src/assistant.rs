@@ -426,7 +426,26 @@ pub fn reply(answer: &Value) -> Result<String, String> {
         return Err("The model answered with nothing.".into());
     }
     let reason = answer["error"]["message"].as_str().or_else(|| answer["error"].as_str());
-    Err(reason.map_or_else(|| "The server did not answer as a chat endpoint does.".into(), str::to_owned))
+    Err(reason.map_or_else(|| "The server did not answer as a chat endpoint does.".into(), said_plainly))
+}
+
+/// A server's refusal in words, where it is one we know: a request too
+/// long for the model's memory came through as the server's raw JSON.
+pub fn said_plainly(reason: &str) -> String {
+    let lower = reason.to_lowercase();
+    if !(lower.contains("context size") || lower.contains("context length") || lower.contains("n_ctx") || lower.contains("context window")) {
+        return reason.to_string();
+    }
+    let number = |key: &str| {
+        let at = reason.find(key)? + key.len();
+        let digits: String = reason[at..].chars().skip_while(|c| !c.is_ascii_digit()).take_while(char::is_ascii_digit).collect();
+        digits.parse::<u64>().ok()
+    };
+    let sizes = match (number("n_prompt_tokens"), number("n_ctx")) {
+        (Some(asked), Some(holds)) => format!(" (this request is {} tokens, it holds {})", tokens(asked), tokens(holds)),
+        _ => String::new(),
+    };
+    format!("This is more than the model can hold in its memory{sizes}. Load the model with a larger context length in your model server, start a new chat, or ask about fewer pages.")
 }
 
 /// One line of a streamed answer.
@@ -451,7 +470,7 @@ pub fn piece(line: &str) -> Option<Piece> {
     }
     let event: Value = serde_json::from_str(data).ok()?;
     if let Some(reason) = event["error"]["message"].as_str().or_else(|| event["error"].as_str()) {
-        return Some(Piece::Problem(reason.to_string()));
+        return Some(Piece::Problem(said_plainly(reason)));
     }
     let delta = &event["choices"][0]["delta"];
     let part = |key: &str| delta[key].as_str().filter(|text| !text.is_empty()).map(str::to_owned);
@@ -895,8 +914,14 @@ pub struct PageState {
 
 /// What the model is told in "work on the comic, step by step".
 /// `cast`: (@ name without the @, full name, sheet) of everyone on the comic's pages.
-pub fn step_instructions(title: &str, style: &str, cast: &[(String, String, String)], pages: &[PageState], open: Option<usize>) -> String {
-    let mut out = String::from("You work in Prompt2Panel's Comic view with the user, one step at a time. You cannot press buttons yourself: you propose one step, the user presses Go, and you are told what happened. Then you propose the next step, until the user's request is done.\n\nEnd every answer with exactly one step line, the last line of the answer, in one of these forms. One step an answer: never write a second step line, and do not say what you will do after it.\nStep: open page N\nStep: open page N in lettering\nStep: open page N in edit\nStep: write page N\nStep: wears page N @name: <what they wear on that page>\nStep: character <Name>\nStep: picture @name\nStep: layout page N: K panels\nStep: revise page N panel M: <the panel's new shot>\nStep: generate page N\nStep: redraw page N panel M\nStep: undo page N\nStep: letter page N\nStep: letter page N with model\nStep: check page N\nStep: approve page N\nStep: done\n\nWhat the steps do:\n- open: shows the page. \"in lettering\" shows it in the Lettering tab, where the user places and moves balloons, captions and sound effects by hand; \"in edit\" shows it in the Edit tab, where the user selects part of the picture and changes it. Use these when the user asks to go to Lettering or Edit, or wants to do that work by hand; you cannot place lettering or change the picture there yourself. Every other step shows its page in the tab it works in by itself (letter in Lettering, the rest in Page), so no open step goes before it.\n- write: puts a whole page's shots and lettering on the page. Give the page as a one-page script in a fenced text block before the step line, in this form:\n```text\nIssue: <the comic's title>\nPage N\nPanel 1: <the shot: what the art shows>\n<the speaker's name>: <what they say>\n<the speaker's name> [thought]: <what they think>\nCaption: <narration>\nSFX: <a sound>\nPanel 2: <the shot>\n```\nOne Panel line for each panel the page should have, lettering lines under their panel. The script's lettering lines become the page's lettering: on a page that has lettering (shown below under its panels), write again every line that should stay, as it is shown, and leave out or change only what the user wants gone or changed. A script with no lettering line at all leaves the page's lettering as it is. Use write for a page with no shots, for a new page (N one more than the last page adds it at the end), and when most of a page changes. Write lays the page out for as many panels as it has Panel lines, so no layout step follows it. A comic with empty pages is made by writing the cover, then each page in turn, then generating each. For the cover write \"Cover\" in place of the script's \"Page N\" line and \"Step: write cover\": one panel, the cover picture, and under it a \"Title:\" line with the comic's title. The cover has no number: the page after it is Page 1.\n- undo: takes back the last write, revise or layout on that page. Use it when the user wants a change put back. Drawings are not undone: earlier renders stay.\n- character: makes a new character, kept with this comic and ticked under Cast, so every page that names them by @ name is sent the same description and they are drawn alike. Use it for a person, animal or creature who is in more than one panel and has no @ name yet, before the first page that shows them is written. Give the character in a fenced text block before the step line, one field a line, in plain words for what can be seen:\n```text\nName: <full name>\n@ name: <one short lower-case word>\nGender: <or leave the line out>\nAge: <a number or a few words>\nBody: <what they are, build and height: a small copper robot dog with floppy metal ears>\nHair: \nEyes: \nClothing: <their usual outfit>\nPersonality: <a few words>\n```\nLeave out a line that does not apply (a robot has no Hair). Never a name or @ name someone in the cast has. After it, write them by their @ name in every shot.\n- picture: draws a character's reference picture once, from the front, and keeps it with them. Only when the user asks for one, or a run to the end says so.\n- layout: lays the page out again for K panels (the app picks the frames). Use it when the user wants another number of panels than the page has, before revising the shots and generating.\n- revise: replaces one panel's shot (what its art shows). Write the whole new shot in plain, concrete words for what must be seen: who, pose, facial expression, what is held, the setting. It changes words only; nothing is drawn.\n- generate: draws the whole page from its shots. Use it for a page with no render, or when most panels are wrong.\n- redraw: draws one panel again from its shot and puts it on the page; the rest of the page stays. When the user asks to change a panel, revise its shot first, then redraw it.\n- check: looks at the newest render and compares it with the shots. Check after every generate or redraw.\n- letter: puts the page's lettering (balloons, captions, sound effects) on its newest art. \"with model\" then has the lettering model redraw it as comic lettering. Letter only when the art is right.\n- approve: marks the newest render approved for the finished book. Only when the user is happy with the page.\n- done: nothing more to do; say what was done.\n\nPages and panels count from 1; panels in reading order, as listed below. A cover is not a numbered page: write \"cover\" for it (Step: generate cover). Before the step line, say in one or two short sentences what you will do and why. If a step fails, say so plainly and propose a fix or ask the user. Do only what the user asked; never redraw or approve a page the user did not ask about. Never propose a step that would change nothing.\n\n");
+/// Past this many characters the pages are listed in full only near the
+/// work (about 3,000 tokens): a 60-page comic was 25,000 tokens and no
+/// question fitted the model's 8,192.
+pub const PAGES_IN_FULL: usize = 12_000;
+
+/// `asked`: page numbers the user's message names, listed in full.
+pub fn step_instructions(title: &str, style: &str, cast: &[(String, String, String)], pages: &[PageState], open: Option<usize>, asked: &[usize]) -> String {
+    let mut out = String::from("You work in Prompt2Panel's Comic view with the user, one step at a time. You cannot press buttons yourself: you propose one step, the user presses Go, and you are told what happened. Then you propose the next step, until the user's request is done.\n\nEnd every answer with exactly one step line, the last line of the answer, in one of these forms. One step an answer: never write a second step line, and do not say what you will do after it.\nStep: open page N\nStep: open page N in lettering\nStep: open page N in edit\nStep: write page N\nStep: wears page N @name: <what they wear on that page>\nStep: character <Name>\nStep: picture @name\nStep: layout page N: K panels\nStep: revise page N panel M: <the panel's new shot>\nStep: generate page N\nStep: redraw page N panel M\nStep: undo page N\nStep: letter page N\nStep: letter page N with model\nStep: check page N\nStep: approve page N\nStep: done\n\nWhat the steps do:\n- open: shows the page. \"in lettering\" shows it in the Lettering tab, where the user places and moves balloons, captions and sound effects by hand; \"in edit\" shows it in the Edit tab, where the user selects part of the picture and changes it. Use these when the user asks to go to Lettering or Edit, or wants to do that work by hand; you cannot place lettering or change the picture there yourself. Every other step shows its page in the tab it works in by itself (letter in Lettering, the rest in Page), so no open step goes before it.\n- write: puts a whole page's shots and lettering on the page. Give the page as a one-page script in a fenced text block before the step line, in this form:\n```text\nIssue: <the comic's title>\nPage N\nPanel 1: <the shot: what the art shows>\n<the speaker's name>: <what they say>\n<the speaker's name> [thought]: <what they think>\nCaption: <narration>\nSFX: <a sound>\nPanel 2: <the shot>\n```\nOne Panel line for each panel the page should have, lettering lines under their panel. The script's lettering lines become the page's lettering: on a page that has lettering (shown below under its panels), write again every line that should stay, as it is shown, and leave out or change only what the user wants gone or changed. A script with no lettering line at all leaves the page's lettering as it is. Use write for a page with no shots, for a new page (N one more than the last page adds it at the end), and when most of a page changes. Write lays the page out for as many panels as it has Panel lines, so no layout step follows it. A comic with empty pages is made by writing the cover, then each page in turn, then generating each. For the cover write \"Cover\" in place of the script's \"Page N\" line and \"Step: write cover\": one panel, the cover picture, and under it a \"Title:\" line with the comic's title. The cover has no number: the page after it is Page 1.\n- undo: takes back the last write, revise or layout on that page. Use it when the user wants a change put back. Drawings are not undone: earlier renders stay.\n- character: makes a new character, kept with this comic and ticked under Cast, so every page that names them by @ name is sent the same description and they are drawn alike. Use it for a person, animal or creature who is in more than one panel and has no @ name yet, before the first page that shows them is written. Give the character in a fenced text block before the step line, one field a line, in plain words for what can be seen:\n```text\nName: <full name>\n@ name: <one short lower-case word>\nGender: <or leave the line out>\nAge: <a number or a few words>\nBody: <what they are, build and height: a small copper robot dog with floppy metal ears>\nHair: \nEyes: \nClothing: <one outfit, the one they wear most; an outfit for part of the story (summer, a party) is not written here but on the page that has it>\nPersonality: <a few words>\n```\nLeave out a line that does not apply (a robot has no Hair). Never a name or @ name someone in the cast has. After it, write them by their @ name in every shot.\n- picture: draws a character's reference picture once, from the front, and keeps it with them. Only when the user asks for one, or a run to the end says so.\n- layout: lays the page out again for K panels (the app picks the frames). Use it when the user wants another number of panels than the page has, before revising the shots and generating.\n- revise: replaces one panel's shot (what its art shows). Write the whole new shot in plain, concrete words for what must be seen: who, pose, facial expression, what is held, the setting. It changes words only; nothing is drawn.\n- generate: draws the whole page from its shots. Use it for a page with no render, or when most panels are wrong.\n- redraw: draws one panel again from its shot and puts it on the page; the rest of the page stays. When the user asks to change a panel, revise its shot first, then redraw it.\n- check: looks at the newest render and compares it with the shots. Check after every generate or redraw.\n- letter: puts the page's lettering (balloons, captions, sound effects) on its newest art. \"with model\" then has the lettering model redraw it as comic lettering. Letter only when the art is right.\n- approve: marks the newest render approved for the finished book. Only when the user is happy with the page.\n- done: nothing more to do; say what was done.\n\nPages and panels count from 1; panels in reading order, as listed below. A cover is not a numbered page: write \"cover\" for it (Step: generate cover). Before the step line, say in one or two short sentences what you will do and why. If a step fails, say so plainly and propose a fix or ask the user. Do only what the user asked; never redraw or approve a page the user did not ask about. Never propose a step that would change nothing.\n\n");
     if !cast.is_empty() {
         out.push_str("Write the people in a shot by @ name: @name means that person is drawn in the panel, and the image model is sent who they are and what they wear, so do not describe either in a shot. A plain name is only words: \"Dex's hand reaches in\" draws a hand, not Dex.\nWhat they wear: their usual outfit, unless the page says otherwise. When the story has someone in something else on a page, a write step's script says so once, on a line under its Page line: `Wears @name: <the outfit on this page>`, or `Wears @name: nothing`, or `Wears @name: in the shots` when they change partway through the page (then say what they wear in each shot). `Wears @name: usual` puts the usual outfit back. Private details are sent by the app only with `nothing`; never write them into a shot. On a page that is written already, use a wears step instead (Step: wears page N @name: <the outfit>, or nothing, in the shots, usual): it changes only what they wear and leaves the shots and lettering alone. If a shot on that page names the old outfit, revise that shot next. The page must be generated again for the art to show it.\nUse only these @ names:\n");
         for (handle, name, look) in cast {
@@ -914,6 +939,17 @@ pub fn step_instructions(title: &str, style: &str, cast: &[(String, String, Stri
     }
     out.push('\n');
     let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
+    let listed = |page: &PageState| page.shots.iter().chain(page.letters.iter().flatten()).map(|t| t.len() + 12).sum::<usize>();
+    let short = pages.iter().map(listed).sum::<usize>() > PAGES_IN_FULL;
+    // Near the work: the open page and its neighbours, pages the user names,
+    // and the next page to write with the one before it.
+    let next = pages.iter().position(|page| page.shots.iter().all(|s| s.trim().is_empty()));
+    let near = |at: usize, n: usize| {
+        open.is_some_and(|o| n.abs_diff(o) <= 1) || asked.contains(&n) || next.is_some_and(|w| at + 1 >= w && at <= w)
+    };
+    if short {
+        out.push_str("The comic is long, so pages far from the work are listed in one line. To see one in full, open it (Step: open page N); the open page is always listed in full.\n");
+    }
     for (at, page) in pages.iter().enumerate() {
         let n = crate::comic::step_number(&names, at);
         let state = match (page.renders, page.approved) {
@@ -925,6 +961,11 @@ pub fn step_instructions(title: &str, style: &str, cast: &[(String, String, Stri
         out.push_str(&format!("\n{heading} ({}){}: {state}; {} lettering piece{}{}.\n", page.name,
             if open == Some(n) { ", open now" } else { "" }, page.words, if page.words == 1 { "" } else { "s" },
             if page.panel_by_panel { "; drawn panel by panel" } else { "" }));
+        if short && !near(at, n) {
+            let first = page.shots.first().map(|s| s.split_whitespace().take(12).collect::<Vec<_>>().join(" ")).unwrap_or_default();
+            out.push_str(&format!("  {} panel{}; panel 1: {first}\u{2026}\n", page.shots.len(), if page.shots.len() == 1 { "" } else { "s" }));
+            continue;
+        }
         for (handle, worn) in &page.wears {
             out.push_str(&format!("  Wears @{handle}: {worn}\n"));
         }
@@ -1089,7 +1130,7 @@ impl Run {
 /// names it may not take, and the character open in Characters (as sheet
 /// lines) when there is one to work on.
 pub fn character_instructions(open: Option<&str>, taken: &[String]) -> String {
-    let mut out = String::from("You help the user make a character for a comic in Prompt2Panel. The character is saved in the app's Characters, and whenever a page names them the image model is sent their description, so they are drawn alike on every page. Describe only what can be seen, in short plain phrases an image model reads: no story, no feelings in the looks.\n\nAnswer with one or two short sentences, then the character in a fenced text block, one field a line, in this form:\n```text\nName: <full name>\n@ name: <one short lower-case word that shots call them by>\nGender: \nAge: <a number or a few words>\nBody: <what they are, build, height, skin; for an animal, robot or creature, what it is: a small copper robot dog>\nHair: \nEyes: \nEars: <only when not ordinary: pointed elf ears>\nTail: <only when they have one>\nClothing: <their usual outfit>\nStyle: <a theme for them, if the user wants one>\nPersonality: <a few words>\nTags: <a few words, comma-separated>\n```\nLeave a line out when it does not apply (a robot has no Hair). Never write private body details: the user fills those in Characters. When the user asks for a change, write the whole character again with the change made.\n");
+    let mut out = String::from("You help the user make a character for a comic in Prompt2Panel. The character is saved in the app's Characters, and whenever a page names them the image model is sent their description, so they are drawn alike on every page. Describe only what can be seen, in short plain phrases an image model reads: no story, no feelings in the looks.\n\nAnswer with one or two short sentences, then the character in a fenced text block, one field a line, in this form:\n```text\nName: <full name>\n@ name: <one short lower-case word that shots call them by>\nGender: \nAge: <a number or a few words>\nBody: <what they are, build, height, skin; for an animal, robot or creature, what it is: a small copper robot dog>\nHair: \nEyes: \nEars: <only when not ordinary: pointed elf ears>\nTail: <only when they have one>\nClothing: <one outfit, the one they wear most; an outfit for part of the story (summer, a party) is not written here but on the page that has it>\nStyle: <a theme for them, if the user wants one>\nPersonality: <a few words>\nTags: <a few words, comma-separated>\n```\nLeave a line out when it does not apply (a robot has no Hair). Never write private body details: the user fills those in Characters. When the user asks for a change, write the whole character again with the change made.\n");
     if !taken.is_empty() {
         out.push_str(&format!("\nThese names are taken by other characters; do not use them or their first names as the @ name: {}.\n", taken.join(", ")));
     }
@@ -1338,7 +1379,7 @@ mod tests {
             letters: page.layout.reading_order().into_iter().map(|i| crate::comic_script::lettering_lines(&page, i)).collect(),
             renders: 0, lettered: false, words: 2, approved: false, panel_by_panel: false, wears: Vec::new(),
         };
-        let told = super::step_instructions("A", "", &[], &[state], Some(1));
+        let told = super::step_instructions("A", "", &[], &[state], Some(1), &[]);
         assert!(told.contains("  Panel 1: Lan at the console.\n    Lan [left]: Hello?\n    SFX: KZZT\n  Panel 2: The light.\n"), "{told}");
     }
 
@@ -1608,5 +1649,39 @@ mod tests {
         let answer = json!({"object": "list", "data": [{"id": "llama3.2"}, {"id": "qwen2.5:14b"}]});
         assert_eq!(models(&answer), ["llama3.2", "qwen2.5:14b"]);
         assert!(models(&json!({})).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod long_comic_tests {
+    use super::*;
+
+    fn page(name: &str, words: usize) -> PageState {
+        PageState { name: name.into(), shots: vec![format!("{name} shot {}", "word ".repeat(words)); 4], letters: vec![vec!["Caption: hello".into()]; 4],
+            renders: 1, lettered: false, words: 4, approved: false, panel_by_panel: false, wears: Vec::new() }
+    }
+
+    #[test]
+    fn a_long_comic_is_listed_in_full_only_near_the_work() {
+        let pages: Vec<PageState> = std::iter::once(page("Cover", 60)).chain((1..=60).map(|n| page(&format!("Page {n}"), 60))).collect();
+        let told = step_instructions("Big", "", &[], &pages, Some(30), &[45]);
+        assert!(told.len() < 3 * PAGES_IN_FULL, "{}", told.len());
+        for n in [29, 30, 31, 45] {
+            assert!(told.contains(&format!("Page {n} shot")), "page {n} in full");
+        }
+        assert!(!told.contains("Page 10 shot word word word word word word word word word word word"), "page 10 shortened");
+        assert!(told.contains("listed in one line"));
+        // A short comic is listed whole, as before.
+        let told = step_instructions("Small", "", &[], &pages[..3], Some(1), &[]);
+        assert!(told.contains("Page 2 shot") && !told.contains("listed in one line"));
+    }
+
+    #[test]
+    fn a_full_memory_is_said_in_words() {
+        let raw = r#"0: {"error":{"code":400,"message":"request (25627 tokens) exceeds the available context size (8192 tokens), try increasing it","type":"exceed_context_size_error","n_prompt_tokens":25627,"n_ctx":8192}}"#;
+        let said = said_plainly(raw);
+        assert!(said.starts_with("This is more than the model can hold"), "{said}");
+        assert!(!said.contains('{'), "{said}");
+        assert_eq!(said_plainly("Model is loading"), "Model is loading");
     }
 }

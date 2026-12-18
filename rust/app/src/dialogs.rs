@@ -48,6 +48,21 @@ fn DialogHeader(title: String, title_id: String) -> Element {
     }
 }
 
+/// Call at the top of a component that opens a confirm carrying its own
+/// action. If the component goes (the Comic tab changed under the dialog,
+/// say when the Assistant's Go opens a step's tab), the confirm closes:
+/// pressing it then ran a dropped handler and the app aborted.
+pub fn use_confirm_owner() {
+    let ui = use_context::<Ui>();
+    use_drop(move || {
+        let mut modal = ui.modal;
+        let owned = matches!(&*modal.peek(), Modal::Confirm { action: Pending::Run(_) | Pending::DeleteComicPage(_), .. });
+        if owned {
+            modal.set(Modal::None);
+        }
+    });
+}
+
 #[component]
 fn ConfirmModal(title: String, message: String, confirm: String, action: Pending) -> Element {
     let mut ui = use_context::<Ui>();
