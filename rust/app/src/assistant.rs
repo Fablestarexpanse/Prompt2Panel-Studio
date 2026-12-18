@@ -267,6 +267,12 @@ pub(crate) fn follow_comic(mut ui: Ui, comic: Option<String>) {
             let outcome = Err("The Comic view was closed while this step ran, so what came of it is not known. A ComfyUI run it started goes on and keeps its picture: open the page to see.".to_string());
             let told = assistant::step_result(&step, &outcome);
             a.turns.push(Turn::Step { title: step.title(), outcome, told, step: Some(step) });
+        } else if matches!(a.turns.last(), Some(Turn::User(_))) {
+            // An answer on its way: the message was left with no reply
+            // and nothing said why.
+            a.turns.push(Turn::Problem("Not answered: another comic was opened, or the Comic view closed, while the model was answering. Press Resend to ask again.".into()));
+        }
+        if a.running.is_some() || matches!(a.turns.last(), Some(Turn::Problem(_))) {
             let turns = a.turns.clone();
             drop(a);
             save_chat(ui, &turns);
@@ -537,7 +543,7 @@ fn chat(address: &str, model: &str, think: bool, temperature: Option<f64>, messa
             }
         };
         heard_last = std::time::Instant::now();
-        let line = line.map_err(|e| format!("The answer from {at} broke off: {e}"))?;
+        let line = line.map_err(|e| crate::ui::plain_error(format!("The answer from {at} broke off: {e}")))?;
         match assistant::piece(&line) {
             Some(assistant::Piece::Text(more)) => {
                 streamed = true;
@@ -2264,7 +2270,7 @@ fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy:
                         if comfy { ("ok", "ComfyUI answers.".into()) } else { ("bad", "ComfyUI does not answer. Start it, then open this again.".into()) },
                         if art { ("ok", "An art workflow is chosen.".into()) } else { ("bad", "No art workflow is chosen: pick one on the Page tab, under Art.".into()) },
                         if a.no_look { ("warn", "No look is set: pages are drawn in the image model's plain style.".into()) } else { ("ok", "The comic has a look.".into()) },
-                        if cast == 0 { ("warn", "Nobody is ticked under Cast: people are described in words in every shot.".into()) }
+                        if cast == 0 { ("ok", format!("Nobody is ticked under Cast: the run makes a character (up to {}) for each one who is on more than one page, and draws them by @ name. Tick some to use yours.", assistant::RUN_CHARACTERS)) }
                             else { ("ok", format!("{cast} character{} ticked under Cast.", if cast == 1 { "" } else { "s" })) },
                         if letterer { ("ok", match setup.lettering { L::Hand => "Lettering is drawn as placed.", L::Model => "A lettering model is chosen.", L::None => "Lettering is left to you." }.into()) }
                             else { ("bad", "No lettering model is chosen: pick one in the Lettering tab, or letter by hand.".into()) },

@@ -303,7 +303,7 @@ The **Pages** list on the left shows a render for each page. **New page** copies
 
 The arrows beside **Pages** move the open page one place earlier or later. The order is kept with the comic and is the order of an export. A new page goes to the end. After a move, pages named **Page N** take the number of their place ("Page 3 — The kitchen" moved first becomes "Page 1 — The kitchen"); pages with other names keep them but still count as a place. A page named **Cover** is the exception: it has no number, so the page after it is Page 1. (A comic made before this, reading Cover, Page 2, Page 3, takes the new numbers the next time a page is moved.)
 
-The two arrows at the right of the tabs undo and redo changes to the open page: panel moves and splits, shot text, lettering, and the layout. **Ctrl+Z** and **Ctrl+Y** do the same when you are not typing in a text box. The history is kept while the page is open and holds 50 steps. Renaming, moving or deleting a page is not undone.
+The two arrows at the right of the tabs undo and redo changes to the open page: panel moves and splits, shot text, lettering, and the layout. **Ctrl+Z** and **Ctrl+Y** do the same when you are not typing in a text box. The history holds 50 steps while you work, and the last 20 are kept with the comic (in its `comics/undo` folder), so Undo still works after a restart or after opening another page. Renaming, moving or deleting a page is not undone.
 
 ### Chapters
 

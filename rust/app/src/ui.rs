@@ -219,6 +219,9 @@ pub fn plain_error(message: String) -> String {
         10060 | 10065 => "nothing answered at that address. Check that the computer and the program are on and the address is right.",
         10051 => "this computer has no way to that address. Check the network connection and the address.",
         11001 => "that address could not be found. Check that it is spelled right.",
+        // Closed from the other side mid-answer: the model server or
+        // ComfyUI stopped, crashed or was closed.
+        10053 | 10054 => "the program at the other end closed the connection: it stopped, crashed or was closed. Start it again and try once more.",
         _ => return message,
     };
     match message.find(": ") {
@@ -248,6 +251,10 @@ mod tests {
         assert_eq!(
             plain_error("Could not reach a model server at http://192.168.1.20:1234: io: A connection attempt failed because the connected party did not properly respond (os error 10060)".into()),
             "Could not reach a model server at http://192.168.1.20:1234: nothing answered at that address. Check that the computer and the program are on and the address is right."
+        );
+        assert_eq!(
+            plain_error("The answer from http://127.0.0.1:1234 broke off: An existing connection was forcibly closed by the remote host. (os error 10054)".into()),
+            "The answer from http://127.0.0.1:1234 broke off: the program at the other end closed the connection: it stopped, crashed or was closed. Start it again and try once more."
         );
         assert_eq!(
             plain_error("Could not reach ComfyUI at http://192.168.1.20:8188: timeout: global".into()),

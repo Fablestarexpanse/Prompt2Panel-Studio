@@ -1,6 +1,6 @@
 //! Plain-text comic script intake. Parsing has no filesystem side effects.
 
-use crate::comic::{self, Layout, Lettering, Page, Rect, TailSide};
+use crate::comic::{self, Layout, Lettering, LetteringPoint, Page, Rect, TailSide};
 use crate::comic_styles;
 use std::fmt;
 
@@ -279,6 +279,14 @@ fn lettering(label: &str, text: &str, built_ins: &[comic_styles::Preset]) -> Opt
             tail
         } else {
             TailSide::Auto
+        },
+        // A cover's lines go where a cover has them, centred: left to the
+        // caption corner, the title sat small at the top left.
+        position: match style {
+            "Title" => Some(LetteringPoint { x: 0.5, y: 0.1 }),
+            "Subtitle" => Some(LetteringPoint { x: 0.5, y: 0.19 }),
+            "Credits" => Some(LetteringPoint { x: 0.5, y: 0.95 }),
+            _ => None,
         },
         ..Lettering::default()
     })

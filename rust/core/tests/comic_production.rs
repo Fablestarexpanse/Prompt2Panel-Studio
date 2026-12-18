@@ -184,7 +184,10 @@ fn every_script_in_the_writing_skill_imports() {
     // The cover: Title and Subtitle lettering, not captions.
     let cover = script::parse(scripts[1]).unwrap();
     let sizes: Vec<_> = cover.pages[0].lettering(0).iter().map(|row| row.style.font_size).collect();
-    assert_eq!(sizes, [Some(55), Some(30)]);
+    assert_eq!(sizes, [Some(88), Some(36)]);
+    // Centred where a cover has them: title at the top, subtitle under it.
+    let at: Vec<_> = cover.pages[0].lettering(0).iter().map(|row| row.position.map(|p| (p.x, p.y))).collect();
+    assert_eq!(at, [Some((0.5, 0.1)), Some((0.5, 0.19))]);
     assert_eq!(script::parse(scripts[2]).unwrap().pages[0].lettering(0)[0].text, "DO NOT DOCK\nREPEAT");
     // Claims the skill makes about tags and layouts.
     assert!(script::parse("Issue: T\nPage 1\nPanel 1: Shot\nVexa [radio] [left]: Copy.\nThought: Hm.\nNarration: Later.\nTitle: END").is_ok());

@@ -39,7 +39,8 @@ pub fn built_ins() -> Vec<Preset> {
                 treatment: "bold".into(),
                 align: "center".into(),
                 ink: "#fff3d4".into(),
-                font_size: Some(55),
+                // 55 read as a caption on a cover (shakedown 2026-12-17).
+                font_size: Some(88),
                 outline_width: Some(3),
                 outline_color: "#14151c".into(),
                 ..Default::default()
@@ -54,7 +55,7 @@ pub fn built_ins() -> Vec<Preset> {
                 treatment: "bold".into(),
                 align: "center".into(),
                 ink: "#fff3d4".into(),
-                font_size: Some(30),
+                font_size: Some(36),
                 outline_width: Some(2),
                 outline_color: "#14151c".into(),
                 ..Default::default()

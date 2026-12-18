@@ -2209,6 +2209,15 @@ body .notyf__toast {
   border: 1px solid var(--border-medium);
   border-radius: 8px;
   color: var(--text-primary);
+  max-width: min(560px, calc(100vw - 32px));
+}
+/* A file name or parser message with no spaces ran past the right edge;
+   a long message scrolls inside the toast. */
+body .notyf__message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow-y: auto;
 }
 body .notyf__icon--success,
 body .notyf__icon--error {

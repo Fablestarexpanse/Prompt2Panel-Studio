@@ -63,6 +63,14 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Edit's Fix model** starts as the comic's own (a MOSS comic redraws with MOSS); Krea 2 was used for every comic.
+- **Fix draws the character asked for**: an @ name in the prompt, or one picked in the new Character list, sends their name and look.
+- **Cover title** is placed centred at the top and drawn larger (Title 88 px, Subtitle 36 px); it sat small at the top left.
+- **Undo after a restart**: each page keeps its last 20 changes with the comic, so Undo and the Assistant's Undo step work after a restart or another page.
+- **Switching comics while the Assistant answers** leaves a note under the message (press Resend), not a message with no reply.
+- **A model server that stops mid-answer** is said in words, not as a Windows error number.
+- **Run to the end** says what happens with nobody ticked under Cast (it makes its own characters), not a warning.
+- **Long warnings** (a damaged character file) wrap inside their box.
 - **Generate on a page with nothing to draw** (no shot, Scene, Look or cast) is refused with the reason; Moss drew a grid of panels for it.
 - **Assistant at 1280 wide**: under 1500 px it lies over the right panel, so the page keeps its size (it shrank to about 220 px).
 - **Characters**: a Find box (name or @ name); a new character is kept with the open comic; the comic picker stays on the tab.
