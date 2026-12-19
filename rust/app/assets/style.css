@@ -3825,6 +3825,14 @@ button.comic-page-entry:hover,
   width: 100%;
   min-width: 0;
 }
+/* A long comic name was cut mid-word; it ends in "…" and the whole name
+   is in the tooltip. */
+.comic-project-controls .comic-select {
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
 .comic-project-controls .comic-row {
   flex-wrap: wrap;
 }
@@ -5871,7 +5879,11 @@ button.comic-page-entry:hover,
 .comic-edit-mine-kind { flex: 1; font-size: 12px; color: var(--text-muted, #9aa0aa); }
 .comic-edit-mine input { flex: 1; }
 .comic-edit-regions { margin-top: 8px; }
-.comic-edit-regions > summary { cursor: pointer; font-size: 12px; color: var(--text-muted, #9aa0aa); margin-bottom: 4px; }
+.comic-edit-regions > summary { cursor: pointer; font-size: 12px; color: var(--text-muted, #9aa0aa); margin-bottom: 4px; display: flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 4px; border-radius: 6px; }
+.comic-edit-regions > summary::before { content: "▸"; }
+.comic-edit-regions[open] > summary::before { content: "▾"; }
+.comic-edit-regions > summary::-webkit-details-marker { display: none; }
+.comic-edit-regions > summary:hover { color: var(--text-primary); background: var(--bg-hover, #ffffff0d); }
 .comic-edit-region { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
 .comic-edit-region > .control-btn:first-child { padding: 4px 9px; }
 .comic-edit-region input { flex: 1; min-width: 0; }
@@ -6914,3 +6926,16 @@ details.comic-tool-box:not([open]) { display: none; }
 .settings-guide summary { cursor: pointer; }
 .settings-guide-text { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 0.82rem; resize: vertical; }
 .settings-guide-actions { display: flex; gap: 8px; margin-top: 6px; }
+
+/* Small handles keep their look but take a click 12 px round them: the
+   balloon tail's tip and the lettering grips were 10 px to hit. */
+.comic-proof-handle.tip::before,
+.comic-letter-grip::before,
+.comic-handle::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+}
+.workflow-host:has(> .workflow-offline) { display: grid; place-items: center; }
+.workflow-offline { max-width: 420px; margin: 0; text-align: center; color: var(--text-secondary); line-height: 1.5; }

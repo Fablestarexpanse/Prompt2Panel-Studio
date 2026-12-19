@@ -1517,6 +1517,17 @@ fn write_lettering(ui: Ui, number: usize, script: &str) -> Option<(bool, String)
     }
 }
 
+/// Whether the page a step names has work on it: a shot or a render. A
+/// run deletes only an empty page (a cover the user asked away).
+fn page_has_work(ui: Ui, number: usize) -> bool {
+    let library = ui.data.peek().clone();
+    let Some(data) = comic_projects::data_for(&library, &comic_projects::active(&library)) else { return true };
+    let pages = p2p_core::comic::pages(&data);
+    let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
+    let Some(page) = p2p_core::comic::step_place(&names, number).and_then(|at| pages.get(at)) else { return false };
+    (0..page.layout.panels.len()).any(|i| !page.text(i).trim().is_empty()) || !p2p_core::comic::renders(&data, page.id()).is_empty()
+}
+
 /// What a Revise or Write card says against the shot guide, found without
 /// a model (too long, a sound, time passing, a "no …"), and for a Revise
 /// the whole prompt the image model gets with the new shot in its panel.
@@ -1899,6 +1910,7 @@ fn run_card(mut ui: Ui, index: usize) {
         }
         let drops = match &reply.step {
             Some(assistant::Step::Write { page, script }) => write_lettering(ui, *page, script).is_some_and(|(warn, _)| warn),
+            Some(assistant::Step::Delete { page }) => page_has_work(ui, *page),
             _ => false,
         };
         (reply.step.clone(), run.next(reply.step.as_ref(), drops))

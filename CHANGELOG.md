@@ -63,6 +63,12 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Assistant: Read right to left and Delete steps**: "make it a manga" sets every page to read from the right; "no cover" moves the empty cover to the comic trash (a run deletes only an empty page).
+- **Characters the model makes** leave "none" fields empty (Clothing: none for an animal).
+- **Model lettering** is told one case: an upper-case lettering style gets the words in capitals; it lettered some pages in capitals and others as typed.
+- **Workflow view with ComfyUI down** says so in the empty editor area, and Use for Generate / Use for Lettering are greyed.
+- **Long comic names** end in "…" in the picker, with the whole name in its tooltip.
+- **Small handles** (a balloon tail's tip, lettering grips, panel handles) take clicks a little way round them; Edit's Replace with character and Regions headers are 28 px tall.
 - **Edit's Fix model** starts as the comic's own (a MOSS comic redraws with MOSS); Krea 2 was used for every comic.
 - **Fix draws the character asked for**: an @ name in the prompt, or one picked in the new Character list, sends their name and look.
 - **Cover title** is placed centred at the top and drawn larger (Title 88 px, Subtitle 36 px); it sat small at the top left.

@@ -872,7 +872,7 @@ fn ComicMenu(
                     select {
                         id: "comicProject", class: "comic-select",
                         aria_label: "Comic",
-                        title: "Switch comics; Start makes, renames and deletes them",
+                        title: "{title} — switch comics here; Start makes, renames and deletes them",
                         onchange: move |e: FormEvent| switch.call(e.value()),
                         for (id, name) in &projects {
                             option { value: "{id}", selected: id == &*project.read(), "{name}" }
@@ -3328,6 +3328,17 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     use p2p_core::assistant::{Step, Tab};
     let PageStore { ui, scope, mut page, shared, mut render_choice, mut render_view, mut rail_version, .. } = store;
     let data = scope.peek().clone();
+    // Every page, so no page is opened first.
+    if let Step::Reading { rtl } = step {
+        store.save_page();
+        let changed = comic::change_every_page(&data, |p| p.layout.rtl = rtl).map_err(|e| format!("The pages were not all changed: {}", plain(&e)))?;
+        let open_id = page.peek().id().to_string();
+        if let Some(fresh) = comic::pages(&data).into_iter().find(|p| p.id() == open_id) { store.open(fresh); }
+        rail_version.with_mut(|v| *v = v.wrapping_add(1));
+        let total = comic::pages(&data).len();
+        return Ok(format!("Every page is now read {}: {changed} of {total} changed, and new pages keep it. Pages drawn before keep their art; the panel numbers follow the new order.",
+            if rtl { "right to left" } else { "left to right" }));
+    }
     let Some(number) = step.page() else { return Ok(String::new()) };
     let pages = comic::pages(&data);
     // The model's number is the page's own ("Page 2"); 0 is the cover.
@@ -3369,7 +3380,20 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     };
     match step {
         // Made in the Assistant panel: they have no page.
-        Step::Done | Step::Character { .. } | Step::Picture { .. } | Step::Change { .. } => Ok(String::new()),
+        Step::Done | Step::Character { .. } | Step::Picture { .. } | Step::Change { .. } | Step::Reading { .. } => Ok(String::new()),
+        Step::Delete { .. } => {
+            if comic::pages(&data).len() < 2 {
+                return Err(format!("{shown} is the comic's only page; it is not deleted."));
+            }
+            let name = page.peek().name.clone();
+            comic::delete_page(&data, &name).map_err(|e| format!("{shown} was not deleted: {}", plain(&e)))?;
+            let next = comic::pages(&data).into_iter().next().unwrap_or_else(|| comic::load_page(&data));
+            store.open(next);
+            store.renumber();
+            rail_version.with_mut(|v| *v = v.wrapping_add(1));
+            let left: Vec<String> = comic::pages(&data).into_iter().map(|p| p.name).collect();
+            Ok(format!("{shown} (\u{201c}{name}\u{201d}) is in the comic's trash, with its renders; Start, Trash puts it back. The pages now: {}.", left.join(", ")))
+        }
         Step::Wears { who, outfit, .. } => {
             let people = p2p_core::characters::load(&ui.data.peek());
             let name = comic::wearer(&who, &people).map(|c| c.get("name").trim().to_string()).ok_or(format!("No character has the @ name @{who}."))?;

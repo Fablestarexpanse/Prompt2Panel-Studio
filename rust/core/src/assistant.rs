@@ -845,6 +845,10 @@ pub enum Step {
     /// now on, new hair). `who` is the @ name without the @; `sheet` holds
     /// only the lines that change, as "Label: value".
     Change { who: String, sheet: String },
+    /// Every page read right to left (manga) or left to right.
+    Reading { rtl: bool },
+    /// Move a page to the comic's trash.
+    Delete { page: usize },
     Done,
 }
 
@@ -883,6 +887,9 @@ impl Step {
             Step::Character { name, .. } => format!("Make the character {}", name.trim()),
             Step::Picture { who } => format!("Reference picture of @{who}"),
             Step::Change { who, .. } => format!("Change @{who}"),
+            Step::Reading { rtl: true } => "Read right to left".into(),
+            Step::Reading { rtl: false } => "Read left to right".into(),
+            Step::Delete { page } => format!("Delete {}", pg(*page)),
             Step::Done => "Done".into(),
         }
     }
@@ -911,6 +918,9 @@ impl Step {
             }
             Step::Change { .. } => "Changes these lines of their description in Characters, for every page from now on. Nothing is drawn; pages drawn before keep the old look until they are drawn again.".into(),
             Step::Picture { .. } => "Draws them once from the front, in the comic's Style Lab settings, and keeps it as their reference picture (and their profile picture when they have none). One ComfyUI run.".into(),
+            Step::Reading { rtl: true } => "Every page's panels are numbered and read from the right, as in manga; new pages keep it. The boxes and their words stay where they are. Pages drawn before are not drawn again.".into(),
+            Step::Reading { rtl: false } => "Every page's panels are numbered and read from the left; new pages keep it. The boxes and their words stay where they are.".into(),
+            Step::Delete { .. } => "Moves the page, with its renders, to the comic's trash (Start, Trash), where it can be put back. The pages after it move up one.".into(),
             Step::Done => String::new(),
         }
     }
@@ -918,8 +928,8 @@ impl Step {
     pub fn page(&self) -> Option<usize> {
         match self {
             Step::Wears { page, .. } | Step::Open { page, .. } | Step::Layout { page, .. } | Step::Write { page, .. } | Step::Undo { page } | Step::Revise { page, .. } | Step::Generate { page } | Step::Redraw { page, .. }
-            | Step::Letter { page, .. } | Step::Check { page } | Step::Approve { page } => Some(*page),
-            Step::Character { .. } | Step::Picture { .. } | Step::Change { .. } | Step::Done => None,
+            | Step::Letter { page, .. } | Step::Check { page } | Step::Approve { page } | Step::Delete { page } => Some(*page),
+            Step::Character { .. } | Step::Picture { .. } | Step::Change { .. } | Step::Reading { .. } | Step::Done => None,
         }
     }
 
@@ -930,7 +940,7 @@ impl Step {
             Step::Open { tab, .. } => *tab,
             Step::Letter { .. } => Some(Tab::Lettering),
             Step::Layout { .. } | Step::Write { .. } | Step::Wears { .. } | Step::Undo { .. } | Step::Revise { .. } | Step::Generate { .. } | Step::Redraw { .. } => Some(Tab::Page),
-            Step::Check { .. } | Step::Approve { .. } | Step::Character { .. } | Step::Picture { .. } | Step::Change { .. } | Step::Done => None,
+            Step::Check { .. } | Step::Approve { .. } | Step::Character { .. } | Step::Picture { .. } | Step::Change { .. } | Step::Reading { .. } | Step::Delete { .. } | Step::Done => None,
         }
     }
 }
@@ -993,7 +1003,7 @@ pub fn step_in(text: &str) -> Option<Result<Step, String>> {
         }
         Step::Change { who, .. } => {
             let sheet = script_in(&answer);
-            let form = crate::characters::form_from_sheet("", &sheet);
+            let form = crate::characters::sheet_lines("", &sheet);
             if crate::characters::described(&form) == 0 {
                 return Err("a change step needs the lines that change as Label: value lines (Hair, Eyes, Body, Clothing…) in a fenced text block before the step line".into());
             }
@@ -1014,6 +1024,15 @@ fn read_step(rest: &str) -> Result<Step, String> {
     let verb = tokens.first().copied().unwrap_or_default();
     if verb == "done" {
         return Ok(Step::Done);
+    }
+    // "read right to left", "read left to right": every page.
+    if verb == "read" {
+        let rtl = match tokens.get(1).copied() {
+            Some("right") => true,
+            Some("left") => false,
+            _ => return Err(format!("\u{201c}{rest}\u{201d} says no way to read: write read right to left, or read left to right")),
+        };
+        return Ok(Step::Reading { rtl });
     }
     // "character Rusty" and "picture @rusty" name no page.
     if verb == "character" {
@@ -1042,6 +1061,7 @@ fn read_step(rest: &str) -> Result<Step, String> {
         "open" => Step::Open { page, tab: if tokens.contains(&"lettering") { Some(Tab::Lettering) } else if tokens.contains(&"edit") { Some(Tab::Edit) } else { None } },
         "write" => Step::Write { page, script: String::new() },
         "undo" => Step::Undo { page },
+        "delete" | "remove" => Step::Delete { page },
         "wears" => {
             // "wears page 2 @mira: a red coat": the @ name, else the word
             // that is not the page.
@@ -1106,7 +1126,7 @@ pub const PAGES_IN_FULL: usize = 12_000;
 
 /// `asked`: page numbers the user's message names, listed in full.
 pub fn step_instructions(title: &str, style: &str, cast: &[(String, String, String)], pages: &[PageState], open: Option<usize>, asked: &[usize]) -> String {
-    let mut out = String::from("You work in Prompt2Panel's Comic view with the user, one step at a time. You cannot press buttons yourself: you propose one step, the user presses Go, and you are told what happened. Then you propose the next step, until the user's request is done.\n\nEnd every answer with exactly one step line, the last line of the answer, in one of these forms. One step an answer: never write a second step line, and do not say what you will do after it.\nStep: open page N\nStep: open page N in lettering\nStep: open page N in edit\nStep: write page N\nStep: wears page N @name: <what they wear on that page, the clothes only>\nStep: change @name\nStep: character <Name>\nStep: picture @name\nStep: layout page N: K panels\nStep: revise page N panel M: <the panel's new shot>\nStep: generate page N\nStep: redraw page N panel M\nStep: undo page N\nStep: letter page N\nStep: letter page N with model\nStep: check page N\nStep: approve page N\nStep: done\n\nWhat the steps do:\n- open: shows the page. \"in lettering\" shows it in the Lettering tab, where the user places and moves balloons, captions and sound effects by hand; \"in edit\" shows it in the Edit tab, where the user selects part of the picture and changes it. Use these when the user asks to go to Lettering or Edit, or wants to do that work by hand; you cannot place lettering or change the picture there yourself. Every other step shows its page in the tab it works in by itself (letter in Lettering, the rest in Page), so no open step goes before it.\n- write: puts a whole page's shots and lettering on the page. Give the page as a one-page script in a fenced text block before the step line, in this form:\n```text\nIssue: <the comic's title>\nPage N\nPanel 1: <the shot: what the art shows>\n<the speaker's name>: <what they say>\n<the speaker's name> [thought]: <what they think>\nCaption: <narration>\nSFX: <a sound>\nPanel 2: <the shot>\n```\nOne Panel line for each panel the page should have, lettering lines under their panel. The script's lettering lines become the page's lettering: on a page that has lettering (shown below under its panels), write again every line that should stay, as it is shown, and leave out or change only what the user wants gone or changed. A script with no lettering line at all leaves the page's lettering as it is. Use write for a page with no shots, for a new page (N one more than the last page adds it at the end), and when most of a page changes. Write lays the page out for as many panels as it has Panel lines, so no layout step follows it. A comic with empty pages is made by writing the cover, then each page in turn, then generating each. For the cover write \"Cover\" in place of the script's \"Page N\" line and \"Step: write cover\": one panel, the cover picture, and under it a \"Title:\" line with the comic's title. The cover has no number: the page after it is Page 1.\n- undo: takes back the last write, revise or layout on that page. Use it when the user wants a change put back. Drawings are not undone: earlier renders stay.\n- character: makes a new character, kept with this comic and ticked under Cast, so every page that names them by @ name is sent the same description and they are drawn alike. Use it for a person, animal or creature who is in more than one panel and has no @ name yet, before the first page that shows them is written. Give the character in a fenced text block before the step line, one field a line, in plain words for what can be seen:\n```text\nName: <full name>\n@ name: <one short lower-case word>\nGender: <or leave the line out>\nAge: <a number or a few words>\nBody: <what they are, build and height: a small copper robot dog with floppy metal ears>\nHair: \nEyes: \nClothing: <one outfit, the one they wear most; an outfit for part of the story (summer, a party) is not written here but on the page that has it>\nPersonality: <a few words>\n```\nLeave out a line that does not apply (a robot has no Hair). Never a name or @ name someone in the cast has. After it, write them by their @ name in every shot.\n- change: changes a character for good, from now on in the story (a scar, new hair, a new usual outfit). Give only the lines that change in a fenced text block before the step line, as for character (Hair: short and grey), then Step: change @name. The user sees the old and new lines before Go. Clothes for one page only are a wears step, not a change.\n- picture: draws a character's reference picture once, from the front, and keeps it with them. Only when the user asks for one, or a run to the end says so.\n- layout: lays the page out again for K panels (the app picks the frames). Use it when the user wants another number of panels than the page has, before revising the shots and generating.\n- revise: replaces one panel's shot (what its art shows). Write the whole new shot as the shot guide below says. It changes words only; nothing is drawn.\n- generate: draws the whole page from its shots. Use it for a page with no render, or when most panels are wrong.\n- redraw: draws one panel again from its shot and puts it on the page; the rest of the page stays. When the user asks to change a panel, revise its shot first, then redraw it.\n- check: looks at the newest render and compares it with the shots. Check after every generate or redraw.\n- letter: puts the page's lettering (balloons, captions, sound effects) on its newest art. \"with model\" then has the lettering model redraw it as comic lettering. Letter only when the art is right.\n- approve: marks the newest render approved for the finished book. Only when the user is happy with the page.\n- done: nothing more to do; say what was done. Words alone change no picture: before done, when you changed shots on a page that has no render, or was drawn before the change, propose generating it (or redrawing the panel you changed), unless the user asked for the words only. Skip tells you they do not want it.\n\nPages and panels count from 1; panels in reading order, as listed below. A cover is not a numbered page: write \"cover\" for it (Step: generate cover). Before the step line, say in one or two short sentences what you will do and why. If a step fails, say so plainly and propose a fix or ask the user. Do only what the user asked; never redraw or approve a page the user did not ask about. Never propose a step that would change nothing.\n\n");
+    let mut out = String::from("You work in Prompt2Panel's Comic view with the user, one step at a time. You cannot press buttons yourself: you propose one step, the user presses Go, and you are told what happened. Then you propose the next step, until the user's request is done.\n\nEnd every answer with exactly one step line, the last line of the answer, in one of these forms. One step an answer: never write a second step line, and do not say what you will do after it.\nStep: open page N\nStep: open page N in lettering\nStep: open page N in edit\nStep: write page N\nStep: wears page N @name: <what they wear on that page, the clothes only>\nStep: change @name\nStep: character <Name>\nStep: picture @name\nStep: layout page N: K panels\nStep: revise page N panel M: <the panel's new shot>\nStep: generate page N\nStep: redraw page N panel M\nStep: undo page N\nStep: letter page N\nStep: letter page N with model\nStep: check page N\nStep: approve page N\nStep: read right to left\nStep: read left to right\nStep: delete page N\nStep: done\n\nWhat the steps do:\n- open: shows the page. \"in lettering\" shows it in the Lettering tab, where the user places and moves balloons, captions and sound effects by hand; \"in edit\" shows it in the Edit tab, where the user selects part of the picture and changes it. Use these when the user asks to go to Lettering or Edit, or wants to do that work by hand; you cannot place lettering or change the picture there yourself. Every other step shows its page in the tab it works in by itself (letter in Lettering, the rest in Page), so no open step goes before it.\n- write: puts a whole page's shots and lettering on the page. Give the page as a one-page script in a fenced text block before the step line, in this form:\n```text\nIssue: <the comic's title>\nPage N\nPanel 1: <the shot: what the art shows>\n<the speaker's name>: <what they say>\n<the speaker's name> [thought]: <what they think>\nCaption: <narration>\nSFX: <a sound>\nPanel 2: <the shot>\n```\nOne Panel line for each panel the page should have, lettering lines under their panel. The script's lettering lines become the page's lettering: on a page that has lettering (shown below under its panels), write again every line that should stay, as it is shown, and leave out or change only what the user wants gone or changed. A script with no lettering line at all leaves the page's lettering as it is. Use write for a page with no shots, for a new page (N one more than the last page adds it at the end), and when most of a page changes. Write lays the page out for as many panels as it has Panel lines, so no layout step follows it. A comic with empty pages is made by writing the cover, then each page in turn, then generating each. For the cover write \"Cover\" in place of the script's \"Page N\" line and \"Step: write cover\": one panel, the cover picture, and under it a \"Title:\" line with the comic's title. The cover has no number: the page after it is Page 1.\n- undo: takes back the last write, revise or layout on that page. Use it when the user wants a change put back. Drawings are not undone: earlier renders stay.\n- character: makes a new character, kept with this comic and ticked under Cast, so every page that names them by @ name is sent the same description and they are drawn alike. Use it for a person, animal or creature who is in more than one panel and has no @ name yet, before the first page that shows them is written. Give the character in a fenced text block before the step line, one field a line, in plain words for what can be seen:\n```text\nName: <full name>\n@ name: <one short lower-case word>\nGender: <or leave the line out>\nAge: <a number or a few words>\nBody: <what they are, build and height: a small copper robot dog with floppy metal ears>\nHair: \nEyes: \nClothing: <one outfit, the one they wear most; an outfit for part of the story (summer, a party) is not written here but on the page that has it>\nPersonality: <a few words>\n```\nLeave out a line that does not apply (a robot has no Hair). Never a name or @ name someone in the cast has. After it, write them by their @ name in every shot.\n- change: changes a character for good, from now on in the story (a scar, new hair, a new usual outfit). Give only the lines that change in a fenced text block before the step line, as for character (Hair: short and grey), then Step: change @name. The user sees the old and new lines before Go. Clothes for one page only are a wears step, not a change.\n- picture: draws a character's reference picture once, from the front, and keeps it with them. Only when the user asks for one, or a run to the end says so.\n- layout: lays the page out again for K panels (the app picks the frames). Use it when the user wants another number of panels than the page has, before revising the shots and generating.\n- revise: replaces one panel's shot (what its art shows). Write the whole new shot as the shot guide below says. It changes words only; nothing is drawn.\n- generate: draws the whole page from its shots. Use it for a page with no render, or when most panels are wrong.\n- redraw: draws one panel again from its shot and puts it on the page; the rest of the page stays. When the user asks to change a panel, revise its shot first, then redraw it.\n- check: looks at the newest render and compares it with the shots. Check after every generate or redraw.\n- letter: puts the page's lettering (balloons, captions, sound effects) on its newest art. \"with model\" then has the lettering model redraw it as comic lettering. Letter only when the art is right.\n- approve: marks the newest render approved for the finished book. Only when the user is happy with the page.\n- read right to left: every page's panels are read from the right, as in manga (read left to right puts it back). Use it when the user asks for a manga, or for pages read from the right.\n- delete: moves the page to the comic's trash, from where the user can put it back; the pages after it move up. Use it only when the user asks for a page to go, or asked for no cover and the comic has an empty one (delete cover).\n- done: nothing more to do; say what was done. Words alone change no picture: before done, when you changed shots on a page that has no render, or was drawn before the change, propose generating it (or redrawing the panel you changed), unless the user asked for the words only. Skip tells you they do not want it.\n\nPages and panels count from 1; panels in reading order, as listed below. A cover is not a numbered page: write \"cover\" for it (Step: generate cover). Before the step line, say in one or two short sentences what you will do and why. If a step fails, say so plainly and propose a fix or ask the user. Do only what the user asked; never redraw or approve a page the user did not ask about. Never propose a step that would change nothing.\n\n");
     if !cast.is_empty() {
         out.push_str("Write the people in a shot by @ name: @name means that person is drawn in the panel, and the image model is sent who they are and what they wear, so do not describe either in a shot. A plain name is only words: \"Dex's hand reaches in\" draws a hand, not Dex.\nWhat they wear: their usual outfit, unless the page says otherwise. When the story has someone in something else on a page, a write step's script says so once, on a line under its Page line: `Wears @name: <the outfit on this page>`, or `Wears @name: nothing`, or `Wears @name: in the shots` when they change partway through the page (then say what they wear in each shot). A write step with no Wears line keeps what the page has them wear (shown under it); `Wears @name: usual` puts the usual outfit back. Private details are sent by the app only with `nothing`; never write them into a shot. On a page that is written already, use a wears step instead (Step: wears page N @name: <the outfit>, or nothing, in the shots, usual): it changes only what they wear and leaves the shots and lettering alone. If a shot on that page names the old outfit, revise that shot next. The page must be generated again for the art to show it.\nUse only these @ names:\n");
         for (handle, name, look) in cast {
@@ -1237,7 +1257,9 @@ impl Run {
     /// What to do with the answer the model just gave: its step, if it
     /// ended with one, and whether that step is a write that would take
     /// lettering off a page.
-    pub fn next(&self, step: Option<&Step>, drops_lettering: bool) -> RunNext {
+    /// `loses_work`: the step would take away work on the page (a write
+    /// that drops its lettering, a delete of a page with shots or art).
+    pub fn next(&self, step: Option<&Step>, loses_work: bool) -> RunNext {
         let Some(step) = step else {
             return RunNext::Stop("the Assistant proposed no step: it may be asking you something".into());
         };
@@ -1260,8 +1282,12 @@ impl Run {
             Step::Letter { page, .. } => RunNext::Go(Step::Letter { page: *page, model: self.lettering == RunLettering::Model }),
             Step::Check { page } if !self.checks => turn_down(format!(
                 "Not run: pages are not checked in this run. Do not propose checking {} or any page; go on with the rest, or end with Step: done.", pg(*page))),
-            Step::Write { page, .. } if drops_lettering => RunNext::Stop(format!(
+            Step::Write { page, .. } if loses_work => RunNext::Stop(format!(
                 "writing {} again would take lettering off it: that is yours to decide", pg(*page))),
+            // An empty page (a cover asked away) goes; one with work on it
+            // is the user's to delete.
+            Step::Delete { page } if loses_work => RunNext::Stop(format!(
+                "deleting {} would take away its shots or art: that is yours to decide", pg(*page))),
             Step::Generate { page } | Step::Redraw { page, .. } if self.art.get(page).copied().unwrap_or(0) >= self.max_art => RunNext::Stop(format!(
                 "{} has had {} art run{}, the limit for one page", pg(*page), self.max_art, if self.max_art == 1 { "" } else { "s" })),
             Step::Character { name, .. } if self.made >= RUN_CHARACTERS => turn_down(format!(
@@ -1587,6 +1613,10 @@ mod tests {
         // A write that would take lettering off a page is the user's call.
         let write = Step::Write { page: 2, script: "Page 2\nPanel 1: A door.".into() };
         assert_eq!(run.next(Some(&write), false), RunNext::Go(write.clone()));
+        // An empty page goes in a run; one with work on it is the user's.
+        let gone = Step::Delete { page: 0 };
+        assert_eq!(run.next(Some(&gone), false), RunNext::Go(gone.clone()));
+        assert!(matches!(run.next(Some(&gone), true), RunNext::Stop(why) if why.contains("yours to decide")));
         assert!(matches!(run.next(Some(&write), true), RunNext::Stop(why) if why.contains("lettering")));
         // Two art runs a page here; another page still has its own.
         assert_eq!(run.ran(&draw, &Ok("Drawn.".into())), None);
@@ -1870,6 +1900,12 @@ mod tests {
         assert!(crate::comic_script::parse(&super::page_script("Issue: A\nCover:\nPanel 1: The lamp.\nTitle: A")).is_ok());
         assert!(step_in("Step: write page 2").unwrap().is_err());
         assert_eq!(step_in("Step: undo page 2"), Some(Ok(super::Step::Undo { page: 2 })));
+        assert_eq!(step_in("Step: read right to left"), Some(Ok(super::Step::Reading { rtl: true })));
+        assert_eq!(step_in("Step: read left to right"), Some(Ok(super::Step::Reading { rtl: false })));
+        assert!(step_in("Step: read the page").unwrap().is_err());
+        assert_eq!(step_in("Step: delete cover"), Some(Ok(super::Step::Delete { page: 0 })));
+        assert_eq!(step_in("Step: delete page 3"), Some(Ok(super::Step::Delete { page: 3 })));
+        assert_eq!(super::Step::Delete { page: 0 }.title(), "Delete the cover");
         // The cover has no page number: it is named.
         assert_eq!(step_in("Step: generate cover"), Some(Ok(super::Step::Generate { page: 0 })));
         assert_eq!(super::Step::Generate { page: 0 }.title(), "Generate the cover");

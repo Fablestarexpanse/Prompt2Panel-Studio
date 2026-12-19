@@ -228,6 +228,21 @@ fn sheet_field(label: &str) -> Option<usize> {
 /// the editor's form. `name` is used when the sheet has no Name line. Lines
 /// that are not a field, and a private one, are passed over.
 pub fn form_from_sheet(name: &str, sheet: &str) -> Form {
+    let mut form = sheet_lines(name, sheet);
+    // "Clothing: none" for an animal, "Hair: none" for a robot: the field
+    // is left empty, as one filled by hand would be (the prompt drops
+    // them anyway). The name and @ name are kept as written.
+    for (i, value) in form.iter_mut().enumerate() {
+        if i != 0 && i != 13 && says_nothing(value) {
+            value.clear();
+        }
+    }
+    form
+}
+
+/// The sheet's lines as written, "none" included: a change to "none"
+/// says something.
+pub fn sheet_lines(name: &str, sheet: &str) -> Form {
     let mut form: Form = Default::default();
     for line in sheet.lines() {
         let Some((label, value)) = line.split_once(':') else { continue };
@@ -254,7 +269,7 @@ pub fn sheet_of(form: &Form) -> String {
 /// character's form with them in. The name, @ name and private details
 /// are never changed this way.
 pub fn changed(c: &Character, sheet: &str) -> (Vec<(&'static str, String, String)>, Form) {
-    let given = form_from_sheet("", sheet);
+    let given = sheet_lines("", sheet);
     let mut form = c.form();
     let mut lines = Vec::new();
     for (label, i) in SHEET {
@@ -893,5 +908,10 @@ mod sheet_tests {
         // No Name line: the step line's name; no @ name: the first name.
         let june = form_from_sheet("June Marlow", "Age: 9");
         assert_eq!((june[0].as_str(), handle_of_form(&june).as_str()), ("June Marlow", "june"));
+        // "none" for an animal's clothes leaves the field empty; a change
+        // to "none" is still read.
+        let fox = form_from_sheet("Pip", "Clothing: none\nHair: n/a\nBody: a small red fox");
+        assert!(fox[5].is_empty() && fox[3].is_empty() && !fox[12].is_empty(), "{fox:?}");
+        assert_eq!(sheet_lines("", "Clothing: none")[5], "none");
     }
 }
