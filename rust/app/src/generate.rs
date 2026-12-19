@@ -774,6 +774,19 @@ fn align_edit_image(input: &str) -> Value {
     })
 }
 
+/// The words between double quotes in capitals; the rest (which panel,
+/// which kind of balloon, whose) as written.
+fn quoted_in_capitals(rows: &str) -> String {
+    let mut inside = false;
+    rows.chars().flat_map(|c| {
+        if c == '"' {
+            inside = !inside;
+        }
+        let up: Vec<char> = if inside { c.to_uppercase().collect() } else { vec![c] };
+        up
+    }).collect()
+}
+
 /// What to ask an edit model for when the page already carries lettering
 /// drawn by the app: redraw it as comic lettering, same words, same places.
 /// `placed` is the prompt the app's own lettering take was made from; its
@@ -781,7 +794,17 @@ fn align_edit_image(input: &str) -> Value {
 pub(crate) fn polish_prompt(placed: &str, style: &str) -> String {
     let rows = placed.split_once("\n\n").map_or(placed, |(_, rows)| rows).trim();
     let style = match style.trim().trim_end_matches('.') { "" => LETTERING_STYLES[0].1, own => own };
-    format!("This comic page has placeholder lettering: plain white speech balloons, thought bubbles and caption boxes with plain typed text, and plain sound-effect words. Redraw every one of them as professional comic book lettering that matches the artwork. Lettering style, the same on every page of this comic: {style}. Each balloon tail points at its speaker, captions sit in neat boxes, sound effects are drawn display lettering. Keep each one in the place and panel it is in now, sized to fit that panel without covering faces. Keep every word exactly as written, with the same spelling and punctuation, and add no other text. Change nothing else in the image.\n\nThe lettering on the page, for the exact words:\n{rows}")
+    // An upper-case style with words typed in mixed case told the model two
+    // things: it lettered one page in capitals and the next as typed. Now
+    // the words it is given are in the case it is to draw.
+    let lower = style.to_lowercase();
+    let capitals = (lower.contains("upper-case") || lower.contains("uppercase") || lower.contains("all caps") || lower.contains("capitals")) && !lower.contains("lower");
+    let (rows, case) = if capitals {
+        (quoted_in_capitals(rows), "in capital letters, as below")
+    } else {
+        (rows.to_string(), "with the same capital and small letters")
+    };
+    format!("This comic page has placeholder lettering: plain white speech balloons, thought bubbles and caption boxes with plain typed text, and plain sound-effect words. Redraw every one of them as professional comic book lettering that matches the artwork. Lettering style, the same on every page of this comic: {style}. Each balloon tail points at its speaker, captions sit in neat boxes, sound effects are drawn display lettering. Keep each one in the place and panel it is in now, sized to fit that panel without covering faces. Keep every word exactly as written, with the same spelling and punctuation, {case}, and add no other text. Change nothing else in the image.\n\nThe lettering on the page, for the exact words:\n{rows}")
 }
 
 /// Starting points for a comic's lettering style. Lettering models cannot
@@ -2370,7 +2393,7 @@ pub fn WorkflowFrame() -> Element {
                     id: "workflowUseForGenerateBtn",
                     class: "workflow-reload",
                     title: "Use the workflow open here when sending a prompt to ComfyUI",
-                    disabled: busy,
+                    disabled: busy || ui.gen.read().online == Some(false),
                     onclick: move |_| use_open_workflow(ui, WorkflowUse::Generate),
                     Icon { name: "play" }
                     " Use for Generate"
@@ -2379,7 +2402,7 @@ pub fn WorkflowFrame() -> Element {
                     id: "workflowUseForLetteringBtn",
                     class: "workflow-reload",
                     title: "Use this image-edit graph for the comic's lettering pass",
-                    disabled: busy,
+                    disabled: busy || ui.gen.read().online == Some(false),
                     onclick: move |_| use_open_workflow(ui, WorkflowUse::Lettering),
                     Icon { name: "edit-3" }
                     " Use for Lettering"
@@ -2399,13 +2422,28 @@ pub fn WorkflowFrame() -> Element {
                     " Reload"
                 }
             }
-            div { id: "workflowHost", class: "workflow-host" }
+            div { id: "workflowHost", class: "workflow-host",
+                // The editor is ComfyUI's own page: with nothing answering
+                // the area stood empty.
+                if ui.gen.read().online == Some(false) {
+                    p { class: "workflow-offline", "ComfyUI's workflow editor shows here once ComfyUI answers at {address}. Start ComfyUI, then press Reload." }
+                }
+            }
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn lettering_words_come_in_the_case_the_style_draws() {
+        let placed = "Lettering:\n\nPanel 1, top-right:\nSpeech balloon for @ember: \"Look, the water dance!\"";
+        let caps = super::polish_prompt(placed, "bold upper-case hand-lettered comic book lettering");
+        assert!(caps.contains("Speech balloon for @ember: \"LOOK, THE WATER DANCE!\"") && caps.contains("in capital letters"), "{caps}");
+        let mixed = super::polish_prompt(placed, "clean upper- and lower-case sans-serif lettering");
+        assert!(mixed.contains("\"Look, the water dance!\"") && mixed.contains("same capital and small letters"), "{mixed}");
+    }
+
     use super::{on_site, path_piece};
 
     #[test]

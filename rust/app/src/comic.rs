@@ -247,6 +247,38 @@ impl PartialEq for PageStore {
     }
 }
 
+/// Where a page's undo history is kept: it was in memory only, so after a
+/// restart, or another page or comic, Undo (and the Assistant's Undo step)
+/// had nothing to go back to.
+fn undo_file(scope: &std::path::Path, id: &str) -> std::path::PathBuf {
+    scope.join("comics").join("undo").join(format!("{id}.json"))
+}
+
+/// Steps kept on disk; the 50 in memory would make a large file.
+const UNDO_KEPT: usize = 20;
+
+fn load_undo(scope: &std::path::Path, page: &Page) -> Vec<Page> {
+    std::fs::read_to_string(undo_file(scope, page.id())).ok()
+        .and_then(|text| serde_json::from_str::<Vec<Page>>(&text).ok())
+        .map(|steps| steps.into_iter().filter(|step| step.id() == page.id()).collect())
+        .unwrap_or_default()
+}
+
+/// Kept quietly: a history that cannot be written leaves Undo for this
+/// session as it was.
+fn keep_undo(scope: &std::path::Path, id: &str, steps: &[Page]) {
+    let file = undo_file(scope, id);
+    let from = steps.len().saturating_sub(UNDO_KEPT);
+    if steps.is_empty() {
+        let _ = std::fs::remove_file(&file);
+        return;
+    }
+    let Ok(text) = serde_json::to_string(&steps[from..]) else { return };
+    if std::fs::create_dir_all(file.parent().unwrap_or(scope)).is_ok() {
+        let _ = std::fs::write(&file, text);
+    }
+}
+
 impl PageStore {
     fn page_names(self) -> Vec<(String, String)> {
         comic::pages(&self.scope.peek()).into_iter().map(|p| (p.name.clone(), p.id().to_string())).collect()
@@ -269,6 +301,7 @@ impl PageStore {
                         steps.remove(0);
                     }
                 });
+                keep_undo(&scope.peek(), page.peek().id(), &undo.peek());
             }
             last_push.set(Some(now));
             if !redo.peek().is_empty() {
@@ -295,6 +328,7 @@ impl PageStore {
         restored.name = page.peek().name.clone();
         let current = page.peek().clone();
         to.write().push(current);
+        keep_undo(&scope.peek(), restored.id(), &undo.peek());
         if let Err(e) = comic::save_page(&scope.peek(), &restored) {
             ui.toast("error", format!("The page could not be saved: {}", plain(&e)));
         }
@@ -366,7 +400,7 @@ impl PageStore {
             inspector.set(Inspector::Page);
         }
         proof_row.set(None);
-        undo.write().clear();
+        undo.set(load_undo(&self.scope.peek(), &p));
         redo.write().clear();
         last_saved.set(p.clone());
         last_push.set(None);
@@ -838,7 +872,7 @@ fn ComicMenu(
                     select {
                         id: "comicProject", class: "comic-select",
                         aria_label: "Comic",
-                        title: "Switch comics; Start makes, renames and deletes them",
+                        title: "{title} — switch comics here; Start makes, renames and deletes them",
                         onchange: move |e: FormEvent| switch.call(e.value()),
                         for (id, name) in &projects {
                             option { value: "{id}", selected: id == &*project.read(), "{name}" }
@@ -3294,6 +3328,17 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     use p2p_core::assistant::{Step, Tab};
     let PageStore { ui, scope, mut page, shared, mut render_choice, mut render_view, mut rail_version, .. } = store;
     let data = scope.peek().clone();
+    // Every page, so no page is opened first.
+    if let Step::Reading { rtl } = step {
+        store.save_page();
+        let changed = comic::change_every_page(&data, |p| p.layout.rtl = rtl).map_err(|e| format!("The pages were not all changed: {}", plain(&e)))?;
+        let open_id = page.peek().id().to_string();
+        if let Some(fresh) = comic::pages(&data).into_iter().find(|p| p.id() == open_id) { store.open(fresh); }
+        rail_version.with_mut(|v| *v = v.wrapping_add(1));
+        let total = comic::pages(&data).len();
+        return Ok(format!("Every page is now read {}: {changed} of {total} changed, and new pages keep it. Pages drawn before keep their art; the panel numbers follow the new order.",
+            if rtl { "right to left" } else { "left to right" }));
+    }
     let Some(number) = step.page() else { return Ok(String::new()) };
     let pages = comic::pages(&data);
     // The model's number is the page's own ("Page 2"); 0 is the cover.
@@ -3335,7 +3380,20 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
     };
     match step {
         // Made in the Assistant panel: they have no page.
-        Step::Done | Step::Character { .. } | Step::Picture { .. } | Step::Change { .. } => Ok(String::new()),
+        Step::Done | Step::Character { .. } | Step::Picture { .. } | Step::Change { .. } | Step::Reading { .. } => Ok(String::new()),
+        Step::Delete { .. } => {
+            if comic::pages(&data).len() < 2 {
+                return Err(format!("{shown} is the comic's only page; it is not deleted."));
+            }
+            let name = page.peek().name.clone();
+            comic::delete_page(&data, &name).map_err(|e| format!("{shown} was not deleted: {}", plain(&e)))?;
+            let next = comic::pages(&data).into_iter().next().unwrap_or_else(|| comic::load_page(&data));
+            store.open(next);
+            store.renumber();
+            rail_version.with_mut(|v| *v = v.wrapping_add(1));
+            let left: Vec<String> = comic::pages(&data).into_iter().map(|p| p.name).collect();
+            Ok(format!("{shown} (\u{201c}{name}\u{201d}) is in the comic's trash, with its renders; Start, Trash puts it back. The pages now: {}.", left.join(", ")))
+        }
         Step::Wears { who, outfit, .. } => {
             let people = p2p_core::characters::load(&ui.data.peek());
             let name = comic::wearer(&who, &people).map(|c| c.get("name").trim().to_string()).ok_or(format!("No character has the @ name @{who}."))?;
@@ -3383,7 +3441,7 @@ async fn run_step(store: PageStore, project: Signal<String>, step: p2p_core::ass
         }
         Step::Undo { .. } => {
             if store.undo.peek().is_empty() {
-                return Err(format!("There is nothing to undo on {}: Undo reaches changes made since the page was opened.", shown.to_lowercase()));
+                return Err(format!("There is nothing to undo on {}: Undo reaches the last {UNDO_KEPT} changes to the page, kept across restarts.", shown.to_lowercase()));
             }
             // A redraw turns the page to panel by panel and keeps its art,
             // undo steps of their own: Undo after revise then redraw took
@@ -4213,7 +4271,7 @@ fn ComicWorkspace(project_id: String, switch: EventHandler<String>) -> Element {
     });
     // Undo for the open page: what it was before each saved change. Changes
     // that follow each other within a moment (typing) are one step.
-    let undo = use_signal(Vec::<Page>::new);
+    let undo = use_signal(|| load_undo(&scope.peek(), &page.peek()));
     let redo = use_signal(Vec::<Page>::new);
     let last_saved = use_signal(|| page.peek().clone());
     let last_push = use_signal(|| None::<std::time::Instant>);

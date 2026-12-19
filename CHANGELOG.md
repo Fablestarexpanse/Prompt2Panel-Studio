@@ -63,6 +63,28 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Settings ▸ Assistant**: Panels a page, Words a balloon, Fix tries, Check after every draw and Own rules (sent last with every task); they were fixed in code.
+- **Assistant names people one way**: Write a new comic and Revise now write the cast by @ name in shots and Wears lines, as step by step does (they wrote plain names before); a page that names someone by @ name joins them to its cast.
+- **Assistant sees reference pictures**: it is told who has reference pictures (so it does not propose drawing one again), and with Show it the page the first reference picture of each person on the page goes with the page, for a model that can see pictures, made small (448 px): at full size three pictures overflowed a model's context and the answer was cut off.
+- **Assistant: Read right to left and Delete steps**: "make it a manga" sets every page to read from the right; "no cover" moves the empty cover to the comic trash (a run deletes only an empty page).
+- **Characters the model makes** leave "none" fields empty (Clothing: none for an animal).
+- **Model lettering** is told one case: an upper-case lettering style gets the words in capitals; it lettered some pages in capitals and others as typed.
+- **Workflow view with ComfyUI down** says so in the empty editor area, and Use for Generate / Use for Lettering are greyed.
+- **Long comic names** end in "…" in the picker, with the whole name in its tooltip.
+- **Small handles** (a balloon tail's tip, lettering grips, panel handles) take clicks a little way round them; Edit's Replace with character and Regions headers are 28 px tall.
+- **Edit's Fix model** starts as the comic's own (a MOSS comic redraws with MOSS); Krea 2 was used for every comic.
+- **Fix draws the character asked for**: an @ name in the prompt, or one picked in the new Character list, sends their name and look.
+- **Cover title** is placed centred at the top and drawn larger (Title 88 px, Subtitle 36 px); it sat small at the top left.
+- **Undo after a restart**: each page keeps its last 20 changes with the comic, so Undo and the Assistant's Undo step work after a restart or another page.
+- **Switching comics while the Assistant answers** leaves a note under the message (press Resend), not a message with no reply.
+- **A model server that stops mid-answer** is said in words, not as a Windows error number.
+- **Run to the end** says what happens with nobody ticked under Cast (it makes its own characters), not a warning.
+- **Long warnings** (a damaged character file) wrap inside their box.
+- **Generate on a page with nothing to draw** (no shot, Scene, Look or cast) is refused with the reason; Moss drew a grid of panels for it.
+- **Assistant at 1280 wide**: under 1500 px it lies over the right panel, so the page keeps its size (it shrank to about 220 px).
+- **Characters**: a Find box (name or @ name); a new character is kept with the open comic; the comic picker stays on the tab.
+- **Assistant's Cast list**: the comic's own characters first, then those ticked; a Find box when the list is long.
+- **Assistant in a new, empty comic** starts on step by step.
 - **Assistant: shots too long**: a Revise or Write step whose shot runs a quarter past the chosen length is asked for once more, shorter, before the card shows (live: 61 and 69 words where 40 was asked).
 - **Assistant: a card ran on another page** when pages were moved, added or deleted before Go. Go now refuses and says so.
 - **Assistant: Generate stopped with Cancel run** was told to the model as a new render.

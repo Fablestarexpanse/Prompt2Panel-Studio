@@ -5,7 +5,7 @@ Where the project stands, for someone picking it up. Keep this file short and cu
 ## Where it is
 
 - Version **1.0.0** (owner, 2026-12-15), not yet released. It runs from source with `launch.bat` and is updated with `update.bat`.
-- Everything is on `main` (pull requests #1-#14). New work goes on a branch off `main`; GitHub deletes a branch once its pull request is merged.
+- Everything is on `main` (pull requests #1-#25); branch `open-items` has the fixes from `docs/OPEN_2026-12-18.md`, waiting to be merged. New work goes on a branch off `main`; GitHub deletes a branch once its pull request is merged.
 - **There is no updater** (owner's decision): the app never checks for, downloads or runs a new version.
 - **No exe installer** until the owner asks for one.
 
@@ -19,23 +19,19 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 - A chaptered EPUB in a real e-reader; `epubcheck` on any EPUB.
 - Trash: a saved layout.
 - Generate all pages: a page that is left out.
-- Right-to-left pages: model lettering, Moss layout.
-- Page formats: Moss layout on strip and tall pages.
-- Assistant: a real vision model; a hosted API with a key; "unload before Generate".
+- Assistant: a hosted API with a key (run for real on 2026-12-18: a vision model's Check and Show it the page, Unload before Generate; right-to-left model lettering; Moss on strip and tall pages).
 - The embedded ComfyUI editor stepping aside for native dialogs.
 - Comic Edit: most tools driven by script only. Guide's Depth was run for real; Lines never (no Krea 2 lines control file exists). Reference: File… never run (Character… run 2026-12-18).
 
 ## Known problems
 
 - Assistant, step by step: notes a model writes before its answer in plain prose ("The user wants...", "Wait, ...") are now dropped by a word-based rule, checked on saved answers but not yet seen live. With "unload after every answer" on, the first answer after an art run waits for the model to load again: 29-60 s measured on 2026-12-16 (the 7 minutes seen once on 2026-12-15 did not come back).
-- Panel art: Krea 2 does not always follow an extreme expression in the shot (a "scream" came back calm, four tries of four).
+- Panel art: Krea 2 does not always follow an extreme expression in the shot (a "scream" came back calm, four tries of four; said in the wiki).
 
 - `cargo audit` lists five warnings, none a vulnerability, all in crates the UI toolkit brings in (fxhash, paste and proc-macro-error unmaintained; glib and rand 0.7 unsound).
-- Status lights: the panel wording and the Workflow bar were not tried (a lost run was, 2026-12-18).
-- Moss: a one-panel page with no shot and no Look still comes back as a page of panels (the prompt is only the single-picture line and the no-lettering lines).
-- Letter with model (Ideogram 4.6) does not keep joined balloons and may add balloons of its own.
+- Letter with model (Ideogram 4.6) does not keep joined balloons and may add balloons of its own (said in the wiki).
 
-## Planned, not started
+## Planned, not started (each needs the owner's design first)
 
 - One export path.
 - Covers, spreads, bleed.

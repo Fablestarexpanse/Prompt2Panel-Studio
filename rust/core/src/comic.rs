@@ -659,7 +659,14 @@ pub fn sheet(c: &Character) -> String {
     if who.is_empty() && outfit.is_empty() {
         return if pictured { "No description written; drawn from their reference pictures".into() } else { "No description written".into() };
     }
-    [who, (!outfit.is_empty()).then(|| format!("Usual outfit: {outfit}")).unwrap_or_default()]
+    // B14: the Assistant proposed a reference picture for someone who had
+    // one, as it was not told.
+    let refs = c.references();
+    let pictures = match refs.len() {
+        0 => String::new(),
+        _ => format!("Reference pictures: {}", refs.iter().map(|r| r.name.as_str()).collect::<Vec<_>>().join(", ")),
+    };
+    [who, (!outfit.is_empty()).then(|| format!("Usual outfit: {outfit}")).unwrap_or_default(), pictures]
         .into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(". ")
 }
 
@@ -1114,6 +1121,14 @@ impl Page {
 
     /// The prompt made from the page's panels, cast and style.
     pub fn made_prompt(&self, output: Output, style: &str, people: &[Character]) -> Result<String, String> {
+        // Nothing to draw: no shot, Scene, Look or cast. Moss answered such a
+        // page with a grid of panels (a blank cover, 2026-12-18); any model
+        // can only guess. Said here, before a run is spent on it.
+        let blank = (0..self.layout.panels.len()).all(|i| self.text(i).trim().is_empty())
+            && self.scene.trim().is_empty() && self.effective_style(style).is_empty() && self.cast.is_empty();
+        if blank && !matches!(output, Output::LetteringOverlay | Output::LetteringEdit) {
+            return Err("Nothing on this page says what to draw: no panel has a shot, and it has no Scene, Look or cast. Write what the panel shows first.".into());
+        }
         match output {
             Output::Moss => self.moss_prompt(style, people),
             Output::LetteringOverlay => Ok(self.prose_prompt(Output::LetteringEdit, "", &[])),

@@ -267,6 +267,12 @@ pub(crate) fn follow_comic(mut ui: Ui, comic: Option<String>) {
             let outcome = Err("The Comic view was closed while this step ran, so what came of it is not known. A ComfyUI run it started goes on and keeps its picture: open the page to see.".to_string());
             let told = assistant::step_result(&step, &outcome);
             a.turns.push(Turn::Step { title: step.title(), outcome, told, step: Some(step) });
+        } else if matches!(a.turns.last(), Some(Turn::User(_))) {
+            // An answer on its way: the message was left with no reply
+            // and nothing said why.
+            a.turns.push(Turn::Problem("Not answered: another comic was opened, or the Comic view closed, while the model was answering. Press Resend to ask again.".into()));
+        }
+        if a.running.is_some() || matches!(a.turns.last(), Some(Turn::Problem(_))) {
             let turns = a.turns.clone();
             drop(a);
             save_chat(ui, &turns);
@@ -293,6 +299,13 @@ pub(crate) fn follow_comic(mut ui: Ui, comic: Option<String>) {
             }
         }
         a.cast = ids;
+    }
+    // A comic just made, with nothing written yet, starts on step by step:
+    // "Write a new comic" there said nothing is added until Create comic.
+    let empty = comic.as_ref().and_then(|id| comic_projects::data_for(&library, id))
+        .is_some_and(|data| p2p_core::comic::pages(&data).iter().all(|page| (0..page.layout.panels.len()).all(|i| page.text(i).trim().is_empty())));
+    if empty && a.turns.is_empty() && a.task.is_empty() {
+        a.task = STEPS.into();
     }
     a.chat_comic = comic;
     stay_on_steps(&mut a);
@@ -530,7 +543,7 @@ fn chat(address: &str, model: &str, think: bool, temperature: Option<f64>, messa
             }
         };
         heard_last = std::time::Instant::now();
-        let line = line.map_err(|e| format!("The answer from {at} broke off: {e}"))?;
+        let line = line.map_err(|e| crate::ui::plain_error(format!("The answer from {at} broke off: {e}")))?;
         match assistant::piece(&line) {
             Some(assistant::Piece::Text(more)) => {
                 streamed = true;
@@ -741,6 +754,38 @@ fn open_render(library: &std::path::Path, shown: Option<(String, String)>) -> Op
     Some((format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(std::fs::read(file).ok()?)), lettered))
 }
 
+/// The reference pictures of the open page's cast, for a vision model shown
+/// the page (B14): (label, `data:` URL), the first picture of each, at most
+/// `REF_PICTURES`, each made small (`REF_SIDE`), from a file under `REF_BYTES`.
+fn cast_pictures(library: &std::path::Path) -> Vec<(String, String)> {
+    use base64::Engine;
+    const REF_PICTURES: usize = 3;
+    const REF_BYTES: u64 = 8 * 1024 * 1024;
+    const REF_SIDE: u32 = 448;
+    let Some(data) = comic_projects::data_for(library, &comic_projects::active(library)) else { return Vec::new() };
+    let page = p2p_core::comic::load_page(&data);
+    let people = p2p_core::characters::load(library);
+    page.cast.iter()
+        .filter_map(|on| people.iter().find(|c| c.id() == on.id))
+        .filter_map(|c| {
+            let slot = c.references().into_iter().find(|r| c.reference_file(library, r.slot).is_some())?;
+            let file = c.reference_file(library, slot.slot)?;
+            if std::fs::metadata(&file).ok()?.len() > REF_BYTES {
+                return None;
+            }
+            let who = match p2p_core::characters::handle(c) {
+                handle if handle.is_empty() => c.get("name").trim().to_string(),
+                handle => format!("@{handle}"),
+            };
+            let named = if slot.name.starts_with("Reference picture") { String::new() } else { format!(" ({})", slot.name) };
+            let label = format!("{who}'s reference picture{named}: how they are meant to look.");
+            let small = assistant::small_picture(&file, REF_SIDE)?;
+            Some((label, format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(small))))
+        })
+        .take(REF_PICTURES)
+        .collect()
+}
+
 /// Ask the server to unload `model`, freeing its memory. LM Studio and
 /// Ollama each have their own way; other servers have none. Each request
 /// has `limit`: a few seconds for Generate, which waits on this before it
@@ -887,6 +932,8 @@ fn send(mut ui: Ui, text: String) -> bool {
     // Show it the page on a page with nothing drawn yet: the words go
     // without a picture.
     let looking = looking && picture.is_some();
+    // Shown the page, it also sees how the page's people are meant to look.
+    let refs = if looking { cast_pictures(&ui.data.peek()) } else { Vec::new() };
     let text = match text.trim() {
         "" if checking => "Check the page.".to_string(),
         text => text.to_string(),
@@ -908,7 +955,10 @@ fn send(mut ui: Ui, text: String) -> bool {
             }
         }
     }
-    let cast: Vec<(String, String)> = chosen_cast(ui).into_iter().map(|(_, name, look)| (name, look)).collect();
+    let library_people = p2p_core::characters::load(&ui.data.peek());
+    let cast: Vec<(String, String, String)> = chosen_cast(ui).into_iter()
+        .map(|(id, name, look)| (name, library_people.iter().find(|c| c.id() == id).map(p2p_core::characters::handle).unwrap_or_default(), look))
+        .collect();
     // The look set in Style Lab for the comic the Assistant works in; with
     // none set, the model chooses, and Style Lab sets it afterwards.
     let look = ui.assistant.peek().chat_comic.clone()
@@ -1026,16 +1076,28 @@ fn send(mut ui: Ui, text: String) -> bool {
             instructions.push_str(&assistant::revision_note(script, *panels));
             if looking {
                 instructions.push_str(assistant::look_note());
+                if !refs.is_empty() {
+                    instructions.push_str(assistant::refs_note());
+                }
             }
         }
-        let mut messages = vec![Message { role: "system", content: instructions, image: None }];
+        // Settings ▸ Assistant: limits, own rules, checks only when asked.
+        {
+            let library = ui.data.peek().clone();
+            let set = p2p_core::state::load_app_settings(&library);
+            if stepping && !set.assistant_check_after_draw {
+                instructions = assistant::without_checks(&instructions);
+            }
+            instructions.push_str(&assistant::settings_note(set.assistant_most_panels, set.assistant_balloon_words, &assistant::own_rules(&library)));
+        }
+        let mut messages = vec![Message { role: "system", content: instructions, image: None, refs: Vec::new() }];
         // (the user wrote it, the message)
         let said: Vec<(bool, Message)> = a.turns.iter().filter_map(|turn| match turn {
-            Turn::User(text) => Some((true, Message { role: "user", content: text.clone(), image: None })),
-            Turn::Reply(reply) => Some((false, Message { role: "assistant", content: reply.text.clone(), image: None })),
+            Turn::User(text) => Some((true, Message { role: "user", content: text.clone(), image: None, refs: Vec::new() })),
+            Turn::Reply(reply) => Some((false, Message { role: "assistant", content: reply.text.clone(), image: None, refs: Vec::new() })),
             // A row the model is told nothing of: a run's summary.
             Turn::Step { told, .. } if told.is_empty() => None,
-            Turn::Step { told, .. } => Some((false, Message { role: "user", content: told.clone(), image: None })),
+            Turn::Step { told, .. } => Some((false, Message { role: "user", content: told.clone(), image: None, refs: Vec::new() })),
             Turn::Problem(_) => None,
         }).collect();
         // A run to the end sends the request and the newest results only:
@@ -1066,6 +1128,7 @@ fn send(mut ui: Ui, text: String) -> bool {
         // The picture goes with the newest words only.
         if let Some(last) = messages.iter_mut().rev().find(|m| m.role == "user") {
             last.image = picture;
+            last.refs = refs;
         }
         (a.settings.address.clone(), a.settings.model.clone(), messages, a.run)
     };
@@ -1077,8 +1140,8 @@ fn send(mut ui: Ui, text: String) -> bool {
         if let (true, Some(image)) = (checking, picture) {
             say(ui, "Looking at the page before reading the script…", false);
             let look = vec![
-                Message { role: "system", content: assistant::blind_look_instructions().into(), image: None },
-                Message { role: "user", content: "Describe this page.".into(), image: Some(image) },
+                Message { role: "system", content: assistant::blind_look_instructions().into(), image: None, refs: Vec::new() },
+                Message { role: "user", content: "Describe this page.".into(), image: Some(image), refs: Vec::new() },
             ];
             let (a, m) = (address.clone(), model.clone());
             let (think, temperature) = (ui.assistant.peek().settings.think, ui.assistant.peek().settings.temperature);
@@ -1160,8 +1223,8 @@ fn send(mut ui: Ui, text: String) -> bool {
                 let fields = p2p_core::characters::described(&form);
                 if (fields == 0 || form[0].trim().is_empty()) && retries < 1 {
                     retries += 1;
-                    messages.push(Message { role: "assistant", content: text, image: None });
-                    messages.push(Message { role: "user", content: "Write the character as Label: value lines (Name, Gender, Age, Body, Hair, Eyes, Clothing…) in a fenced text block.".into(), image: None });
+                    messages.push(Message { role: "assistant", content: text, image: None, refs: Vec::new() });
+                    messages.push(Message { role: "user", content: "Write the character as Label: value lines (Name, Gender, Age, Body, Hair, Eyes, Clothing…) in a fenced text block.".into(), image: None, refs: Vec::new() });
                     say(ui, "No character in the answer. Asking again…", false);
                     continue;
                 }
@@ -1195,7 +1258,9 @@ fn send(mut ui: Ui, text: String) -> bool {
                     })
                 });
                 // In a run to the end nobody is there to ask again: one more try.
-                let tries = if ui.assistant.peek().to_end.is_some() { 2 } else { 1 };
+                // Settings ▸ Assistant ▸ Fix tries (2: one here, two in a run).
+                let fix_tries = p2p_core::state::load_app_settings(&ui.data.peek()).assistant_fix_tries as usize;
+                let tries = if ui.assistant.peek().to_end.is_some() { fix_tries } else { fix_tries.saturating_sub(1) };
                 let most_words = assistant::shot_words(&p2p_core::state::load_app_settings(&ui.data.peek()).assistant_shot_length).1;
                 // A step the app cannot use says why under the answer, with
                 // Try again: it used to leave words promising a step and
@@ -1203,8 +1268,8 @@ fn send(mut ui: Ui, text: String) -> bool {
                 let (step, unusable) = match step {
                     Some(Err(problem)) if retries < tries => {
                         retries += 1;
-                        messages.push(Message { role: "assistant", content: text, image: None });
-                        messages.push(Message { role: "user", content: assistant::step_refusal(&problem), image: None });
+                        messages.push(Message { role: "assistant", content: text, image: None, refs: Vec::new() });
+                        messages.push(Message { role: "user", content: assistant::step_refusal(&problem), image: None, refs: Vec::new() });
                         say(ui, format!("The step line could not be read ({problem}). Asking again…"), false);
                         continue;
                     }
@@ -1213,8 +1278,8 @@ fn send(mut ui: Ui, text: String) -> bool {
                     Some(Ok(ref step)) if retries < tries && assistant::too_long(step, most_words).is_some() => {
                         retries += 1;
                         let ask = assistant::too_long(step, most_words).unwrap_or_default();
-                        messages.push(Message { role: "assistant", content: text, image: None });
-                        messages.push(Message { role: "user", content: ask, image: None });
+                        messages.push(Message { role: "assistant", content: text, image: None, refs: Vec::new() });
+                        messages.push(Message { role: "user", content: ask, image: None, refs: Vec::new() });
                         say(ui, "The shot is longer than the shot guide asks. Asking for a shorter one…".to_string(), false);
                         continue;
                     }
@@ -1231,11 +1296,12 @@ fn send(mut ui: Ui, text: String) -> bool {
             }
             let (script, layouts_dropped) = assistant::without_bad_layouts(&assistant::script_in(&text));
             let check = check(&script, revising.as_ref().map(|(_, panels, _)| *panels));
-            if let (Err(problem), true) = (&check, retries < assistant::SCRIPT_RETRIES) {
+            let fix_tries = p2p_core::state::load_app_settings(&ui.data.peek()).assistant_fix_tries as usize;
+            if let (Err(problem), true) = (&check, retries < fix_tries) {
                 retries += 1;
-                messages.push(Message { role: "assistant", content: text, image: None });
-                messages.push(Message { role: "user", content: assistant::refusal(problem), image: None });
-                say(ui, format!("The importer refused the script ({problem}). Asking for a fix, try {retries} of {}…", assistant::SCRIPT_RETRIES), false);
+                messages.push(Message { role: "assistant", content: text, image: None, refs: Vec::new() });
+                messages.push(Message { role: "user", content: assistant::refusal(problem), image: None, refs: Vec::new() });
+                say(ui, format!("The importer refused the script ({problem}). Asking for a fix, try {retries} of {fix_tries}…"), false);
                 continue;
             }
             break Turn::Reply(Reply { text, script, check, retries, layouts_dropped, page: revising.as_ref().map(|(id, ..)| id.clone()), for_open: chosen == ADD, ..Reply::default() });
@@ -1502,6 +1568,17 @@ fn write_lettering(ui: Ui, number: usize, script: &str) -> Option<(bool, String)
         _ if new < had => Some((true, format!("The page has {had} lettering piece{} and this script has {new}: the script's take their place, so {} go. Undo puts them back.", s(had), had - new))),
         _ => None,
     }
+}
+
+/// Whether the page a step names has work on it: a shot or a render. A
+/// run deletes only an empty page (a cover the user asked away).
+fn page_has_work(ui: Ui, number: usize) -> bool {
+    let library = ui.data.peek().clone();
+    let Some(data) = comic_projects::data_for(&library, &comic_projects::active(&library)) else { return true };
+    let pages = p2p_core::comic::pages(&data);
+    let names: Vec<&str> = pages.iter().map(|page| page.name.as_str()).collect();
+    let Some(page) = p2p_core::comic::step_place(&names, number).and_then(|at| pages.get(at)) else { return false };
+    (0..page.layout.panels.len()).any(|i| !page.text(i).trim().is_empty()) || !p2p_core::comic::renders(&data, page.id()).is_empty()
 }
 
 /// What a Revise or Write card says against the shot guide, found without
@@ -1800,6 +1877,18 @@ fn step_target(ui: Ui, step: &assistant::Step) -> Option<String> {
     p2p_core::comic::step_place(&names, number).and_then(|at| pages.get(at)).map(|page| page.id().to_string())
 }
 
+/// The Cast list as shown: the open comic's own characters first, then
+/// those ticked, then the rest, each part by name; only those whose name
+/// or @ name holds `find`.
+fn cast_rows(people: &[(String, String, String, String)], ticked: &[String], comic: Option<&str>, find: &str) -> Vec<(String, String)> {
+    let find = find.trim().trim_start_matches('@').to_lowercase();
+    let mut rows: Vec<&(String, String, String, String)> = people.iter()
+        .filter(|(_, name, _, handle)| find.is_empty() || name.to_lowercase().contains(&find) || handle.contains(&find))
+        .collect();
+    rows.sort_by_key(|(id, name, project, _)| (comic != Some(project.as_str()), !ticked.contains(id), name.to_lowercase()));
+    rows.into_iter().map(|(id, name, ..)| (id.clone(), name.clone())).collect()
+}
+
 /// Ask the model for its next step, after a step's row (and, when a run to
 /// the end stopped on it, the run's summary row).
 fn ask_next(ui: Ui) {
@@ -1874,6 +1963,7 @@ fn run_card(mut ui: Ui, index: usize) {
         }
         let drops = match &reply.step {
             Some(assistant::Step::Write { page, script }) => write_lettering(ui, *page, script).is_some_and(|(warn, _)| warn),
+            Some(assistant::Step::Delete { page }) => page_has_work(ui, *page),
             _ => false,
         };
         (reply.step.clone(), run.next(reply.step.as_ref(), drops))
@@ -1969,16 +2059,16 @@ async fn check_open_page(ui: Ui, run: u64) -> Result<String, String> {
     };
     say(ui, "Checking: looking at the page before reading the script…", false);
     let seen = ask(vec![
-        Message { role: "system", content: assistant::blind_look_instructions().into(), image: None },
-        Message { role: "user", content: "Describe this page.".into(), image: Some(picture) },
+        Message { role: "system", content: assistant::blind_look_instructions().into(), image: None, refs: Vec::new() },
+        Message { role: "user", content: "Describe this page.".into(), image: Some(picture), refs: Vec::new() },
     ]).await.map_err(|e| e.to_string())??;
     if ui.assistant.peek().run != run {
         return Err("Stopped.".into());
     }
     say(ui, "Checking: comparing what it saw with the script…", false);
     let found = ask(vec![
-        Message { role: "system", content: assistant::render_check_instructions(&script, lettered) + &assistant::described_note(&assistant::without_thinking(&seen)), image: None },
-        Message { role: "user", content: "Check the page.".into(), image: None },
+        Message { role: "system", content: assistant::render_check_instructions(&script, lettered) + &assistant::described_note(&assistant::without_thinking(&seen)), image: None, refs: Vec::new() },
+        Message { role: "user", content: "Check the page.".into(), image: None, refs: Vec::new() },
     ]).await.map_err(|e| e.to_string())??;
     Ok(assistant::without_thinking(&found).trim().to_string())
 }
@@ -2022,6 +2112,7 @@ pub(crate) fn applied(mut ui: Ui, index: usize) {
 fn imported(mut ui: Ui, index: usize, id: String, added: bool) {
     let library = ui.data.peek().clone();
     let cast = chosen_cast(ui);
+    let people = p2p_core::characters::load(&library);
     // A chosen character named on a page joins that page's cast, so the
     // page's prompt carries their appearance without more clicks.
     let mut linked = std::collections::BTreeSet::new();
@@ -2036,8 +2127,10 @@ fn imported(mut ui: Ui, index: usize, id: String, added: bool) {
                 said.push('\n');
             }
             let mut changed = false;
+            let at = p2p_core::characters::mentions(&said);
             for (id, name, _) in &cast {
-                if assistant::named_in(&said, name) && page.cast_add(id) {
+                let handle = people.iter().find(|c| c.id() == id).map(p2p_core::characters::handle).unwrap_or_default();
+                if (assistant::named_in(&said, name) || (!handle.is_empty() && at.contains(&handle))) && page.cast_add(id) {
                     linked.insert(name.clone());
                     changed = true;
                 }
@@ -2245,7 +2338,7 @@ fn step_card(mut ui: Ui, index: usize, step: &assistant::Step, open: bool, busy:
                         if comfy { ("ok", "ComfyUI answers.".into()) } else { ("bad", "ComfyUI does not answer. Start it, then open this again.".into()) },
                         if art { ("ok", "An art workflow is chosen.".into()) } else { ("bad", "No art workflow is chosen: pick one on the Page tab, under Art.".into()) },
                         if a.no_look { ("warn", "No look is set: pages are drawn in the image model's plain style.".into()) } else { ("ok", "The comic has a look.".into()) },
-                        if cast == 0 { ("warn", "Nobody is ticked under Cast: people are described in words in every shot.".into()) }
+                        if cast == 0 { ("ok", format!("Nobody is ticked under Cast: the run makes a character (up to {}) for each one who is on more than one page, and draws them by @ name. Tick some to use yours.", assistant::RUN_CHARACTERS)) }
                             else { ("ok", format!("{cast} character{} ticked under Cast.", if cast == 1 { "" } else { "s" })) },
                         if letterer { ("ok", match setup.lettering { L::Hand => "Lettering is drawn as placed.", L::Model => "A lettering model is chosen.", L::None => "Lettering is left to you." }.into()) }
                             else { ("bad", "No lettering model is chosen: pick one in the Lettering tab, or letter by hand.".into()) },
@@ -2369,9 +2462,11 @@ pub fn AssistantPanel() -> Element {
         p2p_core::characters::load(&ui.data.read())
             .iter()
             .filter(|c| !c.get("name").trim().is_empty())
-            .map(|c| (c.id().to_string(), c.get("name").trim().to_string()))
+            .map(|c| (c.id().to_string(), c.get("name").trim().to_string(), c.project_id().to_string(), p2p_core::characters::handle(c)))
             .collect::<Vec<_>>()
     });
+    // Words to find someone in a long Cast list (223 characters in one).
+    let mut cast_find = use_signal(String::new);
     // Every comic, for the picker that says which one the Assistant works in.
     // Read again when another comic opens (one made, imported or deleted
     // switches to it) and when the list is clicked (a rename keeps the comic).
@@ -2514,8 +2609,13 @@ pub fn AssistantPanel() -> Element {
                         p { class: "generate-note",
                             if stepping { "Tick who is in this comic. They are written by @ name and drawn from their Characters description, so they look the same in every panel. With nobody ticked, people are only described in words and can change from panel to panel." }
                             else { "The script uses the names you tick, and each joins the cast of the pages that name them." } }
+                        if people.read().len() > 8 {
+                            input { id: "assistantCastFind", class: "assistant-cast-search", r#type: "search",
+                                placeholder: "Find by name or @ name", aria_label: "Find a character in the Cast list",
+                                value: "{cast_find}", oninput: move |e| cast_find.set(e.value()) }
+                        }
                         div { class: "assistant-cast-list",
-                            for (id, name) in people.read().iter().cloned() {
+                            for (id, name) in cast_rows(&people.read(), &a.cast, a.chat_comic.as_deref(), &cast_find.read()) {
                                 label { key: "{id}", class: "generate-check",
                                     input {
                                         r#type: "checkbox",

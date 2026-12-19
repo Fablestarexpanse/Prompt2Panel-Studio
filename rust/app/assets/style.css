@@ -2209,6 +2209,15 @@ body .notyf__toast {
   border: 1px solid var(--border-medium);
   border-radius: 8px;
   color: var(--text-primary);
+  max-width: min(560px, calc(100vw - 32px));
+}
+/* A file name or parser message with no spaces ran past the right edge;
+   a long message scrolls inside the toast. */
+body .notyf__message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow-y: auto;
 }
 body .notyf__icon--success,
 body .notyf__icon--error {
@@ -2246,6 +2255,20 @@ body .notyf__icon--error {
 .character-library-folder {
   margin-top: 10px;
 }
+.character-search,
+.assistant-cast-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.character-search:focus-visible,
+.assistant-cast-search:focus-visible { outline: none; border-color: var(--border-focus); }
 /* F8: the name and description are a plain button for the keyboard. */
 .character-select {
   all: unset;
@@ -3802,6 +3825,14 @@ button.comic-page-entry:hover,
   width: 100%;
   min-width: 0;
 }
+/* A long comic name was cut mid-word; it ends in "…" and the whole name
+   is in the tooltip. */
+.comic-project-controls .comic-select {
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
 .comic-project-controls .comic-row {
   flex-wrap: wrap;
 }
@@ -5202,10 +5233,27 @@ button.comic-page-entry:hover,
 }
 .board-layout.comic-view > .assistant-panel > * { direction: ltr; }
 .board-layout.comic-view > .generate-panel:not(.assistant-panel) { z-index: 5; }
-.comic-view:has(> .assistant-panel) .comic-pane {
-  --p2p-pages-usual: clamp(122px, 11%, 164px);
-  /* 300 px keeps the Art card's tiles and the Lettering panel whole. */
-  --p2p-inspector-usual: clamp(300px, 26%, 400px);
+@media (min-width: 1500px) {
+  .comic-view:has(> .assistant-panel) .comic-pane {
+    --p2p-pages-usual: clamp(122px, 11%, 164px);
+    /* 300 px keeps the Art card's tiles and the Lettering panel whole. */
+    --p2p-inspector-usual: clamp(300px, 26%, 400px);
+  }
+}
+/* Under 1500 px three columns and the Assistant did not fit: at 1280 the
+   page shrank to about 220 px and the Lettering layer names were covered.
+   There the Assistant lies over the right panel instead; close it to
+   reach that panel. */
+@media (max-width: 1499px) {
+  .board-layout.comic-view > .assistant-panel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 6;
+    width: min(400px, 46%);
+    min-width: min(300px, 100%);
+    max-width: calc(100% - 140px);
+    box-shadow: -12px 0 30px #0008;
+  }
 }
 .comic-pane:has(.in-style-lab) .comic-inspector { display: none; }
 .comic-workspace.in-style-lab {
@@ -5281,16 +5329,6 @@ button.comic-page-entry:hover,
 .board-layout.comic-view:has(> .assistant-panel) > .generate-panel:not(.assistant-panel) {
   left: 8px;
   right: auto;
-}
-@media (max-width: 1100px) {
-  .comic-view:has(> .assistant-panel) .comic-pane {
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-    overflow-y: auto;
-  }
-  .comic-view:has(> .assistant-panel) .comic-pages,
-  .comic-view:has(> .assistant-panel) .comic-workspace,
-  .comic-view:has(> .assistant-panel) .comic-inspector { grid-column: 1 / -1; }
-  .comic-view:has(> .assistant-panel) .comic-inspector { max-height: 40vh; }
 }
 
 /* One row in every tab: the title takes what is left, the tabs and the
@@ -5841,7 +5879,11 @@ button.comic-page-entry:hover,
 .comic-edit-mine-kind { flex: 1; font-size: 12px; color: var(--text-muted, #9aa0aa); }
 .comic-edit-mine input { flex: 1; }
 .comic-edit-regions { margin-top: 8px; }
-.comic-edit-regions > summary { cursor: pointer; font-size: 12px; color: var(--text-muted, #9aa0aa); margin-bottom: 4px; }
+.comic-edit-regions > summary { cursor: pointer; font-size: 12px; color: var(--text-muted, #9aa0aa); margin-bottom: 4px; display: flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 4px; border-radius: 6px; }
+.comic-edit-regions > summary::before { content: "▸"; }
+.comic-edit-regions[open] > summary::before { content: "▾"; }
+.comic-edit-regions > summary::-webkit-details-marker { display: none; }
+.comic-edit-regions > summary:hover { color: var(--text-primary); background: var(--bg-hover, #ffffff0d); }
 .comic-edit-region { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
 .comic-edit-region > .control-btn:first-child { padding: 4px 9px; }
 .comic-edit-region input { flex: 1; min-width: 0; }
@@ -6604,8 +6646,9 @@ details.comic-tool-box:not([open]) { display: none; }
 .comic-workspace:has(.comic-start) .comic-head-assistant { margin-left: auto; }
 
 /* ---- Prompt2Panel: the Character Builder as the Comic view's Characters tab ---- */
-.comic-pane:has(.comic-characters) .comic-pages { display: none; }
-.comic-pane:has(.comic-characters) .comic-workspace { grid-column: 1 / -1; }
+/* The pages column stays, as in Style Lab: its comic picker is how to
+   switch comics, and it was gone on this tab only. */
+.comic-pane:has(.comic-characters) .comic-workspace { grid-column: 2 / -1; }
 .comic-start.comic-characters { padding: 0; display: flex; overflow: hidden; }
 .character-builder-inline { flex: 1; display: flex; min-height: 0; }
 .character-builder-inline .character-builder-modal-content {
@@ -6883,3 +6926,16 @@ details.comic-tool-box:not([open]) { display: none; }
 .settings-guide summary { cursor: pointer; }
 .settings-guide-text { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 0.82rem; resize: vertical; }
 .settings-guide-actions { display: flex; gap: 8px; margin-top: 6px; }
+
+/* Small handles keep their look but take a click 12 px round them: the
+   balloon tail's tip and the lettering grips were 10 px to hit. */
+.comic-proof-handle.tip::before,
+.comic-letter-grip::before,
+.comic-handle::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+}
+.workflow-host:has(> .workflow-offline) { display: grid; place-items: center; }
+.workflow-offline { max-width: 420px; margin: 0; text-align: center; color: var(--text-secondary); line-height: 1.5; }

@@ -1192,28 +1192,54 @@ fn comic_style_words(edit: EditState, target: &Target, typed: &str) -> String {
             parts.push(shot.to_string());
         }
     }
-    let who = edit.style_cast.peek().clone();
-    if !who.is_empty() {
-        // The library: a comic of its own lives in <library>/comics/projects/<id>.
-        let library = match target.data.parent().and_then(|p| p.file_name()) {
-            Some(name) if name == "projects" => target.data.ancestors().nth(3).unwrap_or(&target.data).to_path_buf(),
-            _ => target.data.clone(),
-        };
-        let people = p2p_core::characters::load(&library);
-        if let Some(c) = people.iter().find(|c| c.id() == who) {
-            let name = c.get("name").trim().to_string();
-            // As the page describes them: what it has them wear, not the sheet's outfit.
-            let on = page.as_ref().and_then(|p| p.cast.iter().find(|k| k.id == who)).cloned()
-                .unwrap_or_else(|| p2p_core::comic::Cast::new(who.as_str()));
-            let look = p2p_core::comic::look_on(c, &on);
-            parts.push(if look.is_empty() { name } else { format!("{name}: {look}") });
-        }
-    }
+    parts.extend(cast_words(edit, target, &[]));
     let style = page.as_ref().map(|p| p.style_override.trim().to_string()).filter(|s| !s.is_empty())
         .unwrap_or_else(|| p2p_core::comic::load_comic(&comics).style.trim().to_string());
     if !style.is_empty() {
         parts.push(style);
     }
+    parts.join(". ")
+}
+
+/// The library a take's comic is in: a comic of its own lives in
+/// <library>/comics/projects/<id>.
+fn library_of(target: &Target) -> std::path::PathBuf {
+    match target.data.parent().and_then(|p| p.file_name()) {
+        Some(name) if name == "projects" => target.data.ancestors().nth(3).unwrap_or(&target.data).to_path_buf(),
+        _ => target.data.clone(),
+    }
+}
+
+/// "Name: look" for the character picked under Character and for each
+/// @ name in `typed`, as the page has them wear (not the sheet's outfit).
+fn cast_words(edit: EditState, target: &Target, typed: &[&str]) -> Vec<String> {
+    let people = p2p_core::characters::load(&library_of(target));
+    let page = p2p_core::comic::pages(&target.data).into_iter().find(|p| p.id() == target.page);
+    let mut ids: Vec<String> = Vec::new();
+    let picked = edit.style_cast.peek().clone();
+    if !picked.is_empty() { ids.push(picked) }
+    for text in typed {
+        let (known, _) = p2p_core::characters::mentioned(text, &people);
+        for c in known { if !ids.iter().any(|i| i == c.id()) { ids.push(c.id().to_string()) } }
+    }
+    ids.iter().filter_map(|id| {
+        let c = people.iter().find(|c| c.id() == id)?;
+        let name = c.get("name").trim().to_string();
+        let on = page.as_ref().and_then(|p| p.cast.iter().find(|k| k.id == *id)).cloned()
+            .unwrap_or_else(|| p2p_core::comic::Cast::new(id.as_str()));
+        let look = p2p_core::comic::look_on(c, &on);
+        Some(if look.is_empty() { name } else { format!("{name}: {look}") })
+    }).collect()
+}
+
+/// Fix and Live with a redraw model: @ names typed become the
+/// character's name, then each named or picked character's look. Fix sent
+/// "@marmalade" as typed, and drew some other cat.
+fn redraw_cast(edit: EditState, target: &Target, typed: &str) -> String {
+    let people = p2p_core::characters::load(&library_of(target));
+    let mut parts = vec![p2p_core::characters::spoken(typed, &people)];
+    parts.extend(cast_words(edit, target, &[typed]));
+    parts.retain(|p| !p.trim().is_empty());
     parts.join(". ")
 }
 
@@ -1225,7 +1251,9 @@ fn plan(edit: EditState, kind: Kind, one: bool) -> Result<Run, String> {
     let prompt = edit.prompt.peek().trim().to_string();
     let in_comic_style = *edit.model.peek() == Model::Mine && *edit.mine.peek() == comfy::COMIC_STYLE_ID;
     // Comic style draws the panel's own shot when nothing is written.
-    let prompt = if in_comic_style && matches!(kind, Kind::Fix | Kind::Live(_)) { comic_style_words(edit, &target, &prompt) } else { prompt };
+    let prompt = if in_comic_style && matches!(kind, Kind::Fix | Kind::Live(_)) { comic_style_words(edit, &target, &prompt) }
+        else if *edit.model.peek() == Model::Krea && matches!(kind, Kind::Fix | Kind::Live(_)) && (prompt.contains('@') || !edit.style_cast.peek().is_empty()) { redraw_cast(edit, &target, &prompt) }
+        else { prompt };
     if prompt.is_empty() && kind == Kind::Fix {
         return Err("Say what the selected part should become.".into());
     }
@@ -2480,7 +2508,7 @@ pub fn EditFix(edit: EditState) -> Element {
     let mine_masks = style_on || picked.as_ref().is_some_and(|w| w.mask().is_some());
     let has_style = edit.target.read().as_ref().is_some_and(has_comic_style);
     let mut style_cast = edit.style_cast;
-    let people: Vec<(String, String)> = if style_on {
+    let people: Vec<(String, String)> = if style_on || krea {
         let mut list: Vec<(String, String)> = p2p_core::characters::load(&ui.data.peek()).iter()
             .map(|c| (c.id().to_string(), c.get("name").trim().to_string())).filter(|(_, n)| !n.is_empty()).collect();
         list.sort_by_key(|(_, n)| n.to_lowercase());
@@ -2515,6 +2543,28 @@ pub fn EditFix(edit: EditState) -> Element {
             }
             installed.set(list);
         });
+    });
+    // A comic drawn by another family (MOSS, Qwen…) redraws with that family:
+    // Fix stayed on Krea 2 and drew in another hand. Done once per comic,
+    // when the list is in, so a model picked here afterwards stays.
+    let mut followed = use_signal(|| None::<std::path::PathBuf>);
+    use_effect(move || {
+        let Some(target) = edit.target.read().clone() else { return };
+        let list = installed.read().clone();
+        if list.is_empty() || followed.peek().as_ref() == Some(&target.data) { return }
+        followed.set(Some(target.data.clone()));
+        let setup = comfy::StyleSetup::load(&target.data.join("style-lab/active-workflow.json"));
+        let drawn = setup.and_then(|setup| setup.nodes.values().find_map(|n| n["inputs"]["unet_name"].as_str().or_else(|| n["inputs"]["ckpt_name"].as_str()).map(str::to_string)));
+        // No Style Lab model (or one Edit cannot redraw with): the saved
+        // choice, else Krea 2, as before; a comic opened earlier may have
+        // switched it.
+        let drawn = drawn.filter(|d| crate::edit_models::family_of(d).is_some())
+            .unwrap_or_else(|| p2p_core::state::load_setting(&ui.data.peek(), "editModelFile"))
+            .to_string();
+        let family = crate::edit_models::family_of(&drawn).map_or("Krea 2", |f| f.name);
+        if crate::edit_models::family_of(&file.peek()).is_some_and(|f| f.name == family) { return }
+        let pick = list.iter().find(|(_, f)| *f == drawn).or_else(|| list.iter().find(|(fam, _)| *fam == family)).map(|(_, f)| f.clone());
+        if let Some(f) = pick { file.set(f) }
     });
     let has_fibo = installed().iter().any(|(fam, _)| *fam == crate::edit_models::INSTRUCT_FIBO);
     // Families in order, each with its files; the chosen file is listed
@@ -2641,7 +2691,9 @@ pub fn EditFix(edit: EditState) -> Element {
             if style_on {
                 p { class: "comic-edit-answers-what",
                     "Redraws the selection with this comic's Style Lab settings (its model, LoRAs and sampler). With the box empty it draws the shot of the panel the selection is in; the character and the comic's look are added." }
-                label { class: "comic-edit-style-cast", title: "A character to draw in the selection: their look from the Characters tab goes into the prompt",
+            }
+            if style_on || krea {
+                label { class: "comic-edit-style-cast", title: "A character to draw in the selection: their look from the Characters tab goes into the prompt. An @ name typed below does the same.",
                     "Character"
                     select { id: "editStyleCharacter", class: "comic-input",
                         onchange: move |e| style_cast.set(e.value()),

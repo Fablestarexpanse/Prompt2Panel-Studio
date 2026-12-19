@@ -726,7 +726,7 @@ fn script_pages_go_first_after_a_page_or_replace_one_by_their_place_lines() {
     assert_eq!(script.places, [Place::First, Place::After("Page 2".into()), Place::Replaces("Page 3".into()), Place::End]);
     let cover = &script.pages[0];
     let kinds: Vec<_> = cover.lettering(0).iter().map(|l| l.style.font_size).collect();
-    assert_eq!(kinds, [Some(55), Some(30), Some(20)]);
+    assert_eq!(kinds, [Some(88), Some(36), Some(20)]);
     let spots = [comic::Spot::First, comic::Spot::After(second.id().into()), comic::Spot::Replace(third.id().into()), comic::Spot::End];
     comic::place_pages(scope, &script.pages, &spots).unwrap();
     let pages = comic::pages(scope);

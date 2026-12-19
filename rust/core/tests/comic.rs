@@ -1119,3 +1119,14 @@ fn a_page_says_what_a_character_wears() {
     let kept: p2p_core::comic::Cast = serde_json::from_str(&serde_json::to_string(&page.cast[0]).unwrap()).unwrap();
     assert_eq!(kept, page.cast[0]);
 }
+
+#[test]
+fn a_page_with_nothing_to_draw_is_refused_before_a_run() {
+    let mut page = Page::new("Cover", tiers("test", &[1]));
+    let err = page.prompt(Output::Moss, "", &[]).unwrap_err();
+    assert!(err.contains("Nothing on this page says what to draw"), "{err}");
+    assert!(page.prompt(Output::Art, "", &[]).is_err());
+    assert!(page.prompt(Output::Moss, "Warm storybook comic", &[]).is_ok(), "a Look is something to draw");
+    page.scene = "A rocky shore at dawn".into();
+    assert!(page.prompt(Output::Art, "", &[]).is_ok());
+}
