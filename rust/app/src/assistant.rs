@@ -1084,6 +1084,15 @@ fn send(mut ui: Ui, text: String) -> bool {
                 }
             }
         }
+        // Settings ▸ Assistant: limits, own rules, checks only when asked.
+        {
+            let library = ui.data.peek().clone();
+            let set = p2p_core::state::load_app_settings(&library);
+            if stepping && !set.assistant_check_after_draw {
+                instructions = assistant::without_checks(&instructions);
+            }
+            instructions.push_str(&assistant::settings_note(set.assistant_most_panels, set.assistant_balloon_words, &assistant::own_rules(&library)));
+        }
         let mut messages = vec![Message { role: "system", content: instructions, image: None, refs: Vec::new() }];
         // (the user wrote it, the message)
         let said: Vec<(bool, Message)> = a.turns.iter().filter_map(|turn| match turn {
@@ -1252,7 +1261,9 @@ fn send(mut ui: Ui, text: String) -> bool {
                     })
                 });
                 // In a run to the end nobody is there to ask again: one more try.
-                let tries = if ui.assistant.peek().to_end.is_some() { 2 } else { 1 };
+                // Settings ▸ Assistant ▸ Fix tries (2: one here, two in a run).
+                let fix_tries = p2p_core::state::load_app_settings(&ui.data.peek()).assistant_fix_tries as usize;
+                let tries = if ui.assistant.peek().to_end.is_some() { fix_tries } else { fix_tries.saturating_sub(1) };
                 let most_words = assistant::shot_words(&p2p_core::state::load_app_settings(&ui.data.peek()).assistant_shot_length).1;
                 // A step the app cannot use says why under the answer, with
                 // Try again: it used to leave words promising a step and
@@ -1288,11 +1299,12 @@ fn send(mut ui: Ui, text: String) -> bool {
             }
             let (script, layouts_dropped) = assistant::without_bad_layouts(&assistant::script_in(&text));
             let check = check(&script, revising.as_ref().map(|(_, panels, _)| *panels));
-            if let (Err(problem), true) = (&check, retries < assistant::SCRIPT_RETRIES) {
+            let fix_tries = p2p_core::state::load_app_settings(&ui.data.peek()).assistant_fix_tries as usize;
+            if let (Err(problem), true) = (&check, retries < fix_tries) {
                 retries += 1;
                 messages.push(Message { role: "assistant", content: text, image: None, refs: Vec::new() });
                 messages.push(Message { role: "user", content: assistant::refusal(problem), image: None, refs: Vec::new() });
-                say(ui, format!("The importer refused the script ({problem}). Asking for a fix, try {retries} of {}…", assistant::SCRIPT_RETRIES), false);
+                say(ui, format!("The importer refused the script ({problem}). Asking for a fix, try {retries} of {fix_tries}…"), false);
                 continue;
             }
             break Turn::Reply(Reply { text, script, check, retries, layouts_dropped, page: revising.as_ref().map(|(id, ..)| id.clone()), for_open: chosen == ADD, ..Reply::default() });

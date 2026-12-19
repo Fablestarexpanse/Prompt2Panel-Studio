@@ -52,6 +52,18 @@ pub struct AppSettings {
     /// `settings.assistantShotLength`: how long the Assistant writes a
     /// shot, "short", "long", or empty for medium (`assistant::shot_words`).
     pub assistant_shot_length: String,
+    /// `settings.assistantMostPanels`: most panels the Assistant writes on
+    /// a page; 6 when unset.
+    pub assistant_most_panels: u64,
+    /// `settings.assistantBalloonWords`: most words it writes in a balloon;
+    /// 25 when unset.
+    pub assistant_balloon_words: u64,
+    /// `settings.assistantFixTries`: how often a script or step the app
+    /// refuses goes back to the model before the user is asked; 2 when unset.
+    pub assistant_fix_tries: u64,
+    /// `settings.assistantCheckAfterDraw`: step by step proposes a check
+    /// after every Generate or Redraw; on when unset.
+    pub assistant_check_after_draw: bool,
 }
 
 impl AppSettings {
@@ -75,6 +87,10 @@ pub fn load_app_settings(data: &Path) -> AppSettings {
         comfy_limit_minutes: settings["comfyRunLimit"].as_u64().unwrap_or(0),
         assistant_silence_minutes: settings["assistantSilence"].as_u64().filter(|m| *m > 0).unwrap_or(10),
         assistant_shot_length: settings["assistantShotLength"].as_str().unwrap_or_default().to_string(),
+        assistant_most_panels: settings["assistantMostPanels"].as_u64().filter(|n| (1..=24).contains(n)).unwrap_or(6),
+        assistant_balloon_words: settings["assistantBalloonWords"].as_u64().filter(|n| *n > 0).unwrap_or(25),
+        assistant_fix_tries: settings["assistantFixTries"].as_u64().map_or(2, |n| n.min(5)),
+        assistant_check_after_draw: settings["assistantCheckAfterDraw"].as_bool().unwrap_or(true),
     }
 }
 
@@ -87,6 +103,10 @@ pub fn save_app_settings(data: &Path, s: &AppSettings) -> std::io::Result<()> {
         ("comfyRunLimit", json!(s.comfy_limit_minutes)),
         ("assistantSilence", json!(s.assistant_silence_minutes)),
         ("assistantShotLength", json!(s.assistant_shot_length)),
+        ("assistantMostPanels", json!(s.assistant_most_panels)),
+        ("assistantBalloonWords", json!(s.assistant_balloon_words)),
+        ("assistantFixTries", json!(s.assistant_fix_tries)),
+        ("assistantCheckAfterDraw", json!(s.assistant_check_after_draw)),
     ])
 }
 

@@ -261,6 +261,7 @@ pub fn SettingsModal() -> Element {
     };
     // The shot guide being edited; saved with Save guide.
     let mut guide = use_signal(|| p2p_core::assistant::shot_guide(&ui.data.peek()));
+    let mut own = use_signal(|| p2p_core::assistant::own_rules(&ui.data.peek()));
     let g = ui.gen.read().clone();
     let a = ui.assistant.read().clone();
     let on = a.settings.enabled;
@@ -486,6 +487,64 @@ pub fn SettingsModal() -> Element {
                                                 Err(e) => ui.toast("error", format!("The shot guide could not be reset: {e}")),
                                             },
                                             "Reset" }
+                                    }
+                                }
+                                label { class: "settings-row",
+                                    span { "Panels a page" }
+                                    select { id: "settingsAssistantMostPanels",
+                                        title: "The most panels the Assistant writes on one page",
+                                        onchange: move |e| if let Ok(n) = e.value().parse::<u64>() { keep(&|s| s.assistant_most_panels = n) },
+                                        for n in [3u64, 4, 5, 6, 8, 9] {
+                                            option { value: "{n}", selected: app.read().assistant_most_panels == n, if n == 6 { "At most 6 (usual)" } else { "At most {n}" } }
+                                        }
+                                    }
+                                }
+                                label { class: "settings-row",
+                                    span { "Words a balloon" }
+                                    select { id: "settingsAssistantBalloonWords",
+                                        title: "The most words the Assistant writes in one balloon",
+                                        onchange: move |e| if let Ok(n) = e.value().parse::<u64>() { keep(&|s| s.assistant_balloon_words = n) },
+                                        for n in [10u64, 15, 25, 35] {
+                                            option { value: "{n}", selected: app.read().assistant_balloon_words == n, if n == 25 { "Under 25 (usual)" } else { "Under {n}" } }
+                                        }
+                                    }
+                                }
+                                label { class: "settings-row",
+                                    span { "Fix tries" }
+                                    select { id: "settingsAssistantFixTries",
+                                        title: "How often a script or step the app cannot use goes back to the model to be fixed before you are asked",
+                                        onchange: move |e| if let Ok(n) = e.value().parse::<u64>() { keep(&|s| s.assistant_fix_tries = n) },
+                                        for (n, label) in [(0u64, "None: show the problem at once"), (1, "1 try"), (2, "2 tries (usual)"), (3, "3 tries")] {
+                                            option { value: "{n}", selected: app.read().assistant_fix_tries == n, "{label}" }
+                                        }
+                                    }
+                                }
+                                label { class: "settings-row",
+                                    span { "Check after every draw" }
+                                    input { id: "settingsAssistantCheckAfterDraw", r#type: "checkbox",
+                                        checked: app.read().assistant_check_after_draw,
+                                        onchange: move |e| { let on = e.checked(); keep(&|s| s.assistant_check_after_draw = on) } }
+                                    span { class: "settings-hint", "Step by step proposes a check of the page after every Generate or Redraw (needs a model that can see pictures). Off, it checks only when you ask." }
+                                }
+                                details { id: "settingsOwnRules", class: "settings-row settings-guide",
+                                    summary { "Own rules" }
+                                    span { class: "settings-hint", "Anything the Assistant should always keep to, sent last with every task: \u{201c}No one dies\u{201d}, \u{201c}Write British English\u{201d}. Where they differ from the built-in rules, yours win." }
+                                    textarea { id: "settingsOwnRulesText", class: "settings-guide-text", rows: "5", spellcheck: "true", value: "{own}",
+                                        aria_label: "Own rules", placeholder: "One rule a line", oninput: move |e| own.set(e.value()) }
+                                    div { class: "settings-guide-actions",
+                                        button { id: "settingsOwnRulesSave", class: "generate-btn primary",
+                                            onclick: move |_| match { let saved = p2p_core::assistant::save_own_rules(&ui.data.peek(), &own.peek()); saved } {
+                                                Ok(()) => ui.toast("success", "Own rules saved"),
+                                                Err(e) => ui.toast("error", format!("Your rules could not be saved: {e}")),
+                                            },
+                                            "Save rules" }
+                                        button { id: "settingsOwnRulesClear", class: "generate-btn",
+                                            title: "Remove your own rules",
+                                            onclick: move |_| match { let saved = p2p_core::assistant::save_own_rules(&ui.data.peek(), ""); saved } {
+                                                Ok(()) => { own.set(String::new()); ui.toast("success", "Own rules removed") }
+                                                Err(e) => ui.toast("error", format!("Your rules could not be removed: {e}")),
+                                            },
+                                            "Clear" }
                                     }
                                 }
                                 div { class: "settings-row",

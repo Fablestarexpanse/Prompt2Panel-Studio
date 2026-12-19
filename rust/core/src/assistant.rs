@@ -10,9 +10,6 @@ use std::path::{Path, PathBuf};
 /// Where Ollama listens, the usual local server.
 pub const DEFAULT_ADDRESS: &str = "http://127.0.0.1:11434";
 
-/// How many times a script the importer refuses is sent back to be fixed.
-pub const SCRIPT_RETRIES: usize = 2;
-
 /// The comic-script skill as an outside agent reads it; the same text is the
 /// in-app task's instructions, so the format is described in one place.
 const COMIC_SCRIPT_SKILL: &str = include_str!("../../../skills/prompt2panel-comic-script/SKILL.md");
@@ -276,6 +273,51 @@ pub fn save_shot_guide(data: &Path, text: &str) -> std::io::Result<()> {
     }
     seed_tasks(data)?;
     crate::store::Store::write_file(&file, text.trim().as_bytes())
+}
+
+/// The file the user's own rules are kept in, in `tasks_dir`.
+const OWN_RULES_FILE: &str = "own-rules";
+
+/// The user's own rules for the Assistant (Settings ▸ Assistant ▸ Own
+/// rules), empty with none.
+pub fn own_rules(data: &Path) -> String {
+    std::fs::read_to_string(tasks_dir(data).join(format!("{OWN_RULES_FILE}.md"))).map(|text| text.trim().to_string()).unwrap_or_default()
+}
+
+/// Keep the user's own rules; empty removes the file.
+pub fn save_own_rules(data: &Path, text: &str) -> std::io::Result<()> {
+    let file = tasks_dir(data).join(format!("{OWN_RULES_FILE}.md"));
+    if text.trim().is_empty() {
+        return match std::fs::remove_file(&file) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        };
+    }
+    seed_tasks(data)?;
+    crate::store::Store::write_file(&file, text.trim().as_bytes())
+}
+
+/// Added last to every task's instructions: the limits set in Settings
+/// when they are not the usual 6 panels and 25 words, then the user's own
+/// rules. Empty when there is neither.
+pub fn settings_note(most_panels: u64, balloon_words: u64, own: &str) -> String {
+    let mut note = String::new();
+    if most_panels != 6 || balloon_words != 25 {
+        note.push_str(&format!("\n\nThe user's limits, over any said above: at most {most_panels} panels on a page; a balloon under {balloon_words} words."));
+    }
+    if !own.trim().is_empty() {
+        note.push_str(&format!("\n\nThe user's own rules, which come before any above where they differ:\n{}", own.trim()));
+    }
+    note
+}
+
+/// The step rule that asks for a check after every draw.
+pub const CHECK_AFTER_DRAW: &str = "Check after every generate or redraw.";
+
+/// Step instructions with checks only when asked: Settings ▸ Assistant ▸
+/// Check after every draw off.
+pub fn without_checks(instructions: &str) -> String {
+    instructions.replace(CHECK_AFTER_DRAW, "Check only when the user asks for a check.")
 }
 
 /// A shot's length in words for a Settings choice: "short", "long", else
@@ -1825,6 +1867,16 @@ mod tests {
         };
         let told = super::step_instructions("A", "", &[], &[state], Some(1), &[]);
         assert!(told.contains("  Panel 1: Lan at the console.\n    Lan [left]: Hello?\n    SFX: KZZT\n  Panel 2: The light.\n"), "{told}");
+    }
+
+    #[test]
+    fn settings_reach_the_instructions() {
+        let told = super::step_instructions("A", "", &[], &[], None, &[]);
+        assert!(told.contains(super::CHECK_AFTER_DRAW), "the step rules lost the check sentence the setting turns off");
+        assert!(!super::without_checks(&told).contains(super::CHECK_AFTER_DRAW));
+        assert_eq!(super::settings_note(6, 25, " "), "");
+        let note = super::settings_note(4, 15, "Never kill a character.");
+        assert!(note.contains("at most 4 panels on a page; a balloon under 15 words") && note.ends_with("Never kill a character."), "{note}");
     }
 
     #[test]
