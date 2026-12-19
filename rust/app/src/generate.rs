@@ -774,6 +774,19 @@ fn align_edit_image(input: &str) -> Value {
     })
 }
 
+/// The words between double quotes in capitals; the rest (which panel,
+/// which kind of balloon, whose) as written.
+fn quoted_in_capitals(rows: &str) -> String {
+    let mut inside = false;
+    rows.chars().flat_map(|c| {
+        if c == '"' {
+            inside = !inside;
+        }
+        let up: Vec<char> = if inside { c.to_uppercase().collect() } else { vec![c] };
+        up
+    }).collect()
+}
+
 /// What to ask an edit model for when the page already carries lettering
 /// drawn by the app: redraw it as comic lettering, same words, same places.
 /// `placed` is the prompt the app's own lettering take was made from; its
@@ -787,7 +800,7 @@ pub(crate) fn polish_prompt(placed: &str, style: &str) -> String {
     let lower = style.to_lowercase();
     let capitals = (lower.contains("upper-case") || lower.contains("uppercase") || lower.contains("all caps") || lower.contains("capitals")) && !lower.contains("lower");
     let (rows, case) = if capitals {
-        (rows.to_uppercase(), "in capital letters, as below")
+        (quoted_in_capitals(rows), "in capital letters, as below")
     } else {
         (rows.to_string(), "with the same capital and small letters")
     };
@@ -2424,11 +2437,11 @@ pub fn WorkflowFrame() -> Element {
 mod tests {
     #[test]
     fn lettering_words_come_in_the_case_the_style_draws() {
-        let placed = "Lettering:\n\nPanel 1, Ember: Look, the water dance!";
+        let placed = "Lettering:\n\nPanel 1, top-right:\nSpeech balloon for @ember: \"Look, the water dance!\"";
         let caps = super::polish_prompt(placed, "bold upper-case hand-lettered comic book lettering");
-        assert!(caps.contains("EMBER: LOOK, THE WATER DANCE!") && caps.contains("in capital letters"), "{caps}");
+        assert!(caps.contains("Speech balloon for @ember: \"LOOK, THE WATER DANCE!\"") && caps.contains("in capital letters"), "{caps}");
         let mixed = super::polish_prompt(placed, "clean upper- and lower-case sans-serif lettering");
-        assert!(mixed.contains("Ember: Look, the water dance!") && mixed.contains("same capital and small letters"), "{mixed}");
+        assert!(mixed.contains("\"Look, the water dance!\"") && mixed.contains("same capital and small letters"), "{mixed}");
     }
 
     use super::{on_site, path_piece};
