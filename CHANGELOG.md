@@ -65,7 +65,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 - **Settings ▸ Assistant**: Panels a page, Words a balloon, Fix tries, Check after every draw and Own rules (sent last with every task); they were fixed in code.
 - **Assistant names people one way**: Write a new comic and Revise now write the cast by @ name in shots and Wears lines, as step by step does (they wrote plain names before); a page that names someone by @ name joins them to its cast.
-- **Assistant sees reference pictures**: it is told who has reference pictures (so it does not propose drawing one again), and with Show it the page the first reference picture of each person on the page goes with the page, for a model that can see pictures. Not yet tried with a real vision model.
+- **Assistant sees reference pictures**: it is told who has reference pictures (so it does not propose drawing one again), and with Show it the page the first reference picture of each person on the page goes with the page, for a model that can see pictures, made small (448 px): at full size three pictures overflowed a model's context and the answer was cut off.
 - **Assistant: Read right to left and Delete steps**: "make it a manga" sets every page to read from the right; "no cover" moves the empty cover to the comic trash (a run deletes only an empty page).
 - **Characters the model makes** leave "none" fields empty (Clothing: none for an animal).
 - **Model lettering** is told one case: an upper-case lettering style gets the words in capitals; it lettered some pages in capitals and others as typed.

@@ -756,11 +756,12 @@ fn open_render(library: &std::path::Path, shown: Option<(String, String)>) -> Op
 
 /// The reference pictures of the open page's cast, for a vision model shown
 /// the page (B14): (label, `data:` URL), the first picture of each, at most
-/// `REF_PICTURES`, each under `REF_BYTES`.
+/// `REF_PICTURES`, each made small (`REF_SIDE`), from a file under `REF_BYTES`.
 fn cast_pictures(library: &std::path::Path) -> Vec<(String, String)> {
     use base64::Engine;
     const REF_PICTURES: usize = 3;
     const REF_BYTES: u64 = 8 * 1024 * 1024;
+    const REF_SIDE: u32 = 448;
     let Some(data) = comic_projects::data_for(library, &comic_projects::active(library)) else { return Vec::new() };
     let page = p2p_core::comic::load_page(&data);
     let people = p2p_core::characters::load(library);
@@ -772,18 +773,14 @@ fn cast_pictures(library: &std::path::Path) -> Vec<(String, String)> {
             if std::fs::metadata(&file).ok()?.len() > REF_BYTES {
                 return None;
             }
-            let mime = match file.extension().and_then(|e| e.to_str()).map(str::to_lowercase).as_deref() {
-                Some("jpg" | "jpeg") => "image/jpeg",
-                Some("webp") => "image/webp",
-                _ => "image/png",
-            };
             let who = match p2p_core::characters::handle(c) {
                 handle if handle.is_empty() => c.get("name").trim().to_string(),
                 handle => format!("@{handle}"),
             };
             let named = if slot.name.starts_with("Reference picture") { String::new() } else { format!(" ({})", slot.name) };
             let label = format!("{who}'s reference picture{named}: how they are meant to look.");
-            Some((label, format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(std::fs::read(file).ok()?))))
+            let small = assistant::small_picture(&file, REF_SIDE)?;
+            Some((label, format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(small))))
         })
         .take(REF_PICTURES)
         .collect()

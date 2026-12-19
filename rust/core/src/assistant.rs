@@ -861,6 +861,17 @@ pub fn look_note() -> &'static str {
     "\n\nThe picture sent with the user's message is this page as it is drawn now. Look at it panel by panel against the page's script. Where the picture misses or contradicts what a shot asks for (who is there, how many, pose, expression, clothing, colours, what is held, the setting), say so first in a few short lines, then rewrite those shots so the next render gets them right: plain, concrete words for what must be seen, and leave the shots it got right as they are. Do what the user asks; if they only ask what is wrong, list it and still give the page with the fixes."
 }
 
+/// A picture made small for a vision model, as JPEG bytes: its long side at
+/// most `long_side`. Three full-size pictures overflowed a model loaded with
+/// the usual context (each costs tokens by its size).
+pub fn small_picture(file: &Path, long_side: u32) -> Option<Vec<u8>> {
+    let picture = image::open(file).ok()?;
+    let picture = if picture.width().max(picture.height()) > long_side { picture.thumbnail(long_side, long_side) } else { picture };
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgb8(picture.to_rgb8()).write_to(&mut out, image::ImageFormat::Jpeg).ok()?;
+    Some(out.into_inner())
+}
+
 /// Added to `look_note` when the page's people's reference pictures go
 /// before the page (B14).
 pub fn refs_note() -> &'static str {
