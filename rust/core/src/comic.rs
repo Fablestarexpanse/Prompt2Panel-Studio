@@ -659,7 +659,14 @@ pub fn sheet(c: &Character) -> String {
     if who.is_empty() && outfit.is_empty() {
         return if pictured { "No description written; drawn from their reference pictures".into() } else { "No description written".into() };
     }
-    [who, (!outfit.is_empty()).then(|| format!("Usual outfit: {outfit}")).unwrap_or_default()]
+    // B14: the Assistant proposed a reference picture for someone who had
+    // one, as it was not told.
+    let refs = c.references();
+    let pictures = match refs.len() {
+        0 => String::new(),
+        _ => format!("Reference pictures: {}", refs.iter().map(|r| r.name.as_str()).collect::<Vec<_>>().join(", ")),
+    };
+    [who, (!outfit.is_empty()).then(|| format!("Usual outfit: {outfit}")).unwrap_or_default(), pictures]
         .into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(". ")
 }
 
