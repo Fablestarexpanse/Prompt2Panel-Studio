@@ -243,6 +243,11 @@ pub fn form_from_sheet(name: &str, sheet: &str) -> Form {
     form
 }
 
+/// A picture file's width and height, read from its header.
+pub fn picture_size(file: &Path) -> Option<(u32, u32)> {
+    image::image_dimensions(file).ok()
+}
+
 /// What a vision model read from a picture, as the editor's fields: the
 /// sheet's lines, and its Chest line in the private field (the user asked
 /// for it there, 2026-12-20; a sheet never fills that field otherwise).

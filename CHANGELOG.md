@@ -65,6 +65,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Fixed
 
+- **Characters, reference views**: Side came back three-quarter and Face close-up waist up. The view now leads the prompt ("Full-body picture of one person, drawn once…", "Close-up portrait of one face…"), "character reference" is gone (models read it as a sheet), and a close-up is not sent the outfit. A kept try is named by its view, and **Follow its reference picture** follows a picture of the same view and never a turnaround sheet for a single view.
 - **Settings ▸ Assistant**: Panels a page, Words a balloon, Fix tries, Check after every draw and Own rules (sent last with every task); they were fixed in code.
 - **Assistant names people one way**: Write a new comic and Revise now write the cast by @ name in shots and Wears lines, as step by step does (they wrote plain names before); a page that names someone by @ name joins them to its cast.
 - **Assistant sees reference pictures**: it is told who has reference pictures (so it does not propose drawing one again), and with Show it the page the first reference picture of each person on the page goes with the page, for a model that can see pictures, made small (448 px): at full size three pictures overflowed a model's context and the answer was cut off.
