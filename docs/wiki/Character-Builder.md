@@ -18,11 +18,25 @@ From **Comic → Page → Cast**, **New character** opens this tab. Choose **Sav
 
 In the Assistant panel, choose **Make a character** in the **Task** list and describe who you want. Its answer can be saved with the open comic, or put in this editor unsaved with **Open in Characters**. With a character open here, the Assistant works on that one: ask it to fill in what is empty, or to change a field. An answer about somebody else (a new character) opens as a new character, so the open one is never written over. See [Assistant](Assistant).
 
+**Body type** is the build and figure (slim, athletic, plump, wide hips, thick thighs), apart from **Body** (what they are, skin, markings). Both go into every prompt. Genitals goes into a page's prompt only when the page's Cast has them wear nothing.
+
+## From a picture
+
+Have a picture of a character you want to draw again, a drawing, a screenshot or a photo? Press **From a picture…** at the top of the Editor and pick it (5 MB at most). The Assistant's model looks at it and fills in what it sees: gender, age, body, body type, hair (with a beard), eyes, ears, tail and clothing, and for a woman her chest size, which goes in Genitals (for example *very large chest*). It leaves out pose, expression, background and anything it cannot see. When the picture shows several people, it describes the one most in view. It takes about half a minute.
+
+- It needs the Assistant on, with a model that can see pictures (Settings ▸ Assistant). A model that cannot see pictures fills in nothing and says so.
+- On a new character every field it read replaces what is there; the name is left for you unless it is written in the picture. On a saved character it fills only empty fields, so the description you have is not written over.
+- **Keep the picture as a reference** (on unless you untick it) keeps the picture in the first free reference slot, named *Your picture*.
+- Nothing is saved until you press **Save**. Give the character a name, check the fields, then save.
+
+To draw them again in your comic's look, use **Make a reference picture** below: with **Follow its reference picture** ticked, the tries are drawn from the picture as well as the words, so face and colours stay close. Only workflows that read reference pictures can do that (the bundled Ideogram 4.6 art workflow can); with any other, the tries are drawn from the words alone and a note says so.
+
 ## Make a reference picture
 
 A character can be drawn in the open comic's look, so it looks the same in every panel. Under **Character images**, pick a view (**Front**, **Side**, **Back**, **Face close-up** or **Turnaround sheet**) and press **Make 4 tries**. A new or changed character is saved first, since the tries are drawn from what is saved.
 
 - **Style**: *This comic's style (Style Lab)* draws with the comic's Style Lab settings (pick a test in Style Lab and press **Use settings for comic** first). Any saved style can be picked instead; its workflow and look are used for these tries only.
+- **Follow its reference picture** (shown when the character has one, on by default): the tries follow *Your picture* if there is one, else the first reference picture.
 - **Size**: **Portrait** (832 × 1216), **Square** (1024 × 1024) or **Wide** (1536 × 1024). Each view starts at its own: Portrait for a full body, Square for a face, Wide for a turnaround.
 
 The tries are drawn one after another, each with its own seed. Click a try, then **Keep as reference N** (the next free reference slot), **Use as profile picture**, **View** (full size; double-clicking a try does the same) or **Delete**. Tries are kept per character and view in the comic's `character-references` folder, never among its pages.

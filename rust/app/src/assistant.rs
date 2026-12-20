@@ -2041,6 +2041,45 @@ fn stop_steps(mut ui: Ui, index: usize) {
     a.failed = false;
 }
 
+/// Characters' "From a picture…": the Assistant's model looks at `bytes`
+/// and describes the character in it. Its fields, or why there are none.
+pub(crate) async fn read_character_picture(mut ui: Ui, bytes: Vec<u8>) -> Result<p2p_core::characters::Form, String> {
+    use base64::Engine;
+    let settings = ui.assistant.peek().settings.clone();
+    if !settings.enabled || settings.model.is_empty() {
+        return Err("Reading a picture needs the Assistant: turn it on in Settings \u{25b8} Assistant and choose a model that can see pictures.".into());
+    }
+    if ui.assistant.peek().busy {
+        return Err("The Assistant is answering another request. Try again when it has finished.".into());
+    }
+    let small = assistant::small_picture_of(&bytes, 1024).ok_or("This file could not be read as a picture.")?;
+    let picture = format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(small));
+    let taken: Vec<String> = p2p_core::characters::load(&ui.data.peek()).iter()
+        .map(|c| c.get("name").trim().to_string()).filter(|n| !n.is_empty()).collect();
+    let messages = vec![
+        Message { role: "system", content: assistant::picture_character_instructions(&taken), image: None, refs: Vec::new() },
+        Message { role: "user", content: "Describe the character in this picture.".into(), image: Some(picture), refs: Vec::new() },
+    ];
+    let (address, model, think, temperature) = (settings.address.clone(), settings.model.clone(), settings.think, settings.temperature);
+    let cancel = Arc::new(AtomicBool::new(false));
+    ui.assistant.write().cancel = Some(cancel.clone());
+    let answer = tokio::task::spawn_blocking(move || chat(&address, &model, think, temperature, &messages, &cancel, |_| {}))
+        .await.map_err(|e| e.to_string())?;
+    // Unload after every answer, as the Assistant's own answers do.
+    if settings.unload {
+        let (address, model) = (settings.address.clone(), settings.model.clone());
+        let _ = tokio::task::spawn_blocking(move || unload(&address, &model, Duration::from_secs(30))).await;
+    }
+    let text = assistant::without_thinking(&answer?);
+    let block = assistant::script_in(&text);
+    let form = p2p_core::characters::picture_form(if block.trim().is_empty() { &text } else { &block });
+    if p2p_core::characters::described(&form) == 0 {
+        let said: String = text.trim().chars().take(160).collect();
+        return Err(format!("The model described no character, so nothing was filled in. A model that cannot see pictures answers like this; choose one that can in Settings \u{25b8} Assistant. It said: \u{201c}{said}\u{201d}"));
+    }
+    Ok(form)
+}
+
 /// The check step: the open page's newest render, looked at first, then
 /// compared with its script (see `assistant::blind_look_instructions`).
 async fn check_open_page(ui: Ui, run: u64) -> Result<String, String> {
