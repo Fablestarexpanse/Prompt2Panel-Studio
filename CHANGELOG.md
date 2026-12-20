@@ -6,6 +6,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **Characters ▸ @ name fills itself**: on a new character the @ name follows the name as it is typed ("Dr Ada Quill" → `ada`) until you type one of your own; a saved character keeps its @ name when renamed.
 - **Characters ▸ Make a reference picture**: a **Tries** count (1 to 8) beside Make, a **Cancel** button while tries are drawn ("Making 2 of 3…"), and a click on a try shows it full size (the View button is gone).
 - **Characters ▸ From a picture…**: show the Assistant's vision model a picture of a character and it fills in the Editor with what it sees (body, body type, hair, eyes, clothing, and a woman's chest size in Genitals; no pose or expression), unsaved. A new **Body type** field (build and figure) sits beside Body and goes into every prompt. The picture is kept as a reference picture named *Your picture* unless unticked. Reference tries can **Follow its reference picture**, with a workflow that reads reference pictures (the bundled Ideogram 4.6 art workflow).
 - **Assistant ▸ Change step**: "give Mira a scar from now on" makes a card with each line of the character as it was and as it will be; Go saves it in Characters. Run to the end stops on one: a character is yours to change.
