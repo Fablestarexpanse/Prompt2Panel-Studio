@@ -6946,3 +6946,10 @@ details.comic-tool-box:not([open]) { display: none; }
 .character-from-picture input:focus-visible + label.generate-btn { outline: 2px solid var(--accent); outline-offset: 2px; }
 .character-from-picture .feather { width: 15px; height: 15px; }
 .character-keep-picture { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 13px; }
+/* Characters: how many reference tries, beside Make. */
+.character-reference-run { align-items: center; }
+.character-reference-count { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.character-reference-count select { width: auto; }
+.character-reference-try { cursor: zoom-in; }
+.character-keep-picture { justify-content: flex-start; }
+.character-keep-picture input[type="checkbox"] { width: auto; flex: none; margin: 0; }

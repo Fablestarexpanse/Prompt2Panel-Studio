@@ -1253,7 +1253,10 @@ const VIEWS: [(&str, &str, (f64, f64)); 5] = [
 const SIZES: [(&str, u32, u32); 3] = [("Portrait", 832, 1216), ("Square", 1024, 1024), ("Wide", 1536, 1024)];
 
 /// How many tries one press of Make tries draws.
+/// Tries made by one press of Make, unless the user picks another count.
 const TRIES: usize = 4;
+/// The most tries one press may make.
+const MOST_TRIES: usize = 8;
 
 /// Where a comic keeps its reference tries: a folder of pages of its own,
 /// one per character and view, so they never show among the comic's pages.
@@ -1428,6 +1431,8 @@ fn ReferenceMaker(id: String) -> Element {
     let mut style_pick = use_signal(|| None::<String>);
     // Tries follow the character's reference picture.
     let mut follow = use_signal(|| true);
+    // How many tries one press of Make draws.
+    let mut count = use_signal(|| TRIES);
     let library = ui.data.read().clone();
     let saved_styles = p2p_core::style_library::styles(&library);
     // Bumped when a try is deleted, so the list is read again.
@@ -1435,6 +1440,10 @@ fn ReferenceMaker(id: String) -> Element {
     let _ = deleted();
     let gen = ui.gen.read();
     let busy = gen.busy() || gen.batch.is_some();
+    let making = match gen.batch {
+        Some((at, of)) if of > 1 => format!("Making {at} of {of}\u{2026}"),
+        _ => "Making\u{2026}".to_string(),
+    };
     // Re-read after every run ends.
     let _ = gen.sends;
     drop(gen);
@@ -1452,7 +1461,6 @@ fn ReferenceMaker(id: String) -> Element {
     }).unwrap_or_default();
     tries.reverse();
     tries.truncate(8);
-    let chosen_src = chosen().and_then(|c| tries.iter().find(|(id, _)| *id == c).map(|(_, src)| src.clone()));
     let delete_try = {
         let (id, folder) = (id.clone(), folder.clone());
         move |_| {
@@ -1502,13 +1510,15 @@ fn ReferenceMaker(id: String) -> Element {
             // first reference picture.
             let refs: Vec<(String, std::path::PathBuf)> = if follow() { followed_picture(&character, &library).into_iter().collect() } else { Vec::new() };
             let (folder, page_id) = (folder.clone(), page.id().to_string());
+            let tries = count().clamp(1, MOST_TRIES);
             dioxus::core::Runtime::current().spawn(ui.gen.origin_scope(), async move {
-                ui.gen.write().batch = Some((1, TRIES));
-                for at in 0..TRIES {
+                ui.gen.write().batch = Some((1, tries));
+                for at in 0..tries {
+                    // Cancel lets go of the batch: no more tries.
                     if ui.gen.peek().batch.is_none() {
                         return;
                     }
-                    ui.gen.write().batch = Some((at + 1, TRIES));
+                    ui.gen.write().batch = Some((at + 1, tries));
                     if !draw_once(ui, &folder, &page_id, &prompt, &setup, &refs).await {
                         break;
                     }
@@ -1599,17 +1609,37 @@ fn ReferenceMaker(id: String) -> Element {
                     disabled: busy || !has_workflow,
                     title: if busy { "A picture is being made; wait for it to finish" } else { "" },
                     onclick: make,
-                    if busy { "Making…" } else { "Make {TRIES} tries" } }
+                    if busy { {making} } else if count() == 1 { "Make 1 try" } else { "Make {count()} tries" } }
+                label { class: "generate-field character-reference-count", title: "How many tries one press of Make draws",
+                    span { "Tries" }
+                    select { id: "referenceCount", disabled: busy,
+                        onchange: move |e| count.set(e.value().parse().unwrap_or(TRIES)),
+                        for n in 1..=MOST_TRIES {
+                            option { key: "{n}", value: "{n}", selected: count() == n, "{n}" }
+                        }
+                    }
+                }
+                if busy {
+                    button { r#type: "button", id: "referenceCancelBtn", class: "character-builder-btn character-builder-btn-secondary",
+                        title: "Stop this try and make no more",
+                        onclick: move |_| crate::generate::cancel(ui),
+                        Icon { name: "square" }
+                        " Cancel" }
+                }
             }
             if !tries.is_empty() {
                 div { class: "character-reference-tries",
                     for (render, src) in tries {
                         button { key: "{render}", r#type: "button",
                             class: if chosen().as_deref() == Some(render.as_str()) { "character-reference-try chosen" } else { "character-reference-try" },
-                            title: "Choose this try",
-                            onclick: { let render = render.clone(); move |_| chosen.set(Some(render.clone())) },
-                            ondoubleclick: { let src = src.clone(); move |_| ui.viewer.set(Some(crate::images::Viewer {
-                                title: "Reference try".into(), alt: "A try".into(), path: String::new(), src: Some(src.clone()) })) },
+                            title: "Show this try full size; it stays chosen for Keep, Use or Delete",
+                            // Shown full size to check it, and chosen for the
+                            // buttons below.
+                            onclick: { let (render, src) = (render.clone(), src.clone()); move |_| {
+                                chosen.set(Some(render.clone()));
+                                ui.viewer.set(Some(crate::images::Viewer {
+                                    title: "Reference try".into(), alt: "A try".into(), path: String::new(), src: Some(src.clone()) }));
+                            } },
                             img { src: "{src}", alt: "A try" }
                         }
                     }
@@ -1623,13 +1653,6 @@ fn ReferenceMaker(id: String) -> Element {
                         disabled: chosen().is_none(),
                         onclick: move |_| keep_profile(Some(ImageRole::Display)),
                         "Use as profile picture" }
-                    button { r#type: "button", id: "referenceViewBtn", class: "character-builder-btn character-builder-btn-secondary",
-                        disabled: chosen_src.is_none(),
-                        title: "Show the chosen try full size (or double-click a try)",
-                        onclick: move |_| if let Some(src) = chosen_src.clone() {
-                            ui.viewer.set(Some(crate::images::Viewer { title: "Reference try".into(), alt: "A try".into(), path: String::new(), src: Some(src) }));
-                        },
-                        "View" }
                     button { r#type: "button", id: "referenceDeleteBtn", class: "character-builder-btn character-builder-btn-secondary",
                         disabled: chosen().is_none(),
                         title: "Delete the chosen try",

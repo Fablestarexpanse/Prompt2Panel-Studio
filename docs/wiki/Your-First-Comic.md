@@ -64,7 +64,7 @@ How to read it: `Layout: 1 / 2` means one wide panel on top and two below. `Pane
 1. Open **Characters** and press **New character**.
 2. Fill in what the model should draw every time: *June Marlow, female, late 20s, wind-tossed copper hair in a loose braid, green eyes, freckles, yellow oilskin raincoat over a cream knit sweater*. Leave **@ name** blank and it is `@june`.
 3. Press **Save character**. Make **Bolt** the same way: *a small brass robot owl the size of a teapot, riveted copper feathers, round glowing amber lens eyes*.
-4. Optional: under **Make a reference picture**, press **Front** and **Make 4 tries**, then keep the one you like as a reference or profile picture.
+4. Optional: under **Make a reference picture**, press **Front** and **Make**, then keep the one you like as a reference or profile picture.
 
 Now any shot that says `@june` sends June's description with it, and only that panel gets it.
 
