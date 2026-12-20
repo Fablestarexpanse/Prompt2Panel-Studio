@@ -25,7 +25,7 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 
 ## Known problems
 
-- Assistant, step by step: notes a model writes before its answer in plain prose ("The user wants...", "Wait, ...") are now dropped by a word-based rule, checked on saved answers but not yet seen live. With "unload after every answer" on, the first answer after an art run waits for the model to load again: 29-60 s measured on 2026-12-16 (the 7 minutes seen once on 2026-12-15 did not come back).
+- Assistant, step by step: notes a model writes before its answer in plain prose ("The user wants...", "Wait, ...") are now dropped by a word-based rule, checked on saved answers; live on 2026-12-20 nine answers had no notes to drop and none was cut wrongly. With "unload after every answer" on, the first answer after an art run waits for the model to load again: 29-60 s measured on 2026-12-16 (the 7 minutes seen once on 2026-12-15 did not come back).
 - Panel art: Krea 2 does not always follow an extreme expression in the shot (a "scream" came back calm, four tries of four; said in the wiki).
 
 - `cargo audit` lists five warnings, none a vulnerability, all in crates the UI toolkit brings in (fxhash, paste and proc-macro-error unmaintained; glib and rand 0.7 unsound).

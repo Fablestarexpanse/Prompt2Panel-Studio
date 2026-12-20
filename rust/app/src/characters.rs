@@ -639,12 +639,20 @@ pub fn open_with_image(mut ui: Ui, name: String, bytes: Vec<u8>) -> bool {
     true
 }
 
-pub(crate) fn assign_generated_image(mut ui: Ui, id: &str, role: ImageRole, image: Picked) -> bool {
+pub(crate) fn assign_generated_image(ui: Ui, id: &str, role: ImageRole, image: Picked) -> bool {
+    assign_named_image(ui, id, role, image, None)
+}
+
+/// As [`assign_generated_image`], a reference picture named `label`.
+fn assign_named_image(mut ui: Ui, id: &str, role: ImageRole, image: Picked, label: Option<&str>) -> bool {
     let data = ui.data.peek().clone();
-    let Some(character) = ch::load(&data).into_iter().find(|character| character.id() == id) else {
+    let Some(mut character) = ch::load(&data).into_iter().find(|character| character.id() == id) else {
         ui.toast("error", "This character is no longer in the library.");
         return false;
     };
+    if let (Some(label), ImageRole::Reference(slot)) = (label, role) {
+        character.data.insert(format!("imageName{slot}"), serde_json::json!(label));
+    }
     let updated = match ch::assign_image(&data, &character, role, &image) {
         Ok(updated) => updated,
         Err(error) => {
@@ -1242,11 +1250,11 @@ fn ImageSlot(n: u8) -> Element {
 /// The views a reference picture can show: label, words for the model,
 /// and the picture's size.
 const VIEWS: [(&str, &str, (f64, f64)); 5] = [
-    ("Front", "full body, standing, facing the viewer, front view, arms relaxed", (832.0, 1216.0)),
-    ("Side", "full body, standing, side view, in profile", (832.0, 1216.0)),
-    ("Back", "full body, standing, seen from behind, back view", (832.0, 1216.0)),
-    ("Face close-up", "head and shoulders close-up portrait, facing the viewer, neutral expression", (1024.0, 1024.0)),
-    ("Turnaround sheet", "character turnaround sheet: the same person drawn three times side by side, front view, side view and back view, full body, same outfit in each", (1536.0, 1024.0)),
+    ("Front", "Full-body picture of one person, drawn once: standing, facing the viewer, front view, arms relaxed", (832.0, 1216.0)),
+    ("Side", "Full-body picture of one person, drawn once: standing in strict side profile, turned 90 degrees to the right, one eye seen", (832.0, 1216.0)),
+    ("Back", "Full-body picture of one person, drawn once: standing, seen from behind, back view, face not seen", (832.0, 1216.0)),
+    ("Face close-up", "Close-up portrait of one face: the whole head and the neck, hair included, cropped at the collar, the face filling most of the picture, no body, facing the viewer, neutral expression", (1024.0, 1024.0)),
+    ("Turnaround sheet", "Character turnaround sheet: the same person drawn three times side by side, front view, side view and back view, full body, same outfit in each", (1536.0, 1024.0)),
 ];
 
 /// The sizes a reference picture can be drawn at; each view starts at its own.
@@ -1282,13 +1290,16 @@ fn reference_page(folder: &std::path::Path, character: &str, view: usize, create
     Some(page)
 }
 
-/// What a reference picture of `character` is drawn from: who they are, the
-/// view, a plain background, then the look.
+/// What a reference picture of `character` is drawn from: the view first
+/// (after a long description the framing was not kept: a Face close-up came
+/// back waist up), then who they are, a plain background, then the look.
+/// No "character reference": models read it as a sheet of several views.
 fn reference_prompt(character: &Character, view: usize, style: &str) -> String {
     let name = character.get("name").trim().to_string();
-    let look = p2p_core::comic::look(character);
-    let mut parts = vec![if look.is_empty() { name } else { format!("{name}: {look}") }, VIEWS[view].1.to_string(),
-        "character reference picture, plain light grey background, no other people, no text".to_string()];
+    // A face close-up without the outfit: "rubber boots" drew the whole body.
+    let look = if view == 3 { p2p_core::comic::identity(character) } else { p2p_core::comic::look(character) };
+    let mut parts = vec![VIEWS[view].1.to_string(), if look.is_empty() { name } else { format!("{name}: {look}") },
+        "plain light grey background, nobody else, no text".to_string()];
     if !style.trim().is_empty() {
         parts.push(style.trim().to_string());
     }
@@ -1314,13 +1325,23 @@ async fn draw_once(ui: Ui, folder: &std::path::Path, page_id: &str, prompt: &str
     !ui.gen.peek().failed && ui.gen.peek().sends != sends
 }
 
-/// The picture a reference try follows: the one read by From a picture…
-/// ("Your picture"), else the first reference picture that is there.
-fn followed_picture(character: &Character, library: &std::path::Path) -> Option<(String, std::path::PathBuf)> {
-    let refs = character.references();
-    let slot = refs.iter().find(|r| r.name == "Your picture" && character.reference_file(library, r.slot).is_some())
-        .or_else(|| refs.iter().find(|r| character.reference_file(library, r.slot).is_some()))?;
-    Some((character.get("name").trim().to_string(), character.reference_file(library, slot.slot)?))
+/// The picture a reference try of `view` follows: the one read by From a
+/// picture… ("Your picture"), else one kept from a try of the same view,
+/// else any other. The workflow copies its layout, so a single view never
+/// follows a turnaround sheet (by name, or a picture much wider than tall):
+/// every Front, Side or Face came back a whole sheet (2026-12-20).
+fn followed_picture(character: &Character, library: &std::path::Path, view: usize) -> Option<(String, std::path::PathBuf)> {
+    const SHEET: usize = 4;
+    let found: Vec<(String, std::path::PathBuf)> = character.references().into_iter()
+        .filter_map(|r| Some((r.name, character.reference_file(library, r.slot)?)))
+        .collect();
+    let a_sheet = |(name, file): &(String, std::path::PathBuf)| *name == VIEWS[SHEET].0
+        || ch::picture_size(file).is_some_and(|(w, h)| w * 4 > h * 5);
+    let fits = |r: &&(String, std::path::PathBuf)| view == SHEET || !a_sheet(r);
+    let pick = found.iter().filter(fits).find(|(name, _)| name == "Your picture")
+        .or_else(|| found.iter().filter(fits).find(|(name, _)| name == VIEWS[view].0))
+        .or_else(|| found.iter().find(fits))?;
+    Some((character.get("name").trim().to_string(), pick.1.clone()))
 }
 
 /// The character open in Characters, for the Assistant's "Make a
@@ -1449,7 +1470,7 @@ fn ReferenceMaker(id: String) -> Element {
     drop(gen);
     let Some((folder, workflow)) = reference_folder(&library) else { return rsx! {} };
     let has_workflow = workflow.is_file() || style_pick().is_some();
-    let has_picture = ch::load(&library).iter().find(|c| c.id() == id).is_some_and(|c| followed_picture(c, &library).is_some())
+    let has_picture = ch::load(&library).iter().find(|c| c.id() == id).is_some_and(|c| followed_picture(c, &library, view()).is_some())
         || ui.builder.read().pending[1..].iter().any(Option::is_some);
     let page = reference_page(&folder, &id, view(), false);
     let mut tries: Vec<(String, String)> = page.as_ref().map(|page| {
@@ -1508,7 +1529,7 @@ fn ReferenceMaker(id: String) -> Element {
             let prompt = reference_prompt(&character, view(), &style);
             // The picture it was read from first (From a picture…), else its
             // first reference picture.
-            let refs: Vec<(String, std::path::PathBuf)> = if follow() { followed_picture(&character, &library).into_iter().collect() } else { Vec::new() };
+            let refs: Vec<(String, std::path::PathBuf)> = if follow() { followed_picture(&character, &library, view()).into_iter().collect() } else { Vec::new() };
             let (folder, page_id) = (folder.clone(), page.id().to_string());
             let tries = count().clamp(1, MOST_TRIES);
             dioxus::core::Runtime::current().spawn(ui.gen.origin_scope(), async move {
@@ -1547,7 +1568,8 @@ fn ReferenceMaker(id: String) -> Element {
                 },
             };
             let name = file.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "reference.png".into());
-            if assign_generated_image(ui, &id, role, Picked { bytes, name }) {
+            // Named by its view, so a later try follows the right picture.
+            if assign_named_image(ui, &id, role, Picked { bytes, name }, Some(VIEWS[view()].0)) {
                 ui.builder.write().refresh_urls(&library);
             }
         }
