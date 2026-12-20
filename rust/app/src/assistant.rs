@@ -2072,7 +2072,7 @@ pub(crate) async fn read_character_picture(mut ui: Ui, bytes: Vec<u8>) -> Result
     }
     let text = assistant::without_thinking(&answer?);
     let block = assistant::script_in(&text);
-    let form = p2p_core::characters::form_from_sheet("", if block.trim().is_empty() { &text } else { &block });
+    let form = p2p_core::characters::picture_form(if block.trim().is_empty() { &text } else { &block });
     if p2p_core::characters::described(&form) == 0 {
         let said: String = text.trim().chars().take(160).collect();
         return Err(format!("The model described no character, so nothing was filled in. A model that cannot see pictures answers like this; choose one that can in Settings \u{25b8} Assistant. It said: \u{201c}{said}\u{201d}"));

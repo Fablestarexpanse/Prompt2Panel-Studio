@@ -18,9 +18,11 @@ From **Comic → Page → Cast**, **New character** opens this tab. Choose **Sav
 
 In the Assistant panel, choose **Make a character** in the **Task** list and describe who you want. Its answer can be saved with the open comic, or put in this editor unsaved with **Open in Characters**. With a character open here, the Assistant works on that one: ask it to fill in what is empty, or to change a field. An answer about somebody else (a new character) opens as a new character, so the open one is never written over. See [Assistant](Assistant).
 
+**Body type** is the build and figure (slim, athletic, plump, wide hips, thick thighs), apart from **Body** (what they are, skin, markings). Both go into every prompt. Genitals goes into a page's prompt only when the page's Cast has them wear nothing.
+
 ## From a picture
 
-Have a picture of a character you want to draw again, a drawing, a screenshot or a photo? Press **From a picture…** at the top of the Editor and pick it (5 MB at most). The Assistant's model looks at it and fills in what it sees: gender, age, body, hair (with a beard), eyes, ears, tail and clothing. It leaves out pose, expression, background and anything it cannot see, and never fills in Genitals. When the picture shows several people, it describes the one most in view. It takes about half a minute.
+Have a picture of a character you want to draw again, a drawing, a screenshot or a photo? Press **From a picture…** at the top of the Editor and pick it (5 MB at most). The Assistant's model looks at it and fills in what it sees: gender, age, body, body type, hair (with a beard), eyes, ears, tail and clothing, and for a woman her chest size, which goes in Genitals (for example *very large chest*). It leaves out pose, expression, background and anything it cannot see. When the picture shows several people, it describes the one most in view. It takes about half a minute.
 
 - It needs the Assistant on, with a model that can see pictures (Settings ▸ Assistant). A model that cannot see pictures fills in nothing and says so.
 - On a new character every field it read replaces what is there; the name is left for you unless it is written in the picture. On a saved character it fills only empty fields, so the description you have is not written over.

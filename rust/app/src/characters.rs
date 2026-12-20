@@ -97,7 +97,7 @@ impl Builder {
 }
 
 /// Electron's form: label, id, placeholder, in page order (FIELDS index).
-const INPUTS: [(&str, &str, &str, usize); 14] = [
+const INPUTS: [(&str, &str, &str, usize); 15] = [
     (
         "Name",
         "characterName",
@@ -137,8 +137,14 @@ const INPUTS: [(&str, &str, &str, usize); 14] = [
     (
         "Body",
         "characterBody",
-        "e.g., dark brown skin, tall and broad, lean…",
+        "e.g., dark brown skin, freckles, fox-person…",
         12,
+    ),
+    (
+        "Body type",
+        "characterBodyType",
+        "e.g., slim, athletic, plump, wide hips…",
+        14,
     ),
     (
         "Ears",

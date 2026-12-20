@@ -626,7 +626,7 @@ pub fn character_swap_prompt(replacements: &[CharacterReplacement], people: &[Ch
 /// fields that can be drawn. Its style, personality and tags are left out
 /// (the comic has one style; the rest is not visible).
 pub fn look(c: &Character) -> String {
-    said(c, &["gender", "age", "body", "hair", "eyes", "ears", "tail", "clothing", "genitals"])
+    said(c, &["gender", "age", "body", "bodyType", "hair", "eyes", "ears", "tail", "clothing", "genitals"])
 }
 
 /// The sheet's fields named in `keys` that say something, joined.
@@ -652,7 +652,7 @@ fn said(c: &Character, keys: &[&str]) -> String {
 /// itself. A character with nothing written is said so (B9): the model
 /// made an empty "Pip" a small child.
 pub fn sheet(c: &Character) -> String {
-    let who = said(c, &["gender", "age", "body"]);
+    let who = said(c, &["gender", "age", "body", "bodyType"]);
     let outfit = said(c, &["clothing"]);
     let outfit = outfit.split([';', '.']).next().unwrap_or_default().trim();
     let pictured = (1..=5).any(|n| !c.get(&if n == 1 { "imagePath".to_string() } else { format!("imagePath{n}") }).trim().is_empty());
@@ -673,7 +673,7 @@ pub fn sheet(c: &Character) -> String {
 /// Who a character is, whatever they wear: the part of the sheet every
 /// page they are on is sent.
 pub fn identity(c: &Character) -> String {
-    said(c, &["gender", "age", "body", "hair", "eyes", "ears", "tail"])
+    said(c, &["gender", "age", "body", "bodyType", "hair", "eyes", "ears", "tail"])
 }
 
 /// How a character is described on a page: who they are, then what that

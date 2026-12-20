@@ -9,7 +9,7 @@ use std::path::Path;
 /// The editor's fields, in getCharacterFromForm's order; ears and tail
 /// (animal people, fantasy races) came later, so they are last, then body
 /// (skin, build, height), which the image models need to draw the person.
-pub const FIELDS: [&str; 14] = [
+pub const FIELDS: [&str; 15] = [
     "name",
     "gender",
     "age",
@@ -25,10 +25,12 @@ pub const FIELDS: [&str; 14] = [
     "body",
     // The @ name shots use for the character ("@dex"); blank: the first name.
     "handle",
+    // Build and figure (slim, plump, wide hips), apart from what the body is.
+    "bodyType",
 ];
 
 /// The editor's values, in FIELDS order.
-pub type Form = [String; 14];
+pub type Form = [String; 15];
 
 /// A field answered with "none", "human" or the like says there is nothing
 /// to draw: in a prompt the word itself would be drawn ("none" became a
@@ -196,8 +198,8 @@ pub fn load_reporting(data: &Path, skipped: &mut Vec<String>) -> Vec<Character> 
 
 /// The lines of a character sheet as the Assistant writes one, in order:
 /// (label, FIELDS index). The private field is never among them.
-const SHEET: [(&str, usize); 13] = [
-    ("Name", 0), ("@ name", 13), ("Gender", 1), ("Age", 2), ("Body", 12), ("Hair", 3), ("Eyes", 4),
+const SHEET: [(&str, usize); 14] = [
+    ("Name", 0), ("@ name", 13), ("Gender", 1), ("Age", 2), ("Body", 12), ("Body type", 14), ("Hair", 3), ("Eyes", 4),
     ("Ears", 10), ("Tail", 11), ("Clothing", 5), ("Style", 6), ("Personality", 7), ("Tags", 9),
 ];
 
@@ -211,7 +213,8 @@ fn sheet_field(label: &str) -> Option<usize> {
         "@ name" | "@name" | "@" | "handle" | "at name" | "short name" => 13,
         "gender" | "sex" => 1,
         "age" => 2,
-        "body" | "build" | "species" | "kind" | "what they are" | "appearance" => 12,
+        "body" | "species" | "kind" | "what they are" | "appearance" => 12,
+        "body type" | "build" | "figure" | "body shape" | "physique" => 14,
         "hair" | "fur" => 3,
         "eyes" => 4,
         "ears" => 10,
@@ -240,14 +243,34 @@ pub fn form_from_sheet(name: &str, sheet: &str) -> Form {
     form
 }
 
-/// Put a character read from a picture into the editor's fields. Never the
-/// private field; the name only when none is typed. On a saved character
+/// What a vision model read from a picture, as the editor's fields: the
+/// sheet's lines, and its Chest line in the private field (the user asked
+/// for it there, 2026-12-20; a sheet never fills that field otherwise).
+pub fn picture_form(answer_block: &str) -> Form {
+    let mut form = form_from_sheet("", answer_block);
+    let chest = answer_block.lines().find_map(|l| {
+        let (label, value) = l.split_once(':')?;
+        let label = label.trim().trim_start_matches(['-', '*', ' ']).trim_end_matches('*').trim().to_lowercase();
+        (label == "chest" || label == "bust").then(|| value.trim())
+    });
+    if let Some(chest) = chest.filter(|c| !c.is_empty() && !says_nothing(c)) {
+        form[8] = if chest.to_lowercase().contains("chest") || chest.to_lowercase().contains("breast") || chest.to_lowercase().contains("bust") {
+            chest.to_string()
+        } else {
+            format!("{chest} chest")
+        };
+    }
+    form
+}
+
+/// Put a character read from a picture into the editor's fields. The name
+/// only when none is typed. On a saved character
 /// only empty fields are filled, so its description is not written over;
 /// on a new one every field the picture gave replaces what is there.
 pub fn fill_from_picture(form: &mut Form, read: &Form, saved: bool) {
     for (i, value) in read.iter().enumerate() {
         let value = value.trim();
-        let keep = i == 8 || value.is_empty() || (i == 0 && !form[0].trim().is_empty()) || (saved && !form[i].trim().is_empty());
+        let keep = value.is_empty() || (i == 0 && !form[0].trim().is_empty()) || (saved && !form[i].trim().is_empty());
         if !keep {
             form[i] = value.to_string();
         }
@@ -321,7 +344,7 @@ fn tag_list(tags: &str) -> Vec<&str> {
 /// The name and the personality are left out (a model draws words, not a
 /// temper), and so is a field that says there is nothing ("none").
 pub fn prompt(form: &Form) -> String {
-    let mut parts: Vec<&str> = [1, 2, 12, 3, 4, 10, 11, 5, 6, 8].iter().map(|&i| form[i].trim())
+    let mut parts: Vec<&str> = [1, 2, 12, 14, 3, 4, 10, 11, 5, 6, 8].iter().map(|&i| form[i].trim())
         .filter(|v| !says_nothing(v))
         .collect();
     parts.extend(tag_list(&form[9]));
@@ -698,8 +721,9 @@ pub fn save(
     let at = now_ms();
     let c = &mut character.data;
     for (k, v) in FIELDS.iter().zip(form) {
-        // No @ name of its own: none written, the first name stands.
-        if *k == "handle" && v.trim().is_empty() {
+        // No @ name of its own: none written, the first name stands. An empty
+        // body type is not written either (older files have none).
+        if (*k == "handle" || *k == "bodyType") && v.trim().is_empty() {
             c.remove(*k);
             continue;
         }
@@ -879,6 +903,7 @@ pub fn markdown(form: &Form, date: &str) -> String {
         "Tail",
         "Body",
         "@ name",
+        "Body type",
     ];
     for (label, value) in labels.iter().zip(&form[1..]) {
         if !value.is_empty() {
@@ -899,16 +924,27 @@ mod sheet_tests {
         read[0] = "Pip".into();
         read[3] = "short ginger fur".into();
         read[5] = "red scarf".into();
-        read[8] = "never".into();
+        read[8] = "large chest".into();
         let mut new: Form = Default::default();
         new[0] = "Marmalade".into();
         new[5] = "blue coat".into();
         fill_from_picture(&mut new, &read, false);
-        assert_eq!((new[0].as_str(), new[3].as_str(), new[5].as_str(), new[8].as_str()), ("Marmalade", "short ginger fur", "red scarf", ""));
+        assert_eq!((new[0].as_str(), new[3].as_str(), new[5].as_str(), new[8].as_str()), ("Marmalade", "short ginger fur", "red scarf", "large chest"));
         let mut saved: Form = Default::default();
         saved[5] = "blue coat".into();
         fill_from_picture(&mut saved, &read, true);
         assert_eq!((saved[0].as_str(), saved[3].as_str(), saved[5].as_str()), ("Pip", "short ginger fur", "blue coat"));
+    }
+
+    #[test]
+    fn a_picture_answer_gives_body_type_and_chest() {
+        let form = picture_form("Gender: female\nBody: pale skin\nBody type: plump, wide hips, thick thighs\nChest: very large\nClothing: black hoodie");
+        assert_eq!((form[12].as_str(), form[14].as_str(), form[8].as_str()), ("pale skin", "plump, wide hips, thick thighs", "very large chest"));
+        assert_eq!(picture_form("Bust: large breasts")[8], "large breasts");
+        assert_eq!(picture_form("Chest: none\nBuild: stocky")[8], "");
+        assert_eq!(picture_form("Build: stocky")[14], "stocky", "Build is the body type");
+        // A sheet from the Assistant never fills the private field.
+        assert_eq!(form_from_sheet("", "Chest: large")[8], "");
     }
 
     #[test]
