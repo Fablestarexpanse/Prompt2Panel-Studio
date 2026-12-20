@@ -33,10 +33,10 @@ To draw them again in your comic's look, use **Make a reference picture** below:
 
 ## Make a reference picture
 
-A character can be drawn in the open comic's look, so it looks the same in every panel. Under **Character images**, pick a view (**Front**, **Side**, **Back**, **Face close-up** or **Turnaround sheet**) and press **Make 4 tries**. A new or changed character is saved first, since the tries are drawn from what is saved.
+A character can be drawn in the open comic's look, so it looks the same in every panel. Under **Character images**, pick a view (**Front**, **Side**, **Back**, **Face close-up** or **Turnaround sheet**) choose how many in **Tries** (1 to 8, 4 to start) and press **Make**. A new or changed character is saved first, since the tries are drawn from what is saved.
 
 - **Style**: *This comic's style (Style Lab)* draws with the comic's Style Lab settings (pick a test in Style Lab and press **Use settings for comic** first). Any saved style can be picked instead; its workflow and look are used for these tries only.
 - **Follow its reference picture** (shown when the character has one, on by default): the tries follow *Your picture* if there is one, else the first reference picture.
 - **Size**: **Portrait** (832 × 1216), **Square** (1024 × 1024) or **Wide** (1536 × 1024). Each view starts at its own: Portrait for a full body, Square for a face, Wide for a turnaround.
 
-The tries are drawn one after another, each with its own seed. Click a try, then **Keep as reference N** (the next free reference slot), **Use as profile picture**, **View** (full size; double-clicking a try does the same) or **Delete**. Tries are kept per character and view in the comic's `character-references` folder, never among its pages.
+The tries are drawn one after another, each with its own seed; the button says which one is being made ("Making 2 of 3…"). **Cancel** beside it stops the try being drawn and makes no more; the ones already made stay. Click a try to see it full size; it stays chosen, so after closing it press **Keep as reference N** (the next free reference slot), **Use as profile picture** or **Delete**. Tries are kept per character and view in the comic's `character-references` folder, never among its pages.
