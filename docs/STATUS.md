@@ -21,6 +21,7 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 - Generate all pages: a page that is left out.
 - Assistant: a hosted API with a key (run for real on 2026-12-18: a vision model's Check and Show it the page, Unload before Generate; right-to-left model lettering; Moss on strip and tall pages).
 - The embedded ComfyUI editor stepping aside for native dialogs.
+- Characters: tries that **Follow its reference picture** (From a picture…) never run with ComfyUI; the picture read was run for real on 2026-12-20.
 - Comic Edit: most tools driven by script only. Guide's Depth was run for real; Lines never (no Krea 2 lines control file exists). Reference: File… never run (Character… run 2026-12-18).
 
 ## Known problems

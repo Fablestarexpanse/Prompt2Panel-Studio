@@ -240,6 +240,20 @@ pub fn form_from_sheet(name: &str, sheet: &str) -> Form {
     form
 }
 
+/// Put a character read from a picture into the editor's fields. Never the
+/// private field; the name only when none is typed. On a saved character
+/// only empty fields are filled, so its description is not written over;
+/// on a new one every field the picture gave replaces what is there.
+pub fn fill_from_picture(form: &mut Form, read: &Form, saved: bool) {
+    for (i, value) in read.iter().enumerate() {
+        let value = value.trim();
+        let keep = i == 8 || value.is_empty() || (i == 0 && !form[0].trim().is_empty()) || (saved && !form[i].trim().is_empty());
+        if !keep {
+            form[i] = value.to_string();
+        }
+    }
+}
+
 /// The sheet's lines as written, "none" included: a change to "none"
 /// says something.
 pub fn sheet_lines(name: &str, sheet: &str) -> Form {
@@ -878,6 +892,24 @@ pub fn markdown(form: &Form, date: &str) -> String {
 #[cfg(test)]
 mod sheet_tests {
     use super::*;
+
+    #[test]
+    fn a_picture_fills_a_new_character_and_only_gaps_of_a_saved_one() {
+        let mut read: Form = Default::default();
+        read[0] = "Pip".into();
+        read[3] = "short ginger fur".into();
+        read[5] = "red scarf".into();
+        read[8] = "never".into();
+        let mut new: Form = Default::default();
+        new[0] = "Marmalade".into();
+        new[5] = "blue coat".into();
+        fill_from_picture(&mut new, &read, false);
+        assert_eq!((new[0].as_str(), new[3].as_str(), new[5].as_str(), new[8].as_str()), ("Marmalade", "short ginger fur", "red scarf", ""));
+        let mut saved: Form = Default::default();
+        saved[5] = "blue coat".into();
+        fill_from_picture(&mut saved, &read, true);
+        assert_eq!((saved[0].as_str(), saved[3].as_str(), saved[5].as_str()), ("Pip", "short ginger fur", "blue coat"));
+    }
 
     #[test]
     fn a_renamed_character_keeps_its_at_name() {

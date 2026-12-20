@@ -33,6 +33,10 @@ pub struct Builder {
     /// with "All characters" shown is kept with it. It was "Shared
     /// characters", so one made by hand in a comic was not that comic's.
     comic: String,
+    /// "From a picture…" is waiting for the model.
+    reading: bool,
+    /// "Keep the picture as a reference" unticked.
+    leave_picture: bool,
 }
 
 impl Builder {
@@ -527,6 +531,85 @@ fn picked(ui: Ui, n: usize, files: Vec<dioxus::html::FileData>) {
     });
 }
 
+/// "From a picture…": the file put on `#characterFromPicture`, by the file
+/// window (`e.files()`) or by the page.
+fn picked_to_read(mut ui: Ui, files: Vec<dioxus::html::FileData>) {
+    let Some(file) = files.into_iter().next() else { return };
+    spawn(async move {
+        let (name, size) = (file.name(), file.size());
+        if accept(&name, size) {
+            match file.read_bytes().await {
+                Ok(bytes) => read_picture(ui, name, bytes.to_vec()),
+                Err(e) => ui.toast("error", format!("Could not read that picture: {e}.")),
+            }
+        }
+    });
+}
+
+fn watch_read_input(mut ui: Ui) {
+    spawn(async move {
+        let mut ev = document::eval(
+            "const input = document.getElementById('characterFromPicture');
+             input.addEventListener('change', () => {
+               const f = input.files && input.files[0];
+               if (!f) return;
+               const r = new FileReader();
+               r.onload = () => { dioxus.send([f.name, f.size, String(r.result).split(',')[1] || '']); input.value = ''; };
+               r.readAsDataURL(f);
+             });",
+        );
+        while let Ok((name, size, b64)) = ev.recv::<(String, u64, String)>().await {
+            if accept(&name, size) {
+                match base64::Engine::decode(&base64::engine::general_purpose::STANDARD, b64) {
+                    Ok(bytes) => read_picture(ui, name, bytes),
+                    Err(e) => ui.toast("error", format!("Could not read that picture: {e}.")),
+                }
+            }
+        }
+    });
+}
+
+/// Have the Assistant's model describe the character in a picture and put
+/// what it saw in the editor, unsaved; the picture goes in the first free
+/// reference slot unless "Keep the picture as a reference" is unticked.
+fn read_picture(mut ui: Ui, name: String, bytes: Vec<u8>) {
+    if ui.builder.peek().reading {
+        return;
+    }
+    ui.builder.write().reading = true;
+    dioxus::core::Runtime::current().spawn(ui.builder.origin_scope(), async move {
+        let read = crate::assistant::read_character_picture(ui, bytes.clone()).await;
+        ui.builder.write().reading = false;
+        let read = match read {
+            Ok(read) => read,
+            Err(e) => return ui.toast("error", e),
+        };
+        let data = ui.data.peek().clone();
+        let mut b = ui.builder.write();
+        let saved = !b.current.get("filePath").is_empty();
+        let before = b.form.clone();
+        ch::fill_from_picture(&mut b.form, &read, saved);
+        let filled = (1..b.form.len()).filter(|&i| b.form[i] != before[i]).count();
+        let mut kept = "";
+        if !b.leave_picture {
+            let free = (1..ch::SLOTS).find(|&i| b.pending[i].is_none() && (b.cleared[i] || b.current.get(&format!("imagePath{}", i + 1)).is_empty()));
+            match free {
+                Some(i) => {
+                    b.pending[i] = Some(Picked { bytes, name });
+                    b.cleared[i] = false;
+                    b.current.data.insert(format!("imageName{}", i + 1), serde_json::json!("Your picture"));
+                    b.refresh_urls(&data);
+                    kept = " The picture is kept as a reference picture.";
+                }
+                None => kept = " The picture was not kept: this character has four reference pictures.",
+            }
+        }
+        let named = if b.form[0].trim().is_empty() { " Give them a name, then Save." } else { " Check them, then Save." };
+        drop(b);
+        ui.toast("success", format!("Read from the picture: {filled} fields filled in.{named}{kept}"));
+    });
+}
+
 /// Open the builder with `bytes` as a reference picture: in the first free
 /// image slot of the draft that is there, or of a new character. Returns
 /// false (and says why) when both slots are taken.
@@ -717,6 +800,7 @@ pub fn CharacterBuilder() -> Element {
     let blank = ch::prompt(&b.form).trim().is_empty();
     let unchanged = !none_selected && !dirty(&b);
     let add_to_comic = b.add_to_comic;
+    let (reading, leave_picture) = (b.reading, b.leave_picture);
     let folders = p2p_core::comic_projects::list(&ui.data.read());
     let library_folder = b.library_folder.as_deref().unwrap_or("all").to_owned();
     let project_folder = b.project_folder.clone();
@@ -831,6 +915,22 @@ pub fn CharacterBuilder() -> Element {
                     div { class: "character-builder-right",
                         div { class: "character-builder-section",
                             h3 { "Editor" }
+                            div { class: "character-from-picture",
+                                input { id: "characterFromPicture", r#type: "file", accept: "image/*", class: "sr-only",
+                                    onchange: move |e| picked_to_read(ui, e.files()),
+                                    onmounted: move |_| watch_read_input(ui) }
+                                label { r#for: "characterFromPicture",
+                                    class: if reading { "generate-btn disabled" } else { "generate-btn" },
+                                    title: "Show the Assistant's model a picture of a character: it fills in what it sees (needs a model that can see pictures)",
+                                    Icon { name: "image" }
+                                    if reading { " Reading the picture\u{2026}" } else { " From a picture\u{2026}" }
+                                }
+                                label { class: "character-keep-picture",
+                                    input { id: "characterKeepPicture", r#type: "checkbox", checked: !leave_picture,
+                                        onchange: move |e| ui.builder.write().leave_picture = !e.checked() }
+                                    "Keep the picture as a reference"
+                                }
+                            }
                             div { id: "characterEditor", class: "character-editor",
                                 div { class: "character-form-section",
                                     for (label, id, placeholder, f) in INPUTS {
@@ -1188,10 +1288,10 @@ fn reference_prompt(character: &Character, view: usize, style: &str) -> String {
 
 /// Draw one try on a reference page and wait for it: true when it was
 /// made, false when it failed or was not sent.
-async fn draw_once(ui: Ui, folder: &std::path::Path, page_id: &str, prompt: &str, setup: &p2p_core::comfy::StyleSetup) -> bool {
+async fn draw_once(ui: Ui, folder: &std::path::Path, page_id: &str, prompt: &str, setup: &p2p_core::comfy::StyleSetup, refs: &[(String, std::path::PathBuf)]) -> bool {
     let sends = ui.gen.peek().sends;
     let setup = p2p_core::comfy::StyleSetup { seed: crate::generate::random_seed(), ..setup.clone() };
-    crate::generate::generate_style_test(ui, folder.to_path_buf(), page_id.to_string(), prompt.to_string(), setup);
+    crate::generate::generate_reference_try(ui, folder.to_path_buf(), page_id.to_string(), prompt.to_string(), setup, refs.to_vec());
     // The run is sent from a task of its own: wait for it to start.
     for _ in 0..30 {
         if ui.gen.peek().busy() || ui.gen.peek().sends != sends {
@@ -1203,6 +1303,15 @@ async fn draw_once(ui: Ui, folder: &std::path::Path, page_id: &str, prompt: &str
         tokio::time::sleep(std::time::Duration::from_millis(400)).await;
     }
     !ui.gen.peek().failed && ui.gen.peek().sends != sends
+}
+
+/// The picture a reference try follows: the one read by From a picture…
+/// ("Your picture"), else the first reference picture that is there.
+fn followed_picture(character: &Character, library: &std::path::Path) -> Option<(String, std::path::PathBuf)> {
+    let refs = character.references();
+    let slot = refs.iter().find(|r| r.name == "Your picture" && character.reference_file(library, r.slot).is_some())
+        .or_else(|| refs.iter().find(|r| character.reference_file(library, r.slot).is_some()))?;
+    Some((character.get("name").trim().to_string(), character.reference_file(library, slot.slot)?))
 }
 
 /// The character open in Characters, for the Assistant's "Make a
@@ -1284,7 +1393,7 @@ pub(crate) async fn make_reference(ui: Ui, id: &str) -> Result<String, String> {
     let scope = folder.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
     let prompt = reference_prompt(&character, 0, &p2p_core::comic::load_comic(&scope).style);
     let before = p2p_core::comic::renders(&folder, page.id()).len();
-    if !draw_once(ui, &folder, page.id(), &prompt, &setup).await {
+    if !draw_once(ui, &folder, page.id(), &prompt, &setup, &[]).await {
         return Err(if ui.gen.peek().status.trim().is_empty() { "The picture was not made.".to_string() } else { ui.gen.peek().status.clone() });
     }
     let renders = p2p_core::comic::renders(&folder, page.id());
@@ -1311,6 +1420,8 @@ fn ReferenceMaker(id: String) -> Element {
     let mut size = use_signal(|| (VIEWS[0].2.0 as u32, VIEWS[0].2.1 as u32));
     // A saved style to draw in; None is this comic's Style Lab settings.
     let mut style_pick = use_signal(|| None::<String>);
+    // Tries follow the character's reference picture.
+    let mut follow = use_signal(|| true);
     let library = ui.data.read().clone();
     let saved_styles = p2p_core::style_library::styles(&library);
     // Bumped when a try is deleted, so the list is read again.
@@ -1323,6 +1434,8 @@ fn ReferenceMaker(id: String) -> Element {
     drop(gen);
     let Some((folder, workflow)) = reference_folder(&library) else { return rsx! {} };
     let has_workflow = workflow.is_file() || style_pick().is_some();
+    let has_picture = ch::load(&library).iter().find(|c| c.id() == id).is_some_and(|c| followed_picture(c, &library).is_some())
+        || ui.builder.read().pending[1..].iter().any(Option::is_some);
     let page = reference_page(&folder, &id, view(), false);
     let mut tries: Vec<(String, String)> = page.as_ref().map(|page| {
         p2p_core::comic::renders(&folder, page.id()).into_iter().filter_map(|r| {
@@ -1379,6 +1492,9 @@ fn ReferenceMaker(id: String) -> Element {
                 None => p2p_core::comic::load_comic(&scope).style.trim().to_string(),
             };
             let prompt = reference_prompt(&character, view(), &style);
+            // The picture it was read from first (From a picture…), else its
+            // first reference picture.
+            let refs: Vec<(String, std::path::PathBuf)> = if follow() { followed_picture(&character, &library).into_iter().collect() } else { Vec::new() };
             let (folder, page_id) = (folder.clone(), page.id().to_string());
             dioxus::core::Runtime::current().spawn(ui.gen.origin_scope(), async move {
                 ui.gen.write().batch = Some((1, TRIES));
@@ -1387,7 +1503,7 @@ fn ReferenceMaker(id: String) -> Element {
                         return;
                     }
                     ui.gen.write().batch = Some((at + 1, TRIES));
-                    if !draw_once(ui, &folder, &page_id, &prompt, &setup).await {
+                    if !draw_once(ui, &folder, &page_id, &prompt, &setup, &refs).await {
                         break;
                     }
                 }
@@ -1441,6 +1557,12 @@ fn ReferenceMaker(id: String) -> Element {
                 }
             }
             div { class: "character-reference-options",
+                if has_picture {
+                    label { class: "character-keep-picture", title: "The tries are drawn from the character's reference picture as well as its words, when the workflow reads reference pictures (the bundled Ideogram 4.6 art workflow does)",
+                        input { id: "referenceFollow", r#type: "checkbox", checked: follow(), onchange: move |e| follow.set(e.checked()) }
+                        "Follow its reference picture"
+                    }
+                }
                 label { class: "generate-field", span { "Style" }
                     select { id: "referenceStyle",
                         onchange: move |e| style_pick.set(Some(e.value()).filter(|v| !v.is_empty())),

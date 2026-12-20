@@ -929,9 +929,17 @@ pub(crate) fn use_open_workflow(mut ui: Ui, purpose: WorkflowUse) {
 }
 
 /// Queue a Style Lab test with its own setup.
+/// A Characters reference try that follows `refs` (the character's own
+/// picture), when the workflow can read reference pictures.
+pub(crate) fn generate_reference_try(ui: Ui, data: std::path::PathBuf, page: String, prompt: String, setup: comfy::StyleSetup, refs: Vec<(String, std::path::PathBuf)>) {
+    queue_prompt(ui, || prompt, "Enter a prompt for the style test.", Some(ComicRun {
+        data, page, output: Output::Art, art_pass: None, input_render: None, negative_prompt: None, swap: None, style_test: Some(setup), panel: None, character_refs: refs,
+    }));
+}
+
 pub(crate) fn generate_style_test(ui: Ui, data: std::path::PathBuf, page: String, prompt: String, setup: comfy::StyleSetup) {
     queue_prompt(ui, || prompt, "Enter a prompt for the style test.", Some(ComicRun {
-        data, page, output: Output::Art, art_pass: None, input_render: None, negative_prompt: None, swap: None, style_test: Some(setup), panel: None,
+        data, page, output: Output::Art, art_pass: None, input_render: None, negative_prompt: None, swap: None, style_test: Some(setup), panel: None, character_refs: Vec::new()
     }));
 }
 
@@ -941,7 +949,7 @@ pub fn generate_comic(mut ui: Ui, data: std::path::PathBuf, page: String, output
         ui.gen.write().open = true;
     }
     queue_prompt(ui, || prompt, "Choose a comic output with a prompt first.", Some(ComicRun {
-        data, page, output, art_pass: Some(art_pass), input_render: None, negative_prompt, swap: None, style_test: None, panel: None,
+        data, page, output, art_pass: Some(art_pass), input_render: None, negative_prompt, swap: None, style_test: None, panel: None, character_refs: Vec::new()
     }));
 }
 
@@ -980,7 +988,7 @@ pub(crate) fn generate_panels(mut ui: Ui, data: std::path::PathBuf, page_id: Str
             let prompt = page.panel_prompt(panel, &style, &people);
             queue_prompt(ui, || prompt, "This panel has nothing to draw.", Some(ComicRun {
                 data: data.clone(), page: page_id.clone(), output: Output::Art, art_pass: None, input_render: None,
-                negative_prompt: page.negative_prompt.clone(), swap: None, style_test: None, panel: Some((panel, size)),
+                negative_prompt: page.negative_prompt.clone(), swap: None, style_test: None, panel: Some((panel, size)), character_refs: Vec::new()
             }));
             let sent = ui.gen.peek().busy();
             while ui.gen.peek().busy() {
@@ -1073,7 +1081,7 @@ pub(crate) fn generate_comic_pages(mut ui: Ui, data: std::path::PathBuf, output:
 
 pub(crate) fn letter_comic(ui: Ui, data: std::path::PathBuf, page: String, render: String, prompt: String) {
     queue_prompt(ui, || prompt, "There is no lettering to add to this render.", Some(ComicRun {
-        data, page, output: Output::LetteringEdit, art_pass: None, input_render: Some(render), negative_prompt: None, swap: None, style_test: None, panel: None,
+        data, page, output: Output::LetteringEdit, art_pass: None, input_render: Some(render), negative_prompt: None, swap: None, style_test: None, panel: None, character_refs: Vec::new()
     }));
 }
 
@@ -1108,7 +1116,7 @@ pub(crate) fn remove_text(ui: Ui, data: std::path::PathBuf, page: String, render
 pub(crate) fn clean_comic_art(ui: Ui, data: std::path::PathBuf, page: String, render: String, art_pass: Option<ArtPass>) {
     let prompt = "Restore an unlettered comic art plate. Remove every speech balloon, thought bubble, caption box, floating text, and lettered sound effect, including their outlines and tails. Reconstruct the illustration behind each removed item using the neighboring art. Remove readable lettering from signs and screens while retaining their shapes, lighting and pictograms. Keep every object and prop exactly where it is, including cups, mugs, tools and anything a character holds: words printed on an object are not a balloon, so the object stays. Steam, smoke and motion lines are art, not text. If the picture has no lettering, change nothing. Keep the panel borders, gutters, exact framing, character faces and poses, palette and all other artwork in place. Do not add any writing, balloons, borders or panels.";
     queue_prompt(ui, || prompt.into(), "Choose a comic art render to clean.", Some(ComicRun {
-        data, page, output: Output::CleanArt, art_pass, input_render: Some(render), negative_prompt: None, swap: None, style_test: None, panel: None,
+        data, page, output: Output::CleanArt, art_pass, input_render: Some(render), negative_prompt: None, swap: None, style_test: None, panel: None, character_refs: Vec::new()
     }));
 }
 
@@ -1182,7 +1190,7 @@ pub(crate) fn swap_comic_characters(
         let swap = SwapRun { recipe, references, regions, prompts };
         queue_prompt(ui, || prompt, "Choose which characters to replace.", Some(ComicRun {
             data, page, output: Output::CharacterSwap, art_pass: Some(art_pass),
-            input_render: Some(render), negative_prompt: None, swap: Some(swap), style_test: None, panel: None,
+            input_render: Some(render), negative_prompt: None, swap: Some(swap), style_test: None, panel: None, character_refs: Vec::new()
         }));
     });
 }
@@ -1198,6 +1206,8 @@ struct ComicRun {
     style_test: Option<comfy::StyleSetup>,
     /// A panel drawn on its own: its index and the size it is drawn at.
     panel: Option<(usize, (u32, u32))>,
+    /// Pictures a character's reference try follows: (name, file).
+    character_refs: Vec<(String, std::path::PathBuf)>,
 }
 
 struct SwapRun {
@@ -1290,16 +1300,16 @@ fn queue_prompt(mut ui: Ui, prompt: impl FnOnce() -> String, empty: &str, comic:
     // drawn in it (the whole page, or the one panel), when the workflow can
     // read them and the page has not turned them off.
     let mut art_uploads: Vec<(String, std::path::PathBuf)> = Vec::new();
-    if let Some(run) = comic.as_ref().filter(|run| run.input_render.is_none() && run.style_test.is_none() && run.swap.is_none()) {
+    if let Some(run) = comic.as_ref().filter(|run| run.input_render.is_none() && (run.style_test.is_none() || !run.character_refs.is_empty()) && run.swap.is_none()) {
         let library = ui.data.peek().clone();
         let people = p2p_core::characters::load(&library);
-        let refs: Vec<(String, std::path::PathBuf)> = p2p_core::comic::pages(&run.data).into_iter()
+        let refs: Vec<(String, std::path::PathBuf)> = if !run.character_refs.is_empty() { run.character_refs.clone() } else { p2p_core::comic::pages(&run.data).into_iter()
             .find(|p| p.id() == run.page)
             .filter(|page| !page.no_reference_pictures)
             .map(|page| page.drawn_people(run.panel.map(|(i, _)| i), &people).into_iter()
                 .filter_map(|c| Some((c.get("name").trim().to_string(), c.reference_sheet_file(&library)?)))
                 .collect())
-            .unwrap_or_default();
+            .unwrap_or_default() };
         if !refs.is_empty() {
             match comfy::add_reference_pictures(&mut prepared, refs.len()) {
                 Some(loads) => {

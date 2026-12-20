@@ -865,7 +865,12 @@ pub fn look_note() -> &'static str {
 /// most `long_side`. Three full-size pictures overflowed a model loaded with
 /// the usual context (each costs tokens by its size).
 pub fn small_picture(file: &Path, long_side: u32) -> Option<Vec<u8>> {
-    let picture = image::open(file).ok()?;
+    small_picture_of(&std::fs::read(file).ok()?, long_side)
+}
+
+/// `small_picture` from the picture's bytes.
+pub fn small_picture_of(bytes: &[u8], long_side: u32) -> Option<Vec<u8>> {
+    let picture = image::load_from_memory(bytes).ok()?;
     let picture = if picture.width().max(picture.height()) > long_side { picture.thumbnail(long_side, long_side) } else { picture };
     let mut out = std::io::Cursor::new(Vec::new());
     image::DynamicImage::ImageRgb8(picture.to_rgb8()).write_to(&mut out, image::ImageFormat::Jpeg).ok()?;
@@ -1433,6 +1438,18 @@ pub fn character_instructions(open: Option<&str>, taken: &[String]) -> String {
     out
 }
 
+/// What a vision model is told when the user hands Characters a picture
+/// ("From a picture…"): describe the character in it, in the same fields as
+/// Make a character, only what can be seen. `taken`: names other characters
+/// have, as there.
+pub fn picture_character_instructions(taken: &[String]) -> String {
+    let mut out = String::from("You help the user make a character for a comic in Prompt2Panel from a picture they show you. The character is saved in the app's Characters and later drawn again from your words, in the comic's own style, so describe what makes them look like themselves: what they are, build, colours, face, hair, eyes, markings, clothes. Describe only what you can see in the picture, in short plain phrases an image model reads: no story, no feelings, no pose or expression (they change from panel to panel), no art style, no background. When the picture has more than one person or creature, describe the one most in view, unless the user names another.\n\nAnswer with one short sentence, then the character in a fenced text block, one field a line, in this form:\n```text\nName: <only when the picture writes it; else leave the line out>\nGender: \nAge: <a number or a few words>\nBody: <what they are, build, height, skin or fur colours and markings; for an animal, robot or creature, what it is: a small copper robot dog>\nHair: <colour, length and style; a beard or moustache too>\nEyes: <colour and shape only, not where they look or how open>\nEars: <only when not ordinary: pointed elf ears>\nTail: <only when they have one>\nClothing: <what they wear in the picture, colours included>\n```\nLeave a line out when it does not apply or you cannot see it: never write none, unknown or not visible. Never write private body details. If you cannot see a picture in this message, answer only: I cannot see pictures.\n");
+    if !taken.is_empty() {
+        out.push_str(&format!("\nThese names are taken by other characters; do not use them: {}.\n", taken.join(", ")));
+    }
+    out
+}
+
 /// Added to the step instructions while a run to the end is on.
 pub fn run_note(run: &Run) -> String {
     let lettering = match run.lettering {
@@ -1878,6 +1895,19 @@ mod tests {
         };
         let told = super::step_instructions("A", "", &[], &[state], Some(1), &[]);
         assert!(told.contains("  Panel 1: Lan at the console.\n    Lan [left]: Hello?\n    SFX: KZZT\n  Panel 2: The light.\n"), "{told}");
+    }
+
+    #[test]
+    fn a_picture_is_described_in_the_builder_fields() {
+        let told = super::picture_character_instructions(&["Ember".into()]);
+        assert!(told.contains("Body:") && told.contains("Clothing:") && told.contains("do not use them: Ember"));
+        assert!(!told.contains("Personality:"), "a picture does not show personality");
+        // Made small: a 1600 × 800 picture comes back 448 wide.
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(1600, 800).write_to(&mut png, image::ImageFormat::Png).unwrap();
+        let small = super::small_picture_of(&png.into_inner(), 448).unwrap();
+        assert_eq!(image::load_from_memory(&small).unwrap().width(), 448);
+        assert!(super::small_picture_of(b"not a picture", 448).is_none());
     }
 
     #[test]

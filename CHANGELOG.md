@@ -6,6 +6,7 @@ All notable changes to Prompt2Panel are documented in this file.
 
 ### Added
 
+- **Characters ▸ From a picture…**: show the Assistant's vision model a picture of a character and it fills in the Editor with what it sees (body, hair, eyes, clothing; no pose, expression or private details), unsaved. The picture is kept as a reference picture named *Your picture* unless unticked. Reference tries can **Follow its reference picture**, with a workflow that reads reference pictures (the bundled Ideogram 4.6 art workflow).
 - **Assistant ▸ Change step**: "give Mira a scar from now on" makes a card with each line of the character as it was and as it will be; Go saves it in Characters. Run to the end stops on one: a character is yours to change.
 - **Assistant ▸ shot guide**: one guide for how a panel's shot is written (one moment; framing, then who with pose, face and hands, then where; no sounds, time passing or "no …"; never the look, Scene or character description), sent with every task that writes shots, with each panel's shape (wide, tall, square) and the image model family that draws the comic. Script writing had six lines it did not keep to (shots of 45 to 80 words); step by step had one sentence.
 - **Settings ▸ Assistant ▸ Writing**: Shot length (short, medium, long) and the Shot guide to change, with Reset.
