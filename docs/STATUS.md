@@ -16,7 +16,7 @@ Each of these passes its unit tests, or was driven by script, but nobody has don
 - Run by script on 2026-12-17 and passed, in a test copy: Letter with model and Approve with a lettering layer hidden; Try again after a failed step; the Style Lab link on a step card; Move data folder through the Windows folder picker, and Use the default folder. The Light theme was looked at on every Comic tab at 1920 wide. Still not looked at: a window of 1280 wide or less with the changes of 2026-12-17 (only the Edit tool list was), and the restart after a folder change in a build without the test's debugging port.
 - Design review changes of 2026-12-17 (one row of tools over the page, Final proof with Export first, Settings with a section list and folded model lists, Lettering list icons, Edit tools as a named list, the Art card in grey): clicked through by script in a test copy at 1920 wide, with the Assistant panel open, and at text size Larger; the Edit list also at 1280 and 1150 wide and in the Light theme. Not looked at: the Light theme on the other four, a window under 760 wide (Settings hides its section list there), a server with no model chosen.
 - Backup and restore of a comic with imported pictures; the native file window of Back up and Restore (script uses a stand-in).
-- A chaptered EPUB in a real e-reader; `epubcheck` on any EPUB.
+- A chaptered EPUB in a real e-reader (`epubcheck` passed, 2026-12-20).
 - Trash: a saved layout.
 - Generate all pages: a page that is left out.
 - Assistant: a hosted API with a key (run for real on 2026-12-18: a vision model's Check and Show it the page, Unload before Generate; right-to-left model lettering; Moss on strip and tall pages).
