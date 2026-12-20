@@ -961,7 +961,15 @@ pub fn CharacterBuilder() -> Element {
                                                     _ => placeholder.to_string(),
                                                 },
                                                 value: "{form[f]}",
-                                                oninput: move |e| ui.builder.write().form[f] = e.value(),
+                                                oninput: move |e| {
+                                                    let mut b = ui.builder.write();
+                                                    if f == 0 {
+                                                        let saved = !b.current.get("filePath").is_empty();
+                                                        ch::type_name(&mut b.form, e.value(), saved);
+                                                    } else {
+                                                        b.form[f] = e.value();
+                                                    }
+                                                },
                                             }
                                         }
                                     }

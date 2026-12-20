@@ -447,6 +447,17 @@ fn handle_of(own: &str, name: &str) -> String {
     base.chars().filter(|ch| ch.is_alphanumeric() || *ch == '_' || *ch == '-').collect::<String>().to_lowercase()
 }
 
+/// The name typed into the editor. On a character never saved the @ name
+/// follows it while the user has not typed one of their own ("June Marlow"
+/// fills @june); a saved one keeps its @ name, which its pages use.
+pub fn type_name(form: &mut Form, name: String, saved: bool) {
+    let own = form[13].trim().trim_start_matches('@');
+    if !saved && (own.is_empty() || own == handle_of("", &form[0])) {
+        form[13] = handle_of("", &name);
+    }
+    form[0] = name;
+}
+
 /// Words in a name that nobody is called by: "The" of "The Choir", a title.
 pub const NOT_A_NAME: &[&str] = &["the", "and", "of", "von", "van", "der", "de", "la", "le", "dr", "mr", "mrs", "ms", "miss", "sir", "lady", "lord", "captain", "doctor", "agent", "officer"];
 
@@ -950,6 +961,26 @@ mod sheet_tests {
         assert_eq!(picture_form("Build: stocky")[14], "stocky", "Build is the body type");
         // A sheet from the Assistant never fills the private field.
         assert_eq!(form_from_sheet("", "Chest: large")[8], "");
+    }
+
+    #[test]
+    fn a_new_name_fills_the_at_name_until_one_is_typed() {
+        let mut form: Form = Default::default();
+        for typed in ["J", "Ju", "June", "June Marlow"] {
+            type_name(&mut form, typed.into(), false);
+        }
+        assert_eq!(form[13], "june");
+        type_name(&mut form, "The Choir".into(), false);
+        assert_eq!(form[13], "choir", "The is passed over");
+        type_name(&mut form, String::new(), false);
+        assert_eq!(form[13], "", "no name, no @ name");
+        form[13] = "@juju".into();
+        type_name(&mut form, "June Marlow".into(), false);
+        assert_eq!(form[13], "@juju", "one typed by the user stays");
+        let mut saved: Form = Default::default();
+        saved[0] = "June".into();
+        type_name(&mut saved, "Juniper".into(), true);
+        assert_eq!(saved[13], "", "a saved character keeps its @ name");
     }
 
     #[test]
