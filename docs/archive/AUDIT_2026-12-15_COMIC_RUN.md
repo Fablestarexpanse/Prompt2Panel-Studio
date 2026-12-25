@@ -331,7 +331,7 @@ Not changed, worth a word: the Assistant gave the moon-base comic the Look of th
 
 ## Round 9: Assistant step by step (2026-12-15)
 
-He asked: "Can we give the agent the tools it needs for this tool". Built as step lines with Go/Skip/Stop on each step (his choice: asks before each step). Spec: docs/superpowers/specs/2026-12-15-assistant-steps-design.md.
+He asked: "Can we give the agent the tools it needs for this tool". Built as step lines with Go/Skip/Stop on each step (his choice: asks before each step). Spec: docs/archive/2026-12-15-assistant-steps-design.md.
 
 Live run on the test copy, Dead Signal page 2, "make the frozen face scream":
 
