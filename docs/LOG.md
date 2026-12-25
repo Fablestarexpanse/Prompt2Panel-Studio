@@ -2,6 +2,10 @@
 
 Decisions and findings, newest first. Commit messages hold the why of each change; this file holds what is decided or measured outside one change.
 
+## 2026-12-24
+
+- Cleanup (owner: "prompt2panel studio cleanup"; picked branches, dated docs, dead code, README and wiki). Merged local branches and the `pw` remote (the old app's folder) removed. Dated working notes of 2026-12-15 to 18 and the assistant-steps spec moved to `docs/archive`. Dead code: CSS rules no element uses (old Character Builder header, footer and button colours, snippet indicator), `CanvasSize` size presets (the board's Generate size picker) and `cleanup_pass`. Kept on purpose: `put_pages`, `model_at` and `reference_sheet_path` (only tests call them, but they are small and their tests cover real cases), `icon.png` (written by `scripts/make-icon.py`). README and wiki: no broken links, no unused pictures, the Generate panel they describe is still in the app.
+
 ## 2026-12-20
 
 - Assistant notes rule seen live (owner's word "Run the live check"): a logging proxy between the test copy and LM Studio (vision model, think off) recorded what the model sent. Six asks in step by step (story pacing, an unsure "Hmm, … your call", go to lettering, undo, "make page 3 better", a redraw): nine answers, none began with notes, so the rule had nothing to drop, and every shown answer matched what was sent (nothing dropped wrongly). Three asks got an empty first answer: LM Studio refusing while the model unloaded; the app waited and asked again, as built (assistant.rs "The model was being unloaded"). Not seen: the rule dropping real notes live.
