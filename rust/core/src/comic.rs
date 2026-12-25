@@ -3019,12 +3019,6 @@ impl Render {
         }
         self.art_pass.clone().map(|pass| ArtPass { text: false, sfx: false, ..pass })
     }
-
-    pub fn cleanup_pass(&self) -> Option<&ArtPass> {
-        self.art_pass.as_ref().filter(|pass| {
-            matches!(self.output, Output::Art | Output::Moss | Output::CleanArt | Output::ImageEdit) && !pass.text && !pass.sfx
-        })
-    }
 }
 
 /// Convert a render's saved panel boxes into pixel regions of its actual art.

@@ -337,37 +337,9 @@ pub struct CanvasSize {
 impl CanvasSize {
     pub const MIN: u32 = 16;
     pub const MAX: u32 = 16_384;
-    pub const ASPECT_PRESETS: [(u32, u32); 7] = [(16, 9), (3, 2), (4, 3), (1, 1), (4, 5), (3, 4), (2, 3)];
-    pub const MEGAPIXEL_PRESETS: [u32; 6] = [1, 2, 3, 4, 5, 6];
-    // The standard one-megapixel model canvas is 1024 × 1024.
-    const PIXELS_PER_PRESET_MEGAPIXEL: f64 = 1024.0 * 1024.0;
 
     fn valid(self) -> bool {
         [self.width, self.height].into_iter().all(|size| (Self::MIN..=Self::MAX).contains(&size))
-    }
-
-    pub fn for_preset((x, y): (u32, u32), megapixels: u32) -> Option<Self> {
-        if x == 0 || y == 0 || !Self::MEGAPIXEL_PRESETS.contains(&megapixels) {
-            return None;
-        }
-        let (x, y) = (f64::from(x), f64::from(y));
-        let scale = (f64::from(megapixels) * Self::PIXELS_PER_PRESET_MEGAPIXEL / (x * y)).sqrt();
-        let snap = |side: f64| ((side * scale / 16.0).round() * 16.0) as u32;
-        let size = Self { width: snap(x), height: snap(y) };
-        size.valid().then_some(size)
-    }
-
-    pub fn preset_aspect(self) -> Option<(u32, u32)> {
-        let ratio = f64::from(self.width) / f64::from(self.height);
-        Self::ASPECT_PRESETS.into_iter().find(|&(x, y)| {
-            let aspect = f64::from(x) / f64::from(y);
-            (ratio / aspect - 1.0).abs() <= 0.0175
-        })
-    }
-
-    pub fn preset_megapixels(self) -> Option<u32> {
-        let units = f64::from(self.width) * f64::from(self.height) / Self::PIXELS_PER_PRESET_MEGAPIXEL;
-        Self::MEGAPIXEL_PRESETS.into_iter().find(|&mp| (units / f64::from(mp) - 1.0).abs() <= 0.025)
     }
 }
 

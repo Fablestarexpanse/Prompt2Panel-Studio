@@ -27,7 +27,7 @@ Owner: "Begin then with all of these" (shakedowns 1-6 offered that day). Everyth
 
 **Works**: Check each page with a model that can see pictures (first real run); right-to-left pages, art and lettering; crowds; characters keep their look across pages; clear messages for ComfyUI not answering, a missing node, damaged files; export of 60 pages in about 3 s a format; a 60-page comic opens in 0.2 s.
 
-**For the owner's own data**: the test copy's art workflow saves ComfyUI files as `promptwaffle_comic_…` (old data); his own saved workflow may too.
+**For the owner's own data**: the test copy's art workflow saves ComfyUI files under the old app's SaveImage prefix (old data); his own saved workflow may too.
 
 ## 1. A new user, start to finish
 
@@ -61,7 +61,7 @@ Comic "Break Test"; the model was the stand-in server (scripted answers, set del
 - **rough** Switching comics while the Assistant answers drops the answer cleanly (it lands in neither comic), but the asked message stays with no reply and no note.
 - **rough** Model server gone mid-answer: "Could not reach a model server at …: io: An existing connection was forcibly closed by the remote host. (os error 10054)". Clear enough, but the tail is technical. Fix idea: "The model server stopped answering (it may have closed or run out of memory). Try again."
 - **rough** The warning for a damaged character file runs past the right edge of its box (the file name and the parser message are long).
-- **info** The test copy's saved art workflow writes ComfyUI files named `promptwaffle_comic_…` (SaveImage prefix carried over in old data). Not in the repo; the owner's own saved workflow may have it too.
+- **info** The test copy's saved art workflow writes ComfyUI files under the old app's SaveImage prefix (carried over in old data). Not in the repo; the owner's own saved workflow may have it too.
 - **ok** Missing node in the workflow: Generate shows ComfyUI's "Node 'NoSuchNodeXYZ' not found. The custom node may not be installed." ComfyUI not answering: Run to the end's check list says so and Start is greyed; a Generate step fails with "Could not reach ComfyUI at …" and a Try again button. Damaged page file: "1 file could not be read and is not shown here: pages/Cover.json. Nothing was deleted". Damaged character file: listed by name, the rest load. Switching comics mid-answer stops the request; no answer goes to the wrong comic.
 - **break** Crash: Start tab → Page setup → "Apply to every page" opens a confirm; if the Comic tab changes while that confirm is open, confirming kills the app (`dialogs.rs:66` unwraps a dropped handler made in the Start tab's scope, `comic.rs:947`). Reached by a script clicking a tab under the dialog; a person gets there if anything switches the tab while the confirm is open (the Assistant's Go opens a step's tab). Other `Pending::Run` confirms made inside a tab have the same shape. Fix: close the confirm when its tab goes, or keep the handler in a scope that outlives the tab.
 - **not run** Data folder moved with a comic open (fixed and tested in PR #15); ComfyUI dying mid-run (it is the owner's: not stopped).
@@ -110,7 +110,7 @@ A copy of the test data with a 60-page comic (each page 4 panels with art and a 
 
 ## 6. Assistant audit batches 2-4
 
-From `docs/AUDIT_ASSISTANT_2026-12-17.md` ("Suggested order"); batch 1 is on main. Status checked against main 2b82b3e. This is a build list, not tested here.
+From `docs/archive/AUDIT_ASSISTANT_2026-12-17.md` ("Suggested order"); batch 1 is on main. Status checked against main 2b82b3e. This is a build list, not tested here.
 
 **Batch 2, flow** (not built):
 - A3: "Write a new comic" is told about the open comic and writes into it. Split into New comic / Add pages to this comic. Seen again today: the task list still starts on "Write a new comic" inside a comic just made (section 1).

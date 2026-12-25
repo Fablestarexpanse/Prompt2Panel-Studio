@@ -250,27 +250,6 @@ fn canvas_size_follows_a_shared_resolution_source_without_breaking_links() {
 }
 
 #[test]
-fn common_aspect_presets_scale_in_megapixel_steps() {
-    use p2p_core::comfy::CanvasSize;
-
-    let standard = CanvasSize::for_preset((1, 1), 1).unwrap();
-    assert_eq!(standard, CanvasSize { width: 1024, height: 1024 });
-    for ratio in CanvasSize::ASPECT_PRESETS {
-        let mut previous_area = 0;
-        for mp in CanvasSize::MEGAPIXEL_PRESETS {
-            let size = CanvasSize::for_preset(ratio, mp).unwrap();
-            assert_eq!(size.preset_aspect(), Some(ratio));
-            assert_eq!(size.preset_megapixels(), Some(mp));
-            assert_eq!((size.width % 16, size.height % 16), (0, 0));
-            assert!(size.width * size.height > previous_area);
-            previous_area = size.width * size.height;
-        }
-    }
-    assert_eq!(CanvasSize::for_preset((2, 3), 1).unwrap(), CanvasSize { width: 832, height: 1248 });
-    assert!(CanvasSize::for_preset((16, 16384), 1).is_none());
-}
-
-#[test]
 fn only_api_format_counts_as_a_workflow() {
     assert!(is_workflow(&workflow()));
     let editor = json!({"nodes": [], "links": [], "version": 0.4});
